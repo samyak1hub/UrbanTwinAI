@@ -1,3 +1,5 @@
+import BuildingSearch from './BuildingSearch'
+import type { SearchBuilding } from './BuildingSearch'
 import { useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -100,6 +102,35 @@ export default function CityMap3D() {
         }
       })
 
+      map.addSource('study-area', {
+        type: 'geojson',
+        data: {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [79.075, 21.135],
+              [79.100, 21.135],
+              [79.100, 21.155],
+              [79.075, 21.155],
+              [79.075, 21.135]
+            ]]
+          }
+        }
+      })
+
+      map.addLayer({
+        id: 'study-area-boundary',
+        type: 'line',
+        source: 'study-area',
+        paint: {
+          'line-color': '#b17b45',
+          'line-width': 3,
+          'line-dasharray': [3, 2]
+        }
+      })
+
       setStatus('3D map initialized')
       setReady(true)
 
@@ -129,6 +160,53 @@ export default function CityMap3D() {
       map.remove()
     }
   }, [])
+
+  useEffect(() => {
+    const map = mapRef.current
+
+    if (!ready || !map?.getLayer('3d-buildings')) return
+
+    map.setPaintProperty(
+      '3d-buildings',
+      'fill-extrusion-color',
+      [
+        'case',
+        ['==', ['get', 'osm_id'], selected?.osm_id ?? -1],
+        '#c58d59',
+        [
+          'interpolate',
+          ['linear'],
+          ['get', 'height'],
+          0, '#b5b9a8',
+          10, '#8daa91',
+          25, '#587568',
+          60, '#25483e'
+        ]
+      ]
+    )
+  }, [selected, ready])
+
+  function locateBuilding(building: SearchBuilding) {
+    const map = mapRef.current
+    if (!map?.getLayer('3d-buildings')) return
+
+    map.setLayoutProperty(
+      '3d-buildings', 'visibility', 'visible'
+    )
+    map.setFilter('3d-buildings', null)
+
+    setShowBuildings(true)
+    setMinHeight(0)
+    setSelected(building)
+
+    map.flyTo({
+      center: [building.longitude, building.latitude],
+      zoom: 17.5,
+      pitch: 50,
+      bearing: -25,
+      duration: 1600
+    })
+  }
 
   function changeCamera(pitch: number, zoom: number) {
     mapRef.current?.easeTo({
@@ -164,10 +242,32 @@ export default function CityMap3D() {
 
   return (
     <div>
+      <BuildingSearch
+        onSelect={locateBuilding}
+        disabled={!ready}
+      />
+
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
 
         <div className="map-controls">
+          <button
+            disabled={!ready}
+            onClick={() => {
+              mapRef.current?.fitBounds(
+                [[79.075, 21.135], [79.100, 21.155]],
+                {
+                  padding: 40,
+                  pitch: 0,
+                  bearing: 0,
+                  duration: 1200
+                }
+              )
+            }}
+          >
+            Study Area
+          </button>
+
           <button disabled={!ready}
             onClick={() => changeCamera(0, 14.5)}>
             Top-down
@@ -227,16 +327,63 @@ export default function CityMap3D() {
       </p>
 
       {selected && (
-        <article>
-          <h3>Selected Building</h3>
-          <p>Name: {selected.name}</p>
-          <p>Type: {selected.building}</p>
-          <p>Height: {selected.height} metres</p>
-          <p>Height source: {selected.height_source}</p>
-          <p>OSM ID: {selected.osm_id}</p>
-          <button onClick={() => setSelected(null)}>
-            Close details
-          </button>
+        <article className="building-inspector">
+          <div className="inspector-heading">
+            <small>BUILDING INSPECTOR</small>
+            <button
+              aria-label="Close building inspector"
+              onClick={() => setSelected(null)}
+            >
+              ×
+            </button>
+          </div>
+
+          <h3>{selected.name}</h3>
+
+          <dl>
+            <dt>Building type</dt>
+            <dd>{selected.building === 'yes'
+              ? 'Unspecified'
+              : selected.building}</dd>
+
+            <dt>Modelled height</dt>
+            <dd>{selected.height} m</dd>
+
+            <dt>Height source</dt>
+            <dd>{selected.height_source}</dd>
+
+            <dt>OSM ID</dt>
+            <dd>{selected.osm_id}</dd>
+          </dl>
+
+          <p className="inspector-note">
+            Building heights may be estimated.
+          </p>
+
+          <div className="inspector-actions">
+            <a
+              href={`https://www.openstreetmap.org/way/${selected.osm_id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View on OpenStreetMap
+            </a>
+
+            <button onClick={() => {
+              const blob = new Blob(
+                [JSON.stringify(selected, null, 2)],
+                { type: 'application/json' }
+              )
+              const url = URL.createObjectURL(blob)
+              const link = document.createElement('a')
+              link.href = url
+              link.download = `building-${selected.osm_id}.json`
+              link.click()
+              setTimeout(() => URL.revokeObjectURL(url), 1000)
+            }}>
+              Export building data
+            </button>
+          </div>
         </article>
       )}
     </div>

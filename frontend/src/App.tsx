@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet'
+import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet'
 import {
   LayoutDashboard, Map, Layers, PanelLeftClose,
   PanelLeftOpen, MapPin, Activity, Building2,
@@ -36,6 +36,29 @@ const moduleIcons = [
   Box, CarFront, Leaf, Droplets,
   Zap, Satellite, Shield, Brain
 ]
+
+function MapResize() {
+  const map = useMap()
+
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize({ pan: false })
+    })
+
+    observer.observe(map.getContainer())
+
+    const timer = setTimeout(() => {
+      map.invalidateSize()
+    }, 300)
+
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }, [map])
+
+  return null
+}
 
 function App() {
   const [collapsed, setCollapsed] = useState(false)
@@ -242,6 +265,7 @@ function App() {
               scrollWheelZoom={true}
               style={{height: '520px', width: '100%'}}
             >
+              <MapResize />
               <TileLayer
                 attribution="&copy; OpenStreetMap contributors"
                 url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
