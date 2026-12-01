@@ -1,3 +1,4 @@
+import CityMap3D from './components/CityMap3D'
 import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -18,6 +19,7 @@ type Module = {
 }
 
 function App() {
+  const [mapMode, setMapMode] = useState<'2D' | '3D'>('2D')
   const [city, setCity] = useState<City | null>(null)
   const [modules, setModules] = useState<Module[]>([])
   const [health, setHealth] = useState('Connecting')
@@ -105,8 +107,17 @@ function App() {
         <section id="city-map" className="panel">
           <h2>Geospatial City Overview</h2>
           <p>Interactive geographical map</p>
+          <div className="map-controls">
+            <button onClick={() => setMapMode('2D')}>
+              2D Map
+            </button>
+            <button onClick={() => setMapMode('3D')}>
+              3D Digital Twin
+            </button>
+          </div>
+          {mapMode === '3D' && <CityMap3D />}
 
-          {city && (
+          {city && mapMode === '2D' && (
             <MapContainer
               center={[city.latitude, city.longitude]}
               zoom={12}
