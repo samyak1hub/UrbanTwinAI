@@ -1,0 +1,593 @@
+.mobility-map-shell {
+  position: relative;
+  height: 570px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #152820;
+  border: 1px solid #345247;
+}
+
+.mobility-map-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.mobility-map-label {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  padding: 12px 16px;
+  border: 1px solid #466456;
+  background: rgba(15, 32, 25, 0.92);
+  backdrop-filter: blur(16px);
+  border-radius: 10px;
+  color: #c3dfce;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: none;
+}
+
+.mobility-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #69c794;
+  box-shadow: 0 0 12px #69c794;
+}
+
+.mobility-map-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 16px 24px;
+  background: #152820;
+  color: #dce9df;
+  border: 1px solid #345247;
+  border-radius: 12px;
+  font-size: 13px;
+  z-index: 5;
+  max-width: 80%;
+}
+
+@media (max-width: 768px) {
+  .mobility-map-shell {
+    height: 420px;
+  }
+
+  .mobility-map-label {
+    font-size: 8px;
+    padding: 10px;
+    left: 10px;
+    top: 10px;
+  }
+}
+
+.mobility-command {
+  background: #13271f;
+  color: #e8f0ea;
+  border: 1px solid #345247;
+  border-radius: 22px;
+  padding: 24px;
+  margin: 24px 0;
+  box-shadow: 0 12px 35px rgba(19, 39, 31, .12);
+  scroll-margin-top: 24px;
+}
+
+.mobility-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.mobility-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #94bca5;
+  font-size: 10px;
+  letter-spacing: 1.7px;
+  font-weight: 700;
+}
+
+.mobility-header h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  color: #f0f5ef;
+  margin: 12px 0 6px;
+  letter-spacing: -1px;
+}
+
+.mobility-header p {
+  color: #a4baac;
+  font-size: 13px;
+  margin: 0;
+}
+
+.mobility-mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #203c2f;
+  border: 1px solid #385b48;
+  border-radius: 30px;
+  padding: 10px 14px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mobility-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.mobility-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: linear-gradient(145deg, #203b30, #192f26);
+  border: 1px solid #355144;
+  border-radius: 14px;
+  padding: 18px;
+  transition: border-color .2s, transform .2s;
+}
+
+.mobility-kpi:hover {
+  border-color: #7ca68c;
+  transform: translateY(-2px);
+}
+
+.mobility-kpi svg {
+  color: #94bca5;
+}
+
+.mobility-kpi span {
+  font-size: 11px;
+  color: #b4c7ba;
+}
+
+.mobility-kpi strong {
+  font-size: 29px;
+  font-weight: 650;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobility-kpi small {
+  color: #91aa99;
+  font-size: 10px;
+}
+
+.mobility-red {
+  color: #f07868;
+}
+
+.mobility-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 14px;
+}
+
+.mobility-inspector {
+  background: #1a3026;
+  border: 1px solid #355144;
+  border-radius: 16px;
+  padding: 16px;
+  max-height: 570px;
+  overflow-y: auto;
+}
+
+.mobility-inspector-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #b6d1bf;
+}
+
+.mobility-inspector h3 {
+  font-size: 13px;
+  color: #e5eee7;
+  margin: 0;
+}
+
+.mobility-inspector-heading button {
+  margin-left: auto;
+  background: transparent;
+  border: none;
+  color: #a5c0af;
+  cursor: pointer;
+}
+
+.mobility-empty {
+  text-align: center;
+  padding: 30px 10px;
+  color: #91ac9a;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.mobility-road-details h4 {
+  margin: 18px 0 4px;
+  font-size: 16px;
+  color: #edf3ee;
+}
+
+.mobility-road-details small {
+  color: #93ae9d;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.mobility-road-status {
+  background: #294a39;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin: 14px 0;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.mobility-road-details dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 8px;
+  font-size: 11px;
+}
+
+.mobility-road-details dt {
+  color: #a5bdad;
+}
+
+.mobility-road-details dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+
+.mobility-hotspots {
+  border-top: 1px solid #385347;
+  margin-top: 18px;
+  padding-top: 18px;
+}
+
+.mobility-hotspots h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobility-hotspots h3 svg {
+  color: #f07868;
+}
+
+.mobility-hotspots p,
+.mobility-hotspots > small {
+  font-size: 10px;
+  color: #a0b6a7;
+}
+
+.mobility-hotspot {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  padding: 12px 8px;
+  margin-top: 7px;
+  background: #223c30;
+  border: 1px solid #345144;
+  border-radius: 9px;
+  color: #e2ede5;
+  cursor: pointer;
+  transition: background .2s;
+}
+
+.mobility-hotspot:hover {
+  background: #315341;
+}
+
+.mobility-hotspot-rank {
+  color: #d7ac60;
+  font-size: 11px;
+}
+
+.mobility-hotspot strong,
+.mobility-hotspot small {
+  display: block;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.mobility-hotspot small {
+  color: #96b1a0;
+  margin-top: 4px;
+}
+
+.mobility-hotspot b {
+  font-size: 10px;
+  color: #f39a89;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.mobility-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 16px 4px;
+}
+
+.mobility-legend span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #b6cbbd;
+  font-size: 11px;
+}
+
+.mobility-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.legend-smooth { background: #69c794; }
+.legend-moderate { background: #e6b75e; }
+.legend-severe { background: #f07868; }
+.legend-unknown { background: #697d74; }
+
+.mobility-timeline {
+  background: #1c3529;
+  border: 1px solid #385649;
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.mobility-timeline-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a7cbb3;
+  margin-bottom: 18px;
+}
+
+.mobility-timeline-heading h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #e3eee6;
+}
+
+.mobility-timeline-heading strong {
+  margin-left: auto;
+  font-size: 23px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mobility-playback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mobility-playback button,
+.mobility-playback select {
+  background: #294739;
+  border: 1px solid #476554;
+  color: #dcebe1;
+  border-radius: 9px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.mobility-playback button {
+  display: grid;
+  place-items: center;
+}
+
+.mobility-playback button:hover {
+  background: #3d624d;
+}
+
+.mobility-playback .mobility-play {
+  background: #91bca0;
+  color: #13271f;
+  border-color: #91bca0;
+}
+
+.mobility-playback input {
+  flex: 1;
+  min-width: 50px;
+  accent-color: #91bca0;
+  cursor: pointer;
+}
+
+.mobility-time-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  color: #90ac9a;
+  font-size: 10px;
+}
+
+.mobility-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9ab3a2;
+  font-size: 10px;
+  line-height: 1.6;
+  margin-top: 18px;
+}
+
+@media (max-width: 1100px) {
+  .mobility-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mobility-inspector {
+    max-height: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .mobility-command {
+    padding: 14px;
+  }
+
+  .mobility-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .mobility-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mobility-kpi {
+    padding: 12px;
+  }
+
+  .mobility-kpi strong {
+    font-size: 23px;
+  }
+
+  .mobility-playback {
+    flex-wrap: wrap;
+  }
+
+  .mobility-playback input {
+    flex-basis: 50%;
+  }
+}
+
+/* Premium mobility map refinement */
+
+.mobility-map-shell {
+  box-shadow: inset 0 0 35px rgba(0, 0, 0, .25);
+}
+
+.mobility-map-shell .maplibregl-ctrl-group {
+  background: #19352a;
+  border: 1px solid #476554;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .25);
+}
+
+.mobility-map-shell .maplibregl-ctrl-group button {
+  width: 36px;
+  height: 36px;
+}
+
+.mobility-map-shell .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+
+.mobility-map-shell .maplibregl-ctrl-group button + button {
+  border-top: 1px solid #476554;
+}
+
+.mobility-map-shell .maplibregl-ctrl-group button:hover {
+  background: #365b46;
+}
+
+.mobility-kpi {
+  position: relative;
+  overflow: hidden;
+}
+
+.mobility-kpi::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #79ac8c,
+    transparent
+  );
+}
+
+.mobility-hotspot:hover {
+  border-color: #91bca0;
+  transform: translateX(2px);
+}
+
+.legend-smooth {
+  background: #43e6a0;
+  box-shadow: 0 0 7px #43e6a066;
+}
+
+.legend-moderate {
+  background: #ffc857;
+  box-shadow: 0 0 7px #ffc85766;
+}
+
+.legend-severe {
+  background: #ff625f;
+  box-shadow: 0 0 7px #ff625f66;
+}
+
+.mobility-playback button:focus-visible,
+.mobility-hotspot:focus-visible {
+  outline: 2px solid #91bca0;
+  outline-offset: 3px;
+}
+
+
+.mobility-inspector {
+  scrollbar-width: thin;
+  scrollbar-color: #527562 #1a3026;
+}
+
+.mobility-inspector::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mobility-inspector::-webkit-scrollbar-track {
+  background: #1a3026;
+}
+
+.mobility-inspector::-webkit-scrollbar-thumb {
+  background: #527562;
+  border-radius: 10px;
+}
+
+.mobility-road-status {
+  font-weight: 600;
+  letter-spacing: .4px;
+}
+
+.mobility-road-status.severe {
+  background: #512c2a;
+  color: #ff9288;
+  border: 1px solid #81443d;
+}
+
+.mobility-road-status.moderate {
+  background: #483d25;
+  color: #ffc857;
+  border: 1px solid #786239;
+}
+
+.mobility-road-status.smooth {
+  background: #214c38;
+  color: #43e6a0;
+  border: 1px solid #397b58;
+}
+
+.mobility-road-status.unknown {
+  background: #304139;
+  color: #b3c5ba;
+}
+

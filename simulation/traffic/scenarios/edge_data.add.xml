@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<additional>
+    <edgeData
+        id="traffic_edge_metrics"
+        period="60"
+        file="../results/edge_metrics.xml"
+        excludeEmpty="true"
+        withInternal="false"
+    />
+</additional>

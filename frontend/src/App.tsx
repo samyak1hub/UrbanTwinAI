@@ -1,3 +1,4 @@
+import { Radar } from 'lucide-react'
 import { TrafficCone } from 'lucide-react'
 import TrafficIntelligence from './components/TrafficIntelligence'
 import UrbanAnalytics from './components/UrbanAnalytics'
@@ -29,7 +30,12 @@ type Module = {
 
 const CityMap3D = lazy(() => import('./components/CityMap3D'))
 
+const TrafficCommandCentre = lazy(
+  () => import('./components/TrafficCommandCentre')
+)
+
 const navigation = [
+  { id: 'mobility', label: 'Mobility command centre', icon: Radar },
   { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
   { id: 'analytics', label: 'Urban analytics', icon: Database },
   { id: 'overview', label: 'City overview', icon: LayoutDashboard },
@@ -164,7 +170,7 @@ function App() {
           {!collapsed && (
             <div>
               <strong>Research workspace</strong>
-              <p>Nagpur pilot study · v0.2</p>
+              <p>Nagpur pilot study · v0.5.0</p>
             </div>
           )}
         </div>
@@ -302,6 +308,14 @@ function App() {
         <UrbanAnalytics />
 
         <TrafficIntelligence />
+
+        <Suspense fallback={
+          <section id="mobility" className="panel">
+            Loading Mobility Command Centre...
+          </section>
+        }>
+          <TrafficCommandCentre />
+        </Suspense>
 
         <section id="modules" className="panel">
           <div className="panel-heading">
