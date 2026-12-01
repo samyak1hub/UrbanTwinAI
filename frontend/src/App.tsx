@@ -1,4 +1,4 @@
-import CityMap3D from './components/CityMap3D'
+import { lazy, Suspense } from 'react'
 import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -17,6 +17,8 @@ type Module = {
   name: string
   status: string
 }
+
+const CityMap3D = lazy(() => import('./components/CityMap3D'))
 
 function App() {
   const [mapMode, setMapMode] = useState<'2D' | '3D'>('2D')
@@ -115,7 +117,11 @@ function App() {
               3D Digital Twin
             </button>
           </div>
-          {mapMode === '3D' && <CityMap3D />}
+          {mapMode === '3D' && (
+      <Suspense fallback={<p>Loading 3D engine...</p>}>
+        <CityMap3D />
+      </Suspense>
+    )}
 
           {city && mapMode === '2D' && (
             <MapContainer
