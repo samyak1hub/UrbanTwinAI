@@ -1,6 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup } from 'react-leaflet'
+import {
+  LayoutDashboard, Map, Layers, PanelLeftClose,
+  PanelLeftOpen, MapPin, Activity, Building2,
+  Database, Globe2, ChevronRight, CarFront,
+  Leaf, Droplets, Zap, Satellite, Shield,
+  Brain, Box
+} from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import './App.css'
 
@@ -20,12 +26,26 @@ type Module = {
 
 const CityMap3D = lazy(() => import('./components/CityMap3D'))
 
+const navigation = [
+  { id: 'overview', label: 'City overview', icon: LayoutDashboard },
+  { id: 'city-map', label: 'Spatial explorer', icon: Map },
+  { id: 'modules', label: 'Intelligence modules', icon: Layers }
+]
+
+const moduleIcons = [
+  Box, CarFront, Leaf, Droplets,
+  Zap, Satellite, Shield, Brain
+]
+
 function App() {
+  const [collapsed, setCollapsed] = useState(false)
+  const [active, setActive] = useState('overview')
   const [mapMode, setMapMode] = useState<'2D' | '3D'>('2D')
   const [city, setCity] = useState<City | null>(null)
   const [modules, setModules] = useState<Module[]>([])
   const [health, setHealth] = useState('Connecting')
   const [error, setError] = useState('')
+  const [buildingCount, setBuildingCount] = useState<number | null>(null)
 
   useEffect(() => {
     async function loadData() {
@@ -59,76 +79,168 @@ function App() {
     return () => clearInterval(timer)
   }, [])
 
+  useEffect(() => {
+    fetch('/data/nagpur_buildings.geojson')
+      .then(r => {
+        if (!r.ok) throw new Error('Dataset unavailable')
+        return r.json()
+      })
+      .then(data => setBuildingCount(data.features.length))
+      .catch(() => setBuildingCount(null))
+  }, [])
+
+  const operational = health.toLowerCase() === 'healthy'
+
   return (
-    <div className="dashboard">
+    <div className={`dashboard ${collapsed ? 'collapsed' : ''}`}>
+
       <aside className="sidebar">
-        <h2>urbantwin<span>.</span></h2>
-        <p>Urban intelligence platform</p>
-        <hr />
-        <small>WORKSPACE</small>
-        <a href="#overview">City Overview</a>
-        <a href="#city-map">City Map</a>
-        <a href="#modules">AI Modules</a>
-        <hr />
-        <small>Research edition · v0.2</small>
+        <div className="brand">
+          <img src="/urbantwin.svg" alt="" />
+          {!collapsed && (
+            <div>
+              <h2>urbantwin<span>.</span></h2>
+              <p>Urban intelligence</p>
+            </div>
+          )}
+        </div>
+
+        <button
+          className="collapse-button"
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          onClick={() => setCollapsed(!collapsed)}
+        >
+          {collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
+        </button>
+
+        <nav>
+          {!collapsed && <small>WORKSPACE</small>}
+
+          {navigation.map(item => (
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              title={item.label}
+              aria-current={active === item.id ? 'location' : undefined}
+              className={active === item.id ? 'active' : ''}
+              onClick={() => setActive(item.id)}
+            >
+              <item.icon size={19}/>
+              {!collapsed && <span>{item.label}</span>}
+            </a>
+          ))}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <Globe2 size={20}/>
+          {!collapsed && (
+            <div>
+              <strong>Research workspace</strong>
+              <p>Nagpur pilot study · v0.2</p>
+            </div>
+          )}
+        </div>
       </aside>
 
       <main>
-        <header>
-          <div>
-            <small>SMART CITY WORKSPACE</small>
-            <h1>City overview</h1>
-            <p>Nagpur, Maharashtra, India</p>
+        <div className="topbar">
+          <div className="breadcrumb">
+            Workspace <ChevronRight size={14}/> 
+            {navigation.find(n => n.id === active)?.label}
           </div>
-          <div className="status">
-            Backend: {health}
+
+          <div className="location">
+            <MapPin size={15}/>
+            {city?.name ?? 'Nagpur'}, India
+          </div>
+        </div>
+
+        <header id="overview">
+          <div>
+            <div className="eyebrow">URBAN RESEARCH PLATFORM</div>
+            <h1>City overview</h1>
+            <p>Spatial intelligence and infrastructure planning.</p>
+          </div>
+
+          <div className={`status ${operational ? 'online' : 'offline'}`}>
+            <span className="status-dot"/>
+            {operational ? 'System operational' : health}
           </div>
         </header>
 
-        {error && <p role="alert">{error}</p>}
+        {error && <div className="error-message" role="alert">{error}</div>}
 
-        <section id="overview" className="metrics">
+        <section className="metrics">
           <article>
-            <p>Target City</p>
-            <h2>{city?.name ?? 'Loading'}</h2>
+            <div className="metric-label">
+              Mapped buildings <Building2 size={19}/>
+            </div>
+            <h2>{buildingCount?.toLocaleString('en-IN') ?? '—'}</h2>
+            <p>Downloaded OSM footprints</p>
           </article>
+
           <article>
-            <p>Backend Status</p>
-            <h2>{health}</h2>
+            <div className="metric-label">
+              Study area <MapPin size={19}/>
+            </div>
+            <h2>Central Nagpur</h2>
+            <p>Limited pilot coverage</p>
           </article>
+
           <article>
-            <p>Registered Modules</p>
+            <div className="metric-label">
+              System health <Activity size={19}/>
+            </div>
+            <h2>{operational ? 'Operational' : health}</h2>
+            <p>Checked every 30 seconds</p>
+          </article>
+
+          <article>
+            <div className="metric-label">
+              Registered modules <Database size={19}/>
+            </div>
             <h2>{modules.length}</h2>
-          </article>
-          <article>
-            <p>Platform Version</p>
-            <h2>0.1.0</h2>
+            <p>Research and development</p>
           </article>
         </section>
 
-        <section id="city-map" className="panel">
-          <h2>City explorer</h2>
-          <p>Explore the urban environment of Nagpur.</p>
-          <div className="map-controls">
-            <button onClick={() => setMapMode('2D')}>
-              2D Map
-            </button>
-            <button onClick={() => setMapMode('3D')}>
-              3D Digital Twin
-            </button>
+        <section id="city-map" className="panel map-panel">
+          <div className="panel-heading">
+            <div>
+              <h2>Spatial explorer</h2>
+              <p>Explore Nagpur's urban environment.</p>
+            </div>
+
+            <div className="segmented">
+              <button
+                className={mapMode === '2D' ? 'selected' : ''}
+                aria-pressed={mapMode === '2D'}
+                onClick={() => setMapMode('2D')}
+              >
+                <Map size={16}/> 2D Map
+              </button>
+              <button
+                className={mapMode === '3D' ? 'selected' : ''}
+                aria-pressed={mapMode === '3D'}
+                onClick={() => setMapMode('3D')}
+              >
+                <Box size={16}/> 3D Twin
+              </button>
+            </div>
           </div>
+
           {mapMode === '3D' && (
-      <Suspense fallback={<p>Loading 3D engine...</p>}>
-        <CityMap3D />
-      </Suspense>
-    )}
+            <Suspense fallback={<div className="loading">Loading spatial engine...</div>}>
+              <CityMap3D/>
+            </Suspense>
+          )}
 
           {city && mapMode === '2D' && (
             <MapContainer
               center={[city.latitude, city.longitude]}
-              zoom={12}
+              zoom={13}
               scrollWheelZoom={true}
-              style={{ height: '480px', width: '100%' }}
+              style={{height: '520px', width: '100%'}}
             >
               <TileLayer
                 attribution="&copy; OpenStreetMap contributors"
@@ -136,29 +248,54 @@ function App() {
               />
               <CircleMarker
                 center={[city.latitude, city.longitude]}
-                radius={9}
-                pathOptions={{ color: '#0284c7' }}
+                radius={8}
+                pathOptions={{
+                  color: '#25483e',
+                  fillColor: '#8daa91',
+                  fillOpacity: 0.8
+                }}
               >
                 <Popup>{city.name}, {city.state}</Popup>
               </CircleMarker>
             </MapContainer>
           )}
+
+          {!city && mapMode === '2D' && (
+            <div className="loading">Waiting for city data...</div>
+          )}
+
+          <div className="map-caption">
+            <span><Database size={13}/> OpenStreetMap</span>
+            <span>Research visualization · Not a survey-grade model</span>
+          </div>
         </section>
 
         <section id="modules" className="panel">
-          <h2>Planning & intelligence</h2>
+          <div className="panel-heading">
+            <div>
+              <h2>Planning & intelligence</h2>
+              <p>Urban research and analytical capabilities.</p>
+            </div>
+          </div>
+
           <div className="modules">
-            {modules.map(module => (
-              <article key={module.name}>
-                <h3>{module.name}</h3>
-                <p>Status: {module.status}</p>
-              </article>
-            ))}
+            {modules.map((module, index) => {
+              const Icon = moduleIcons[index % moduleIcons.length]
+              return (
+                <article key={module.name}>
+                  <div className="module-icon"><Icon size={22}/></div>
+                  <h3>{module.name}</h3>
+                  <span className="module-status">{module.status}</span>
+                </article>
+              )
+            })}
           </div>
         </section>
 
         <footer>
-          UrbanTwin AI · Urban research and planning
+          <strong>UrbanTwin AI</strong>
+          <span>Urban research and planning platform</span>
+          <span>Research edition · v0.2</span>
         </footer>
       </main>
     </div>

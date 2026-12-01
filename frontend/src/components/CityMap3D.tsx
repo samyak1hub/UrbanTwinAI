@@ -214,9 +214,16 @@ export default function CityMap3D() {
         }}
       />
 
+      <div className="height-legend">
+        <strong>Building height</strong>
+        <span><i style={{background: '#b5b9a8'}}/> 0 m</span>
+        <span><i style={{background: '#8daa91'}}/> 10 m</span>
+        <span><i style={{background: '#587568'}}/> 25 m</span>
+        <span><i style={{background: '#25483e'}}/> 60+ m</span>
+      </div>
       <p>
-        Source: OpenStreetMap.
-        Building heights may be estimated.
+        OpenStreetMap building footprints.
+        Heights may be estimated. Colours interpolate between legend values.
       </p>
 
       {selected && (
