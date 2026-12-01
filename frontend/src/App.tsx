@@ -1,3 +1,4 @@
+import UrbanAnalytics from './components/UrbanAnalytics'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet'
 import {
@@ -27,6 +28,7 @@ type Module = {
 const CityMap3D = lazy(() => import('./components/CityMap3D'))
 
 const navigation = [
+  { id: 'analytics', label: 'Urban analytics', icon: Database },
   { id: 'overview', label: 'City overview', icon: LayoutDashboard },
   { id: 'city-map', label: 'Spatial explorer', icon: Map },
   { id: 'modules', label: 'Intelligence modules', icon: Layers }
@@ -293,6 +295,8 @@ function App() {
             <span>Research visualization · Not a survey-grade model</span>
           </div>
         </section>
+
+        <UrbanAnalytics />
 
         <section id="modules" className="panel">
           <div className="panel-heading">
