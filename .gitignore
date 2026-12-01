@@ -231,3 +231,12 @@ dist/
 !.env.example
 *.log
 .DS_Store
+
+# SUMO generated results
+simulation/traffic/results/*
+!simulation/traffic/results/.gitkeep
+
+# Crash dumps
+core
+core.*
+*.core

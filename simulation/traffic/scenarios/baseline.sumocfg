@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <input>
+        <net-file value="../network/nagpur.net.xml"/>
+        <route-files value="../routes/baseline.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+        <step-length value="1"/>
+    </time>
+    <output>
+        <tripinfo-output value="../results/baseline_tripinfo.xml"/>
+        <tripinfo-output.write-unfinished value="true"/>
+        <summary-output value="../results/baseline_summary.xml"/>
+        <statistic-output value="../results/baseline_statistics.xml"/>
+    </output>
+    <random_number>
+        <seed value="42"/>
+    </random_number>
+</configuration>

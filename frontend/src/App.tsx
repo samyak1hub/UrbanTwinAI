@@ -1,3 +1,5 @@
+import { TrafficCone } from 'lucide-react'
+import TrafficIntelligence from './components/TrafficIntelligence'
 import UrbanAnalytics from './components/UrbanAnalytics'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet'
@@ -28,6 +30,7 @@ type Module = {
 const CityMap3D = lazy(() => import('./components/CityMap3D'))
 
 const navigation = [
+  { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
   { id: 'analytics', label: 'Urban analytics', icon: Database },
   { id: 'overview', label: 'City overview', icon: LayoutDashboard },
   { id: 'city-map', label: 'Spatial explorer', icon: Map },
@@ -297,6 +300,8 @@ function App() {
         </section>
 
         <UrbanAnalytics />
+
+        <TrafficIntelligence />
 
         <section id="modules" className="panel">
           <div className="panel-heading">
