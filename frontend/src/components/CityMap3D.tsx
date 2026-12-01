@@ -14,6 +14,10 @@ type Building = {
 
 export default function CityMap3D() {
   const container = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<maplibregl.Map | null>(null)
+  const [ready, setReady] = useState(false)
+  const [showBuildings, setShowBuildings] = useState(true)
+  const [minHeight, setMinHeight] = useState(0)
   const [selected, setSelected] = useState<Building | null>(null)
   const [status, setStatus] = useState('Loading 3D map...')
 
@@ -45,10 +49,12 @@ export default function CityMap3D() {
       },
       center: [79.0882, 21.1458],
       zoom: 15.5,
-      pitch: 60,
+      pitch: 50,
       bearing: -25,
-      maxPitch: 85,
+      maxPitch: 70,
     })
+
+    mapRef.current = map
 
     map.addControl(
       new maplibregl.NavigationControl({
@@ -83,10 +89,10 @@ export default function CityMap3D() {
             'interpolate',
             ['linear'],
             ['get', 'height'],
-            0, '#64748b',
-            10, '#38bdf8',
-            25, '#2563eb',
-            60, '#7c3aed'
+            0, '#b5b9a8',
+            10, '#8daa91',
+            25, '#587568',
+            60, '#25483e'
           ],
           'fill-extrusion-height': ['get', 'height'],
           'fill-extrusion-base': 0,
@@ -95,6 +101,7 @@ export default function CityMap3D() {
       })
 
       setStatus('3D map initialized')
+      setReady(true)
 
       map.on('click', '3d-buildings', (event: maplibregl.MapLayerMouseEvent) => {
         const feature = event.features?.[0]
@@ -117,11 +124,84 @@ export default function CityMap3D() {
       setStatus('A map resource failed to load')
     })
 
-    return () => map.remove()
+    return () => {
+      mapRef.current = null
+      map.remove()
+    }
   }, [])
+
+  function changeCamera(pitch: number, zoom: number) {
+    mapRef.current?.easeTo({
+      pitch,
+      zoom,
+      bearing: pitch === 0 ? 0 : -25,
+      duration: 1200
+    })
+  }
+
+  function toggleBuildings() {
+    const map = mapRef.current
+    if (!map?.getLayer('3d-buildings')) return
+
+    const next = !showBuildings
+    map.setLayoutProperty(
+      '3d-buildings',
+      'visibility',
+      next ? 'visible' : 'none'
+    )
+    setShowBuildings(next)
+  }
+
+  function filterHeight(value: number) {
+    const map = mapRef.current
+    if (!map?.getLayer('3d-buildings')) return
+
+    map.setFilter('3d-buildings', [
+      '>=', ['get', 'height'], value
+    ])
+    setMinHeight(value)
+  }
 
   return (
     <div>
+      <div className="advanced-controls">
+        <h3>3D Visualization Controls</h3>
+
+        <div className="map-controls">
+          <button disabled={!ready}
+            onClick={() => changeCamera(0, 14.5)}>
+            Top-down
+          </button>
+
+          <button disabled={!ready}
+            onClick={() => changeCamera(50, 16)}>
+            Aerial View
+          </button>
+
+          <button disabled={!ready}
+            onClick={() => changeCamera(65, 17.5)}>
+            Low-angle View
+          </button>
+
+          <button disabled={!ready}
+            onClick={toggleBuildings}>
+            {showBuildings ? 'Hide Buildings' : 'Show Buildings'}
+          </button>
+        </div>
+
+        <label>
+          Minimum building height: {minHeight} m
+          <input
+            type="range"
+            min="0"
+            max="50"
+            step="1"
+            disabled={!ready}
+            value={minHeight}
+            onChange={e => filterHeight(Number(e.target.value))}
+          />
+        </label>
+      </div>
       <p>{status}</p>
 
       <div

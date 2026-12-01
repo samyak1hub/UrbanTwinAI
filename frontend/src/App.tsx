@@ -62,22 +62,22 @@ function App() {
   return (
     <div className="dashboard">
       <aside className="sidebar">
-        <h2>UrbanTwin<span> AI</span></h2>
-        <p>Intelligent City Platform</p>
+        <h2>urbantwin<span>.</span></h2>
+        <p>Urban intelligence platform</p>
         <hr />
-        <small>COMMAND CENTER</small>
+        <small>WORKSPACE</small>
         <a href="#overview">City Overview</a>
         <a href="#city-map">City Map</a>
         <a href="#modules">AI Modules</a>
         <hr />
-        <small>Development Prototype</small>
+        <small>Research edition · v0.2</small>
       </aside>
 
       <main>
         <header>
           <div>
-            <small>SMART CITY COMMAND CENTER</small>
-            <h1>Urban Intelligence Dashboard</h1>
+            <small>SMART CITY WORKSPACE</small>
+            <h1>City overview</h1>
             <p>Nagpur, Maharashtra, India</p>
           </div>
           <div className="status">
@@ -107,8 +107,8 @@ function App() {
         </section>
 
         <section id="city-map" className="panel">
-          <h2>Geospatial City Overview</h2>
-          <p>Interactive geographical map</p>
+          <h2>City explorer</h2>
+          <p>Explore the urban environment of Nagpur.</p>
           <div className="map-controls">
             <button onClick={() => setMapMode('2D')}>
               2D Map
@@ -146,7 +146,7 @@ function App() {
         </section>
 
         <section id="modules" className="panel">
-          <h2>Intelligence Modules</h2>
+          <h2>Planning & intelligence</h2>
           <div className="modules">
             {modules.map(module => (
               <article key={module.name}>
@@ -158,7 +158,7 @@ function App() {
         </section>
 
         <footer>
-          UrbanTwin AI — Research and Development Platform
+          UrbanTwin AI · Urban research and planning
         </footer>
       </main>
     </div>
