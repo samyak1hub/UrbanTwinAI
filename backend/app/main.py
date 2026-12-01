@@ -1,0 +1,64 @@
+from datetime import datetime, timezone
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+app = FastAPI(
+    title="UrbanTwin AI",
+    description="AI-powered Smart City Digital Twin Platform",
+    version="0.1.0"
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=False,
+    allow_methods=["GET"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/")
+def home():
+    return {
+        "project": "UrbanTwin AI",
+        "version": "0.1.0",
+        "status": "Operational",
+        "message": "Welcome to UrbanTwin AI"
+    }
+
+
+@app.get("/api/v1/health")
+def health():
+    return {
+        "status": "healthy",
+        "service": "UrbanTwin AI Backend",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@app.get("/api/v1/city")
+def city():
+    return {
+        "name": "Nagpur",
+        "state": "Maharashtra",
+        "country": "India",
+        "latitude": 21.1458,
+        "longitude": 79.0882,
+        "timezone": "Asia/Kolkata"
+    }
+
+
+@app.get("/api/v1/modules")
+def modules():
+    return {
+        "modules": [
+            {"name": "3D Digital Twin", "status": "planned"},
+            {"name": "Traffic Intelligence", "status": "planned"},
+            {"name": "Environmental AI", "status": "planned"},
+            {"name": "Flood Risk Prediction", "status": "planned"},
+            {"name": "Energy Intelligence", "status": "planned"},
+            {"name": "Satellite Intelligence", "status": "planned"},
+            {"name": "Emergency Response", "status": "planned"},
+            {"name": "Agentic AI", "status": "planned"}
+        ]
+    }
