@@ -246,3 +246,8 @@ core.*
 /data/processed/traffic/
 /models/traffic/*.joblib
 /models/traffic/*.pkl
+
+# External traffic research source files
+/research/traffic_validation/*.pdf
+/research/traffic_validation/*.txt
+/data/external/traffic/
