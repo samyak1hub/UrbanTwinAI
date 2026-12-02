@@ -1,0 +1,17 @@
+{
+  "model_name": "LightGBM",
+  "model_version": "1.0.0",
+  "prediction_horizon_minutes": 5,
+  "feature_count": 56,
+  "training_source": "SUMO simulated traffic",
+  "training_seed": 123,
+  "test_seed": 2026,
+  "classes": [
+    "Free Flow",
+    "Moderate",
+    "Heavy",
+    "Severe"
+  ],
+  "sha256": "05f495f06b952dac0f47c0ffaa02d4dadd5fdb06a2083659386e06cb6e035616",
+  "real_world_validated": false
+}

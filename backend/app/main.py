@@ -1,3 +1,4 @@
+from backend.app.routers.traffic_ai import router as traffic_ai_router
 from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -62,3 +63,6 @@ def modules():
             {"name": "Agentic AI", "status": "planned"}
         ]
     }
+
+
+app.include_router(traffic_ai_router)

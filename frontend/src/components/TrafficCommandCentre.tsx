@@ -1,3 +1,4 @@
+import PredictiveTraffic from './PredictiveTraffic'
 import { useEffect, useMemo, useState } from 'react'
 import {
   Play, Pause, SkipBack, SkipForward,
@@ -421,6 +422,8 @@ export default function TrafficCommandCentre() {
           <span>60:00</span>
         </div>
       </div>
+
+      <PredictiveTraffic />
 
       <footer className="mobility-footer">
         <Activity size={14} />

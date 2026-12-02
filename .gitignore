@@ -240,3 +240,9 @@ simulation/traffic/results/*
 core
 core.*
 *.core
+
+# UrbanTwinAI generated AI datasets
+/data/raw/traffic/
+/data/processed/traffic/
+/models/traffic/*.joblib
+/models/traffic/*.pkl

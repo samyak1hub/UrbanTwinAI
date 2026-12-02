@@ -1,0 +1,82 @@
+{
+  "model": "LightGBM",
+  "test_seed": 2026,
+  "test_records": 329327,
+  "prediction_horizon_minutes": 5,
+  "baseline": {
+    "accuracy": 0.8322518348024911,
+    "macro_f1": 0.676127034720759,
+    "weighted_f1": 0.8343763722384713,
+    "macro_precision": 0.6705963961461311,
+    "macro_recall": 0.6820073919877052,
+    "balanced_accuracy": 0.6820073919877052
+  },
+  "lightgbm": {
+    "accuracy": 0.8386102566749766,
+    "macro_f1": 0.7046296101429835,
+    "weighted_f1": 0.8450242971948048,
+    "macro_precision": 0.6872366622178242,
+    "macro_recall": 0.725639093851695,
+    "balanced_accuracy": 0.725639093851695
+  },
+  "inference_seconds": 22.012146667999332,
+  "predictions_per_second": 14961.148722435451,
+  "scenario_performance": [
+    {
+      "scenario": "afternoon",
+      "records": 33192,
+      "baseline_accuracy": 0.6964328753916607,
+      "model_accuracy": 0.7098397204145577,
+      "baseline_macro_f1": 0.6760152668103107,
+      "model_macro_f1": 0.696935300204777,
+      "f1_improvement_pp": 2.0920033394466353
+    },
+    {
+      "scenario": "early_morning",
+      "records": 14684,
+      "baseline_accuracy": 0.6829882865704168,
+      "model_accuracy": 0.699060201579951,
+      "baseline_macro_f1": 0.6582952693153428,
+      "model_macro_f1": 0.6408924519778807,
+      "f1_improvement_pp": -1.7402817337462073
+    },
+    {
+      "scenario": "evening_rush",
+      "records": 122208,
+      "baseline_accuracy": 0.8868077376276512,
+      "model_accuracy": 0.8905063498297984,
+      "baseline_macro_f1": 0.63660257595931,
+      "model_macro_f1": 0.6634577399256417,
+      "f1_improvement_pp": 2.6855163966331697
+    },
+    {
+      "scenario": "morning_rush",
+      "records": 100308,
+      "baseline_accuracy": 0.8668102245085137,
+      "model_accuracy": 0.8712764684770906,
+      "baseline_macro_f1": 0.643633590113956,
+      "model_macro_f1": 0.6725875967936031,
+      "f1_improvement_pp": 2.8954006679647093
+    },
+    {
+      "scenario": "night",
+      "records": 7446,
+      "baseline_accuracy": 0.6689497716894978,
+      "model_accuracy": 0.6807681976900349,
+      "baseline_macro_f1": 0.6360594172926528,
+      "model_macro_f1": 0.6078363445559636,
+      "f1_improvement_pp": -2.8223072736689225
+    },
+    {
+      "scenario": "variable_demand",
+      "records": 51489,
+      "baseline_accuracy": 0.7891782710870283,
+      "model_accuracy": 0.7974324613024141,
+      "baseline_macro_f1": 0.6689730499413523,
+      "model_macro_f1": 0.698734673998537,
+      "f1_improvement_pp": 2.9761624057184632
+    }
+  ],
+  "accuracy_improvement_pp": 0.6358421872485476,
+  "macro_f1_improvement_pp": 2.8502575422224563
+}

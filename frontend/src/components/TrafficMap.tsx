@@ -118,7 +118,8 @@ export default function TrafficMap({
     map.on('load', () => {
       map.addSource('roads', {
         type: 'geojson',
-        data: network
+        data: network,
+        promoteId: 'edge_id'
       })
 
       map.addLayer({
@@ -135,6 +136,7 @@ export default function TrafficMap({
             ['feature-state', 'congestion'],
             'smooth', '#43e6a0',
             'moderate', '#ffc857',
+            'heavy', '#ff922b',
             'severe', '#ff625f',
             '#697d74'
           ],
