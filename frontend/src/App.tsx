@@ -1,7 +1,6 @@
 import { Radar } from 'lucide-react'
 import { TrafficCone } from 'lucide-react'
-import TrafficIntelligence from './components/TrafficIntelligence'
-import UrbanAnalytics from './components/UrbanAnalytics'
+import DeferredSection from './components/DeferredSection'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet'
 import {
@@ -27,6 +26,14 @@ type Module = {
   name: string
   status: string
 }
+
+const UrbanAnalytics = lazy(
+  () => import('./components/UrbanAnalytics')
+)
+
+const TrafficIntelligence = lazy(
+  () => import('./components/TrafficIntelligence')
+)
 
 const CityMap3D = lazy(() => import('./components/CityMap3D'))
 
@@ -305,17 +312,53 @@ function App() {
           </div>
         </section>
 
-        <UrbanAnalytics />
+        <DeferredSection
+          sectionId="analytics"
+          label="Urban Analytics"
+          active={active === 'analytics'}
+          minHeight={420}
+        >
+          <Suspense fallback={
+            <section id="analytics" className="panel"
+              style={{ minHeight: 420 }}>
+              Loading Urban Analytics...
+            </section>
+          }>
+            <UrbanAnalytics />
+          </Suspense>
+        </DeferredSection>
 
-        <TrafficIntelligence />
+        <DeferredSection
+          sectionId="traffic"
+          label="Traffic Intelligence"
+          active={active === 'traffic'}
+          minHeight={420}
+        >
+          <Suspense fallback={
+            <section id="traffic" className="panel"
+              style={{ minHeight: 420 }}>
+              Loading Traffic Intelligence...
+            </section>
+          }>
+            <TrafficIntelligence />
+          </Suspense>
+        </DeferredSection>
 
-        <Suspense fallback={
-          <section id="mobility" className="panel">
-            Loading Mobility Command Centre...
-          </section>
-        }>
-          <TrafficCommandCentre />
-        </Suspense>
+        <DeferredSection
+          sectionId="mobility"
+          label="Mobility Command Centre"
+          active={active === 'mobility'}
+          minHeight={620}
+        >
+          <Suspense fallback={
+            <section id="mobility" className="panel"
+              style={{ minHeight: 620 }}>
+              Loading Mobility Command Centre...
+            </section>
+          }>
+            <TrafficCommandCentre />
+          </Suspense>
+        </DeferredSection>
 
         <section id="modules" className="panel">
           <div className="panel-heading">

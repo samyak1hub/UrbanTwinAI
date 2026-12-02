@@ -89,7 +89,8 @@ def main():
         DATA / "splits/test.parquet"
     )
 
-    assert set(df["seed"].unique()) == {2026}
+    if not (set(df['seed'].unique()) == {2026}):
+        raise ValueError('Data integrity check failed: evaluate_model.py, original line 92')
 
     model = joblib.load(
         MODELS / "lightgbm.joblib"

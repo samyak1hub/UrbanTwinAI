@@ -57,7 +57,8 @@ for col in FEATURES:
 
 df["minute"] = df["minute"].astype("int16")
 
-assert not df.duplicated(KEYS).any()
+if not (not df.duplicated(KEYS).any()):
+    raise ValueError('Data integrity check failed: prepare_replay.py, original line 60')
 
 scenarios = sorted(df["scenario"].unique())
 
@@ -134,15 +135,11 @@ for scenario in scenarios:
         np.nan
     )
 
-    assert all(
-        col in replay.columns
-        for col in model_features
-    )
+    if not (all((col in replay.columns for col in model_features))):
+        raise ValueError('Data integrity check failed: prepare_replay.py, original line 137')
 
-    assert not any(
-        col.startswith("target_")
-        for col in replay.columns
-    )
+    if not (not any((col.startswith('target_') for col in replay.columns))):
+        raise ValueError('Data integrity check failed: prepare_replay.py, original line 142')
 
     replay = replay[
         [
@@ -189,12 +186,11 @@ for scenario in scenarios:
 
     parquet = pq.ParquetFile(temp)
 
-    assert parquet.metadata.num_rows == len(replay)
+    if not (parquet.metadata.num_rows == len(replay)):
+        raise ValueError('Data integrity check failed: prepare_replay.py, original line 192')
 
-    assert (
-        parquet.metadata.num_row_groups
-        == replay["minute"].nunique()
-    )
+    if not (parquet.metadata.num_row_groups == replay['minute'].nunique()):
+        raise ValueError('Data integrity check failed: prepare_replay.py, original line 194')
 
     del parquet
 

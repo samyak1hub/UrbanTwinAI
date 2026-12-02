@@ -1,0 +1,81 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /workspaces/UrbanTwinAI/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspaces/UrbanTwinAI
+configfile: pytest.ini
+testpaths: tests/unit, tests/integration
+plugins: anyio-4.16.0
+collecting ... collected 53 items
+
+tests/unit/test_traffic_inference.py::test_model_integrity PASSED        [  1%]
+tests/unit/test_traffic_inference.py::test_model_status PASSED           [  3%]
+tests/unit/test_traffic_inference.py::test_scenario_prediction[afternoon-424] PASSED [  5%]
+tests/unit/test_traffic_inference.py::test_scenario_prediction[early_morning-196] PASSED [  7%]
+tests/unit/test_traffic_inference.py::test_scenario_prediction[evening_rush-674] PASSED [  9%]
+tests/unit/test_traffic_inference.py::test_scenario_prediction[morning_rush-556] PASSED [ 11%]
+tests/unit/test_traffic_inference.py::test_scenario_prediction[night-160] PASSED [ 13%]
+tests/unit/test_traffic_inference.py::test_scenario_prediction[variable_demand-196] PASSED [ 15%]
+tests/unit/test_traffic_inference.py::test_morning_rush_regression PASSED [ 16%]
+tests/unit/test_traffic_inference.py::test_prediction_probabilities PASSED [ 18%]
+tests/unit/test_traffic_inference.py::test_individual_road PASSED        [ 20%]
+tests/unit/test_traffic_inference.py::test_missing_road PASSED           [ 22%]
+tests/unit/test_traffic_inference.py::test_invalid_scenario PASSED       [ 24%]
+tests/unit/test_traffic_inference.py::test_invalid_forecast_minute[0] PASSED [ 26%]
+tests/unit/test_traffic_inference.py::test_invalid_forecast_minute[236] PASSED [ 28%]
+tests/unit/test_traffic_inference.py::test_invalid_forecast_minute[240] PASSED [ 30%]
+tests/unit/test_traffic_inference.py::test_invalid_forecast_minute[241] PASSED [ 32%]
+tests/unit/test_traffic_inference.py::test_valid_forecast_boundary[1] PASSED [ 33%]
+tests/unit/test_traffic_inference.py::test_valid_forecast_boundary[235] PASSED [ 35%]
+tests/unit/test_traffic_inference.py::test_cache_hit PASSED              [ 37%]
+tests/unit/test_traffic_inference.py::test_cache_mutation_protection PASSED [ 39%]
+tests/unit/test_traffic_inference.py::test_cache_capacity PASSED         [ 41%]
+tests/unit/test_traffic_inference.py::test_concurrent_cache_requests PASSED [ 43%]
+tests/unit/test_traffic_inference.py::test_safe_number[None-None] PASSED [ 45%]
+tests/unit/test_traffic_inference.py::test_safe_number[value1-None] PASSED [ 47%]
+tests/unit/test_traffic_inference.py::test_safe_number[nan-None] PASSED  [ 49%]
+tests/unit/test_traffic_inference.py::test_safe_number[inf-None] PASSED  [ 50%]
+tests/unit/test_traffic_inference.py::test_safe_number[-inf-None] PASSED [ 52%]
+tests/unit/test_traffic_inference.py::test_safe_number[0-0.0] PASSED     [ 54%]
+tests/unit/test_traffic_inference.py::test_safe_number[12.345678-12.3457] PASSED [ 56%]
+tests/integration/test_traffic_api.py::test_health PASSED                [ 58%]
+tests/integration/test_traffic_api.py::test_project_info PASSED          [ 60%]
+tests/integration/test_traffic_api.py::test_city PASSED                  [ 62%]
+tests/integration/test_traffic_api.py::test_modules PASSED               [ 64%]
+tests/integration/test_traffic_api.py::test_ai_status PASSED             [ 66%]
+tests/integration/test_traffic_api.py::test_model_performance PASSED     [ 67%]
+tests/integration/test_traffic_api.py::test_scenarios PASSED             [ 69%]
+tests/integration/test_traffic_api.py::test_forecast[afternoon] PASSED   [ 71%]
+tests/integration/test_traffic_api.py::test_forecast[early_morning] PASSED [ 73%]
+tests/integration/test_traffic_api.py::test_forecast[evening_rush] PASSED [ 75%]
+tests/integration/test_traffic_api.py::test_forecast[morning_rush] PASSED [ 77%]
+tests/integration/test_traffic_api.py::test_forecast[night] PASSED       [ 79%]
+tests/integration/test_traffic_api.py::test_forecast[variable_demand] PASSED [ 81%]
+tests/integration/test_traffic_api.py::test_individual_road PASSED       [ 83%]
+tests/integration/test_traffic_api.py::test_missing_road PASSED          [ 84%]
+tests/integration/test_traffic_api.py::test_invalid_scenario PASSED      [ 86%]
+tests/integration/test_traffic_api.py::test_forecast_boundary[236] PASSED [ 88%]
+tests/integration/test_traffic_api.py::test_forecast_boundary[240] PASSED [ 90%]
+tests/integration/test_traffic_api.py::test_invalid_minute[0] PASSED     [ 92%]
+tests/integration/test_traffic_api.py::test_invalid_minute[241] PASSED   [ 94%]
+tests/integration/test_traffic_api.py::test_invalid_minute[invalid] PASSED [ 96%]
+tests/integration/test_traffic_api.py::test_missing_road_parameter PASSED [ 98%]
+tests/integration/test_traffic_api.py::test_api_cache_behavior PASSED    [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /workspaces/UrbanTwinAI/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 10 durations =============================
+2.06s call     tests/unit/test_traffic_inference.py::test_cache_capacity
+0.21s call     tests/unit/test_traffic_inference.py::test_scenario_prediction[afternoon-424]
+0.16s call     tests/unit/test_traffic_inference.py::test_concurrent_cache_requests
+0.11s call     tests/integration/test_traffic_api.py::test_forecast[evening_rush]
+0.11s call     tests/unit/test_traffic_inference.py::test_valid_forecast_boundary[235]
+0.10s call     tests/unit/test_traffic_inference.py::test_scenario_prediction[evening_rush-674]
+0.10s call     tests/unit/test_traffic_inference.py::test_scenario_prediction[morning_rush-556]
+0.09s call     tests/integration/test_traffic_api.py::test_forecast[afternoon]
+0.09s call     tests/unit/test_traffic_inference.py::test_scenario_prediction[early_morning-196]
+0.08s call     tests/integration/test_traffic_api.py::test_api_cache_behavior
+======================== 53 passed, 1 warning in 5.99s =========================

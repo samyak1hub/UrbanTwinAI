@@ -1,0 +1,24 @@
+=================================================================
+URBANTWINAI - CONCURRENT LOAD TEST
+=================================================================
+Concurrent workers: 5
+Total requests: 50
+
+===== TEST RESULTS =====
+Successful requests: 50
+Failed requests: 0
+Success rate: 100.00%
+Total duration: 10.571s
+Requests per second: 4.73
+Successful requests per second: 4.73
+
+===== SUCCESSFUL REQUEST LATENCY =====
+Minimum: 0.086s
+Average: 1.033s
+Median: 1.013s
+P95: 2.180s
+P99: 2.210s
+Maximum: 2.210s
+
+===== FINAL STATUS =====
+ALL REQUESTS PASSED

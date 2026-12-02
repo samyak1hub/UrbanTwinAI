@@ -3,3 +3,4 @@ networkx==3.7
 pyproj==3.8.0
 sumolib==1.28.0
 traci==1.28.0
+defusedxml==0.7.1

@@ -1,0 +1,158 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--enable-unsafe-swiftshader']
+  });
+
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 1440, height: 900 }
+    });
+
+    const errors = [];
+    const scripts = new Set();
+
+    page.on('pageerror', error => {
+      errors.push(error.message);
+    });
+
+    page.on('request', request => {
+      if (request.resourceType() === 'script') {
+        scripts.add(request.url());
+      }
+    });
+
+    await page.goto(process.env.URBANTWINAI_BASE_URL || 'http://127.0.0.1:8081');
+
+    const map = page.locator('#city-map');
+
+    await map.locator('.leaflet-container').waitFor({
+      state: 'visible',
+      timeout: 30000
+    });
+
+    console.log("PASS: Initial 2D map");
+
+    assert.equal(
+      [...scripts].some(url => url.includes('CityMap3D-')),
+      false
+    );
+
+    console.log("PASS: 3D component not loaded initially");
+
+    await map.getByRole('button', {
+      name: '3D Twin',
+      exact: true
+    }).click();
+
+    await map.locator('.maplibregl-canvas').waitFor({
+      state: 'visible',
+      timeout: 30000
+    });
+
+    await page.waitForFunction(() => {
+      const buttons = document.querySelectorAll(
+        '#city-map button'
+      );
+
+      return [...buttons].some(button =>
+        button.textContent.trim() === 'Study Area' &&
+        !button.disabled
+      );
+    }, null, { timeout: 60000 });
+
+    console.log("PASS: 3D map initialized");
+
+    assert.equal(
+      [...scripts].some(url => url.includes('CityMap3D-')),
+      true
+    );
+
+    console.log("PASS: On-demand 3D component loading");
+
+    for (const name of [
+      'Study Area',
+      'Top-down',
+      'Aerial View',
+      'Low-angle View'
+    ]) {
+      await map.getByRole('button', {
+        name,
+        exact: true
+      }).click();
+
+      await page.waitForTimeout(1500);
+
+      console.log(`PASS: ${name} control`);
+    }
+
+    await map.getByRole('button', {
+      name: 'Hide Buildings',
+      exact: true
+    }).click();
+
+    await map.getByRole('button', {
+      name: 'Show Buildings',
+      exact: true
+    }).click();
+
+    console.log("PASS: Building visibility toggle");
+
+    const height = map.locator('input[type="range"]');
+
+    await height.fill('20');
+
+    assert.match(
+      await map.innerText(),
+      /Minimum building height: 20 m/
+    );
+
+    console.log("PASS: Building height filter");
+
+    await height.fill('0');
+
+    await map.getByRole('button', {
+      name: 'Aerial View',
+      exact: true
+    }).click();
+
+    await page.waitForTimeout(2000);
+
+    await page.screenshot({
+      path: '04-city-3d.png'
+    });
+
+    await map.getByRole('button', {
+      name: '2D Map',
+      exact: true
+    }).click();
+
+    await map.locator('.leaflet-container').waitFor({
+      state: 'visible'
+    });
+
+    console.log("PASS: Return to 2D map");
+
+    assert.equal(
+      await map.locator('.maplibregl-canvas').count(),
+      0
+    );
+
+    console.log("PASS: 3D canvas removed");
+
+    console.log("JavaScript errors:", errors);
+
+    assert.equal(errors.length, 0);
+
+    console.log("PASS: 3D map control tests completed");
+
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exit(1);
+});

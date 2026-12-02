@@ -1,0 +1,17 @@
+{
+  "name": "urbantwinai-browser-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated browser regression tests for UrbanTwinAI",
+  "type": "commonjs",
+  "scripts": {
+    "test": "npm run test:smoke && npm run test:interaction && npm run test:map && npm run test:responsive",
+    "test:smoke": "node smoke-test.cjs",
+    "test:interaction": "node interaction-test.cjs",
+    "test:map": "node map-test.cjs",
+    "test:responsive": "node responsive-test.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

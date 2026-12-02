@@ -23,9 +23,8 @@ def main():
     metadata = json.loads(METADATA.read_text())
     features = metadata["model_features"]
 
-    assert not any(
-        col.startswith("target_") for col in features
-    ), "Target leakage detected"
+    if not (not any((col.startswith('target_') for col in features))):
+        raise ValueError('Target leakage detected')
 
     splits = {
         "train": df[df["seed"] == 123],
@@ -38,13 +37,15 @@ def main():
         for name, part in splits.items()
     }
 
-    assert not groups["train"] & groups["validation"]
-    assert not groups["train"] & groups["test"]
-    assert not groups["validation"] & groups["test"]
+    if not (not groups['train'] & groups['validation']):
+        raise ValueError('Data integrity check failed: split_dataset.py, original line 41')
+    if not (not groups['train'] & groups['test']):
+        raise ValueError('Data integrity check failed: split_dataset.py, original line 42')
+    if not (not groups['validation'] & groups['test']):
+        raise ValueError('Data integrity check failed: split_dataset.py, original line 43')
 
-    assert sum(
-        len(part) for part in splits.values()
-    ) == len(df)
+    if not (sum((len(part) for part in splits.values())) == len(df)):
+        raise ValueError('Data integrity check failed: split_dataset.py, original line 45')
 
     summary = {}
 

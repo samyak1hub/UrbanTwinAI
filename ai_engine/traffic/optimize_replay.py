@@ -51,12 +51,11 @@ for path in sorted(REPLAY.glob("*.parquet")):
 
     optimized = pq.ParquetFile(temp)
 
-    assert optimized.metadata.num_rows == original_rows
+    if not (optimized.metadata.num_rows == original_rows):
+        raise ValueError('Data integrity check failed: optimize_replay.py, original line 54')
 
-    assert (
-        optimized.metadata.num_row_groups
-        == df["minute"].nunique()
-    )
+    if not (optimized.metadata.num_row_groups == df['minute'].nunique()):
+        raise ValueError('Data integrity check failed: optimize_replay.py, original line 56')
 
     restored = pd.read_parquet(temp)
 
@@ -82,8 +81,10 @@ for path in sorted(REPLAY.glob("*.parquet")):
             .statistics
         )
 
-        assert stats is not None
-        assert stats.min == stats.max
+        if not (stats is not None):
+            raise ValueError('Data integrity check failed: optimize_replay.py, original line 85')
+        if not (stats.min == stats.max):
+            raise ValueError('Data integrity check failed: optimize_replay.py, original line 86')
 
     del optimized
 

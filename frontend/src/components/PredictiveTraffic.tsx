@@ -144,10 +144,6 @@ export default function PredictiveTraffic() {
   useEffect(() => {
     const controller = new AbortController()
 
-    setLoading(true)
-    setError('')
-    setForecast(null)
-
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams({
         scenario,
@@ -180,6 +176,12 @@ export default function PredictiveTraffic() {
       controller.abort()
     }
   }, [scenario, minute])
+
+  function resetForecast() {
+    setLoading(true)
+    setError('')
+    setForecast(null)
+  }
 
   const activeForecast =
     forecast?.scenario === scenario &&
@@ -255,8 +257,13 @@ export default function PredictiveTraffic() {
           <select
             value={scenario}
             onChange={event => {
-              setScenario(event.target.value)
-              setSelected(null)
+              const nextScenario = event.target.value
+
+              if (nextScenario !== scenario) {
+                resetForecast()
+                setScenario(nextScenario)
+                setSelected(null)
+              }
             }}
           >
             {scenarios.map(item => (
@@ -274,9 +281,14 @@ export default function PredictiveTraffic() {
             min={scenarioInfo?.first_minute ?? 1}
             max={scenarioInfo?.last_forecast_minute ?? 235}
             value={minute}
-            onChange={event =>
-              setMinute(Number(event.target.value))
-            }
+            onChange={event => {
+              const nextMinute = Number(event.target.value)
+
+              if (nextMinute !== minute) {
+                resetForecast()
+                setMinute(nextMinute)
+              }
+            }}
           />
         </label>
 

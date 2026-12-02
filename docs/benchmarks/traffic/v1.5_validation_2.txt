@@ -1,0 +1,29 @@
+============================================================
+URBANTWINAI - ADVANCED LOAD BENCHMARK
+============================================================
+Workload: unique
+Concurrent workers: 10
+Total requests: 100
+Distinct forecast keys: 100
+
+===== RESULTS =====
+Successful requests: 100
+Failed requests: 0
+Success rate: 100.00%
+Duration: 8.604s
+Throughput: 11.62 req/s
+
+===== CACHE PERFORMANCE =====
+Cache hits: 0
+Cache misses: 100
+Cache hit rate: 0.00%
+
+===== LATENCY =====
+Minimum: 0.275s
+Average: 0.822s
+Median: 0.759s
+P95: 1.484s
+P99: 1.545s
+Maximum: 1.573s
+
+ALL ADVANCED LOAD TESTS PASSED

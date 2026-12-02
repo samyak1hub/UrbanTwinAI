@@ -4,6 +4,7 @@ import os
 import sys
 import sysconfig
 import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as SafeET
 import argparse
 import json
 import time
@@ -120,7 +121,7 @@ def generate(name, period, seed, duration):
     intervals = 0
     records = 0
 
-    for _, element in ET.iterparse(metrics, events=("end",)):
+    for _, element in SafeET.iterparse(metrics, events=("end",)):
         if element.tag == "edge":
             records += 1
             element.clear()

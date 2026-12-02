@@ -1,0 +1,256 @@
+
+> urbantwinai-browser-tests@1.0.0 test
+> npm run test:smoke && npm run test:interaction && npm run test:map && npm run test:responsive
+
+
+> urbantwinai-browser-tests@1.0.0 test:smoke
+> node smoke-test.cjs
+
+PASS: Dashboard loaded
+Page title: UrbanTwin AI | Urban Intelligence
+
+===== INITIAL SCRIPTS =====
+http://127.0.0.1:8081/assets/index-Ck6yJVG4.js
+http://127.0.0.1:8081/assets/UrbanAnalytics-P2AjuqCf.js
+http://127.0.0.1:8081/assets/BarChart-SvTHLyPY.js
+http://127.0.0.1:8081/assets/triangle-exclamation-point-CIs3uYYm.js
+http://127.0.0.1:8081/assets/TrafficIntelligence-oPnLUnFu.js
+http://127.0.0.1:8081/assets/gauge-BNa8_SQt.js
+Initial Recharts loaded: true
+Initial MapLibre loaded: false
+
+===== TESTING analytics =====
+Navigation target: #analytics
+Section content: Urban analytics
+
+Building inventory and spatial data quality.
+
+Export CSV
+Mapped buildings
+2,789
+Named buildings
+15
+Average modelled height
+9.04 m
+OSM-tagged heights
+2
+Building classification
+
+Eight most common categories
+
+0
+650
+1300
+1950
+2600
+Unspecified
+house
+residential
+commercial
+apartments
+shed
+industrial
+transportation
+Modelled height distrib
+
+===== TESTING traffic =====
+Navigation target: #traffic
+Section content: MOBILITY RESEARCH
+Traffic Intelligence
+
+Experimental traffic simulation across central Nagpur.
+
+Export results
+Eclipse SUMO 1.28.0
+
+Synthetic demand · 60-minute experiments
+
+Low demand
+Moderate demand
+High demand
+Scheduled vehicles
+1,800
+vehicles
+Average speed
+23.69
+km/h
+Average waiting
+629.11
+seconds
+Time loss
+676.62
+seconds
+Teleport events
+327
+ev
+
+===== TESTING mobility =====
+Navigation target: #mobility
+Section content: URBANTWIN / GEOSPATIAL INTELLIGENCE
+Mobility Command Centre
+
+Explore simulated traffic conditions across Nagpur.
+
+Simulation replay
+Observed edges
+191
+of 2,811
+Weighted mean speed
+47.98
+km/h
+Severe congestion
+33
+Observed road edges
+Simulation interval
+00:00
+to 01:00
+300 m
+© OpenStreetMap contributors | MapLibre
+NAGPUR / MOBILITY INTELLIGENCE
+Road i
+
+PASS: AI forecasting section mounted
+
+===== ALL LOADED SCRIPTS =====
+http://127.0.0.1:8081/assets/index-Ck6yJVG4.js
+http://127.0.0.1:8081/assets/UrbanAnalytics-P2AjuqCf.js
+http://127.0.0.1:8081/assets/BarChart-SvTHLyPY.js
+http://127.0.0.1:8081/assets/triangle-exclamation-point-CIs3uYYm.js
+http://127.0.0.1:8081/assets/TrafficIntelligence-oPnLUnFu.js
+http://127.0.0.1:8081/assets/gauge-BNa8_SQt.js
+http://127.0.0.1:8081/assets/TrafficCommandCentre-8gXGE8zi.js
+http://127.0.0.1:8081/assets/maplibre-gl-xbUiqH2N.js
+http://127.0.0.1:8081/workers/maplibre-gl-worker.mjs
+
+===== JAVASCRIPT ERRORS =====
+[]
+
+===== API ERRORS =====
+[]
+
+===== FAILED NETWORK REQUESTS =====
+[
+  {
+    "url": "https://tile.openstreetmap.org/15/23581/14415.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23583/14412.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14412.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14415.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23581/14413.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23581/14414.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23583/14413.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23583/14414.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14413.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14414.png",
+    "error": "net::ERR_ABORTED"
+  }
+]
+
+PASS: Browser smoke test completed
+
+> urbantwinai-browser-tests@1.0.0 test:interaction
+> node interaction-test.cjs
+
+PASS: Initial morning forecast
+PASS: Scenario switching
+PASS: Timeline update
+PASS: Five-minute forecast horizon
+PASS: Forecast display toggle
+Hotspots: 4
+PASS: Hotspot selection
+PASS: Road forecast inspector
+JavaScript errors: []
+PASS: AI interaction tests completed
+
+> urbantwinai-browser-tests@1.0.0 test:map
+> node map-test.cjs
+
+PASS: Initial 2D map
+PASS: 3D component not loaded initially
+PASS: 3D map initialized
+PASS: On-demand 3D component loading
+PASS: Study Area control
+PASS: Top-down control
+PASS: Aerial View control
+PASS: Low-angle View control
+PASS: Building visibility toggle
+PASS: Building height filter
+PASS: Return to 2D map
+PASS: 3D canvas removed
+JavaScript errors: []
+PASS: 3D map control tests completed
+
+> urbantwinai-browser-tests@1.0.0 test:responsive
+> node responsive-test.cjs
+
+
+===== VIEWPORT 1440px =====
+overview {"viewport":1440,"documentWidth":1440,"sectionWidth":1128,"sectionRight":1408,"overflow":false}
+city-map {"viewport":1440,"documentWidth":1440,"sectionWidth":1128,"sectionRight":1408,"overflow":false}
+analytics {"viewport":1440,"documentWidth":1440,"sectionWidth":1128,"sectionRight":1408,"overflow":false}
+traffic {"viewport":1440,"documentWidth":1440,"sectionWidth":1128,"sectionRight":1408,"overflow":false}
+mobility {"viewport":1440,"documentWidth":1440,"sectionWidth":1128,"sectionRight":1408,"overflow":false}
+modules {"viewport":1440,"documentWidth":1440,"sectionWidth":1128,"sectionRight":1408,"overflow":false}
+JavaScript errors: []
+
+===== VIEWPORT 1024px =====
+overview {"viewport":1024,"documentWidth":1024,"sectionWidth":732,"sectionRight":1002,"overflow":false}
+city-map {"viewport":1024,"documentWidth":1024,"sectionWidth":732,"sectionRight":1002,"overflow":false}
+analytics {"viewport":1024,"documentWidth":1024,"sectionWidth":732,"sectionRight":1002,"overflow":false}
+traffic {"viewport":1024,"documentWidth":1024,"sectionWidth":732,"sectionRight":1002,"overflow":false}
+mobility {"viewport":1024,"documentWidth":1024,"sectionWidth":732,"sectionRight":1002,"overflow":false}
+modules {"viewport":1024,"documentWidth":1024,"sectionWidth":732,"sectionRight":1002,"overflow":false}
+JavaScript errors: []
+
+===== VIEWPORT 768px =====
+overview {"viewport":768,"documentWidth":768,"sectionWidth":476,"sectionRight":746,"overflow":false}
+city-map {"viewport":768,"documentWidth":768,"sectionWidth":476,"sectionRight":746,"overflow":false}
+analytics {"viewport":768,"documentWidth":768,"sectionWidth":476,"sectionRight":746,"overflow":false}
+traffic {"viewport":768,"documentWidth":768,"sectionWidth":476,"sectionRight":746,"overflow":false}
+mobility {"viewport":768,"documentWidth":768,"sectionWidth":476,"sectionRight":746,"overflow":false}
+modules {"viewport":768,"documentWidth":768,"sectionWidth":476,"sectionRight":746,"overflow":false}
+JavaScript errors: []
+
+===== VIEWPORT 390px =====
+overview {"viewport":390,"documentWidth":390,"sectionWidth":362,"sectionRight":376,"overflow":false}
+city-map {"viewport":390,"documentWidth":390,"sectionWidth":362,"sectionRight":376,"overflow":false}
+analytics {"viewport":390,"documentWidth":390,"sectionWidth":362,"sectionRight":376,"overflow":false}
+traffic {"viewport":390,"documentWidth":390,"sectionWidth":362,"sectionRight":376,"overflow":false}
+mobility {"viewport":390,"documentWidth":390,"sectionWidth":362,"sectionRight":376,"overflow":false}
+modules {"viewport":390,"documentWidth":390,"sectionWidth":362,"sectionRight":376,"overflow":false}
+JavaScript errors: []
+
+===== VIEWPORT 320px =====
+overview {"viewport":320,"documentWidth":320,"sectionWidth":292,"sectionRight":306,"overflow":false}
+city-map {"viewport":320,"documentWidth":320,"sectionWidth":292,"sectionRight":306,"overflow":false}
+analytics {"viewport":320,"documentWidth":320,"sectionWidth":292,"sectionRight":306,"overflow":false}
+traffic {"viewport":320,"documentWidth":320,"sectionWidth":292,"sectionRight":306,"overflow":false}
+mobility {"viewport":320,"documentWidth":320,"sectionWidth":292,"sectionRight":306,"overflow":false}
+modules {"viewport":320,"documentWidth":320,"sectionWidth":292,"sectionRight":306,"overflow":false}
+JavaScript errors: []

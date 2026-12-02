@@ -19,9 +19,14 @@ concurrency:
 
 jobs:
   regression:
-    name: Traffic AI Regression
+    name: Backend Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.14"]
 
     env:
       OMP_NUM_THREADS: "1"
@@ -32,12 +37,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7.1.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: |
             requirements-dev.txt
@@ -55,20 +60,154 @@ jobs:
           python -m pip check
 
       - name: Validate Python source
-        run: |
-          python -m compileall -q backend ai_engine tests
+        run: python -m compileall -q backend ai_engine tests
 
-      - name: Run regression tests
+      - name: Run backend regression tests
         run: |
           python -m pytest -v \
             --durations=10 \
             --junitxml=regression-results.xml
 
-      - name: Upload test report
+      - name: Upload regression report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
-          name: regression-test-results
+          name: regression-python-${{ matrix.python-version }}
           path: regression-results.xml
           if-no-files-found: warn
           retention-days: 14
+
+  frontend:
+    name: Frontend Quality and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint validation
+        run: npm run lint
+
+      - name: TypeScript validation
+        run: npx tsc -b
+
+      - name: Production build
+        run: npm run build
+
+      - name: Upload production frontend
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: frontend-production-build
+          path: frontend/dist/
+          retention-days: 7
+
+  browser:
+    name: Docker and Browser Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    needs:
+      - regression
+      - frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+
+      - name: Build production Docker image
+        run: docker build -t urbantwinai:ci .
+
+      - name: Start production container
+        run: |
+          docker run -d \
+            --name urbantwinai-ci \
+            --memory=512m \
+            --cpus=1 \
+            -p 127.0.0.1:8081:8000 \
+            urbantwinai:ci
+
+      - name: Wait for application readiness
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent \
+              http://127.0.0.1:8081/api/v1/health; then
+              echo
+              echo "Application is ready"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs urbantwinai-ci
+          exit 1
+
+      - name: Install browser test dependencies
+        working-directory: tests/browser
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: tests/browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser regression suite
+        working-directory: tests/browser
+        env:
+          URBANTWINAI_BASE_URL: http://127.0.0.1:8081
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee browser-regression.log
+
+      - name: Verify container stability
+        run: |
+          docker stats --no-stream urbantwinai-ci
+
+          docker inspect \
+            --format='Health={{.State.Health.Status}} OOMKilled={{.State.OOMKilled}} Restarts={{.RestartCount}}' \
+            urbantwinai-ci
+
+          test "$(docker inspect --format='{{.State.OOMKilled}}' urbantwinai-ci)" = "false"
+          test "$(docker inspect --format='{{.RestartCount}}' urbantwinai-ci)" = "0"
+          test "$(docker inspect --format='{{.State.Health.Status}}' urbantwinai-ci)" = "healthy"
+
+      - name: Collect container logs
+        if: always()
+        run: |
+          docker logs urbantwinai-ci \
+            > tests/browser/container.log 2>&1 || true
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-regression-evidence
+          path: |
+            tests/browser/*.png
+            tests/browser/*.log
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Clean up container
+        if: always()
+        run: docker rm -f urbantwinai-ci || true
