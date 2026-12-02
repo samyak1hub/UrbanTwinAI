@@ -1,0 +1,177 @@
+
+> urbantwinai-browser-tests@1.0.0 test:smoke
+> node smoke-test.cjs
+
+PASS: Dashboard loaded
+Page title: UrbanTwin AI | Urban Intelligence
+
+===== INITIAL SCRIPTS =====
+http://127.0.0.1:8082/assets/index-CEfwRXCf.js
+http://127.0.0.1:8082/assets/UrbanAnalytics-70ouSHn3.js
+http://127.0.0.1:8082/assets/BarChart-C005UK7v.js
+http://127.0.0.1:8082/assets/triangle-exclamation-point-BmSA7V-E.js
+http://127.0.0.1:8082/assets/TrafficIntelligence-CtdC-lHY.js
+http://127.0.0.1:8082/assets/gauge-CjAfERye.js
+Initial Recharts loaded: true
+Initial MapLibre loaded: false
+
+===== TESTING analytics =====
+Navigation target: #analytics
+Section content: Urban analytics
+
+Building inventory and spatial data quality.
+
+Export CSV
+Mapped buildings
+2,789
+Height metadata coverage
+0.22%
+Default modelled height
+9 m
+OSM-tagged heights
+2
+Building classification
+
+Eight most common categories. Unspecified means no specific building type is tagged.
+
+0
+650
+1300
+1950
+2600
+Unspecified
+house
+residential
+commercial
+
+PASS: Mapped buildings = 2,789
+PASS: Height metadata coverage = 0.22%
+PASS: Default modelled height = 9 m
+PASS: OSM-tagged heights = 2
+PASS: Height metadata chart and legend
+PASS: estimated default = 2,783 (99.78%)
+PASS: OSM height tag = 2 (0.07%)
+PASS: estimated from OSM levels = 4 (0.14%)
+PASS: Dataset quality disclosures
+PASS: Urban analytics regression assertions
+
+===== TESTING traffic =====
+Navigation target: #traffic
+Section content: MOBILITY RESEARCH
+Traffic Intelligence
+
+Experimental traffic simulation across central Nagpur.
+
+Export results
+Eclipse SUMO 1.28.0
+
+Synthetic demand · 60-minute experiments
+
+Low demand
+Moderate demand
+High demand
+Scheduled vehicles
+1,800
+vehicles
+Average speed
+23.69
+km/h
+Average waiting
+629.11
+seconds
+Time loss
+676.62
+seconds
+Teleport events
+327
+ev
+
+===== TESTING mobility =====
+Navigation target: #mobility
+Section content: URBANTWIN / GEOSPATIAL INTELLIGENCE
+Mobility Command Centre
+
+Explore simulated traffic conditions across Nagpur.
+
+Simulation replay
+Observed edges
+191
+of 2,811
+Weighted mean speed
+47.98
+km/h
+Severe congestion
+33
+Observed road edges
+Simulation interval
+00:00
+to 01:00
+300 m
+© OpenStreetMap contributors | MapLibre
+NAGPUR / MOBILITY INTELLIGENCE
+Road i
+
+PASS: AI forecasting section mounted
+
+===== ALL LOADED SCRIPTS =====
+http://127.0.0.1:8082/assets/index-CEfwRXCf.js
+http://127.0.0.1:8082/assets/UrbanAnalytics-70ouSHn3.js
+http://127.0.0.1:8082/assets/BarChart-C005UK7v.js
+http://127.0.0.1:8082/assets/triangle-exclamation-point-BmSA7V-E.js
+http://127.0.0.1:8082/assets/TrafficIntelligence-CtdC-lHY.js
+http://127.0.0.1:8082/assets/gauge-CjAfERye.js
+http://127.0.0.1:8082/assets/TrafficCommandCentre-BC5MuJ_0.js
+http://127.0.0.1:8082/assets/maplibre-gl-BadJkP2u.js
+http://127.0.0.1:8082/workers/maplibre-gl-worker.mjs
+
+===== JAVASCRIPT ERRORS =====
+[]
+
+===== API ERRORS =====
+[]
+
+===== FAILED NETWORK REQUESTS =====
+[
+  {
+    "url": "https://tile.openstreetmap.org/15/23581/14415.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23583/14412.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14412.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14415.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23581/14413.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23581/14414.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23583/14413.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23583/14414.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14413.png",
+    "error": "net::ERR_ABORTED"
+  },
+  {
+    "url": "https://tile.openstreetmap.org/15/23582/14414.png",
+    "error": "net::ERR_ABORTED"
+  }
+]
+
+PASS: Browser smoke test completed
