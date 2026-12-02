@@ -1,3 +1,5 @@
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 from backend.app.routers.traffic_ai import router as traffic_ai_router
 from datetime import datetime, timezone
 from fastapi import FastAPI
@@ -18,7 +20,7 @@ app.add_middleware(
 )
 
 
-@app.get("/")
+@app.get("/api/v1/info")
 def home():
     return {
         "project": "UrbanTwin AI",
@@ -66,3 +68,21 @@ def modules():
 
 
 app.include_router(traffic_ai_router)
+
+
+# Serve the production React frontend.
+FRONTEND_DIST = (
+    Path(__file__).resolve().parents[2]
+    / "frontend"
+    / "dist"
+)
+
+if FRONTEND_DIST.is_dir():
+    app.mount(
+        "/",
+        StaticFiles(
+            directory=str(FRONTEND_DIST),
+            html=True
+        ),
+        name="frontend"
+    )
