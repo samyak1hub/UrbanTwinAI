@@ -134,7 +134,19 @@ Execute regression tests:
 The regression suite includes 30 unit tests and
 23 API integration tests.
 
-[Verified GitHub Actions Run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/46866168442)
+Final remote CI validation:
+
+- 106/106 backend test executions across Python 3.12 and 3.14.
+- Four automated Playwright browser test suites.
+- 30 responsive layout assertions across five viewport widths.
+- Frontend lint, TypeScript and production build validation.
+- Docker validation under a 512 MiB memory limit and one CPU.
+
+[View successful GitHub Actions run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/46909569902)
+
+[View detailed testing evidence](docs/TESTING.md)
+
+[Earlier CI validation run](https://github.com/samyak1hub/UrbanTwinAI/actions/runs/46866168442)
 
 ## Technical Documentation
 
