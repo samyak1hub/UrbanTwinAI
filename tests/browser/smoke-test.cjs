@@ -49,7 +49,7 @@ const assert = require('node:assert/strict');
     });
 
     const response = await page.goto(
-      'http://127.0.0.1:8081',
+      process.env.URBANTWINAI_BASE_URL || 'http://127.0.0.1:8081',
       { waitUntil: 'domcontentloaded' }
     );
 
@@ -109,6 +109,132 @@ const assert = require('node:assert/strict');
         (await page.locator(`#${section}`).innerText())
           .slice(0, 350)
       );
+
+      assert.equal(new URL(page.url()).hash, `#${section}`);
+
+      if (section === 'analytics') {
+        const analytics = page.locator('#analytics');
+
+        await analytics.locator('.analytics-metrics').waitFor({
+          state: 'visible',
+          timeout: 30000
+        });
+
+        const expectedMetrics = {
+          'Mapped buildings': '2,789',
+          'Height metadata coverage': '0.22%',
+          'Default modelled height': '9 m',
+          'OSM-tagged heights': '2'
+        };
+
+        const metrics = analytics.locator(
+          '.analytics-metrics article'
+        );
+
+        assert.equal(await metrics.count(), 4);
+
+        for (const [label, expected] of Object.entries(expectedMetrics)) {
+          const metric = metrics.filter({
+            has: page.locator('.metric-label').filter({
+              hasText: label
+            })
+          });
+
+          assert.equal(await metric.count(), 1);
+          assert.equal(
+            (await metric.locator('h2').innerText()).trim(),
+            expected
+          );
+
+          console.log(`PASS: ${label} = ${expected}`);
+        }
+
+        const metadata = analytics.locator('.metadata-charts');
+
+        await metadata.waitFor({ state: 'visible' });
+
+        assert.match(
+          await metadata.innerText(),
+          /Height metadata distribution/
+        );
+
+        assert.match(
+          await metadata.innerText(),
+          /6 buildings with usable height-related\s+metadata/
+        );
+
+        assert.match(
+          await metadata.innerText(),
+          /Excludes default height estimates/
+        );
+
+        await metadata.locator('svg.recharts-surface').first().waitFor({
+          state: 'visible',
+          timeout: 30000
+        });
+
+        assert.match(await metadata.innerText(), /Floor-based estimate/);
+        assert.match(await metadata.innerText(), /OSM height tag/);
+
+        console.log('PASS: Height metadata chart and legend');
+
+        const quality = analytics.locator('.quality-summary');
+
+        assert.match(
+          await quality.innerText(),
+          /99\.78%\s+default height estimates/
+        );
+
+        assert.match(
+          await quality.innerText(),
+          /2,783\s+buildings use default height estimates/
+        );
+
+        assert.match(
+          await quality.innerText(),
+          /not independently verified measurements/
+        );
+
+        assert.match(
+          await quality.innerText(),
+          /The 3D city model is illustrative/
+        );
+
+        const expectedSources = {
+          'estimated default': '2,783 (99.78%)',
+          'OSM height tag': '2 (0.07%)',
+          'estimated from OSM levels': '4 (0.14%)'
+        };
+
+        const rows = analytics.locator('.quality-row');
+
+        assert.equal(await rows.count(), 3);
+
+        for (const [source, expected] of Object.entries(expectedSources)) {
+          const row = rows.filter({
+            has: page.locator('span').filter({
+              hasText: source
+            })
+          });
+
+          assert.equal(await row.count(), 1);
+
+          assert.equal(
+            (await row.locator('strong').innerText()).trim(),
+            expected
+          );
+
+          console.log(`PASS: ${source} = ${expected}`);
+        }
+
+        assert.match(
+          await analytics.locator('.data-quality').innerText(),
+          /Source: OpenStreetMap/
+        );
+
+        console.log('PASS: Dataset quality disclosures');
+        console.log('PASS: Urban analytics regression assertions');
+      }
 
       await page.screenshot({
         path: `02-${section}.png`

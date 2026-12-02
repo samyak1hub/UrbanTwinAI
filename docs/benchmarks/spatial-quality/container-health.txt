@@ -1,0 +1,3 @@
+Health=healthy OOMKilled=false Restarts=0
+CONTAINER ID   NAME                  CPU %     MEM USAGE / LIMIT   MEM %     NET I/O         BLOCK I/O    PIDS
+e0db87d3b877   urbantwinai-spatial   0.10%     228.3MiB / 512MiB   44.58%    597kB / 158MB   363MB / 0B   9

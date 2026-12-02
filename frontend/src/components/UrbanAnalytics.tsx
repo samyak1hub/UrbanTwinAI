@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis,
-  CartesianGrid, Tooltip, ResponsiveContainer
+  CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts'
 import {
   Building2, MapPin, Ruler,
@@ -42,15 +42,17 @@ export default function UrbanAnalytics() {
       icon: Building2
     },
     {
-      label: 'Named buildings',
-      value: data.named,
+      label: 'Height metadata coverage',
+      value: `${data.metadataCoverage.toFixed(2)}%`,
       icon: MapPin
     },
     {
-      label: 'Average modelled height',
-      value: data.averageHeight === null
-        ? 'Unavailable'
-        : `${data.averageHeight.toFixed(2)} m`,
+      label: 'Default modelled height',
+      value: data.defaultHeights.length === 1
+        ? `${data.defaultHeights[0]} m`
+        : data.defaultHeights.length > 1
+          ? 'Multiple values'
+          : 'Unavailable',
       icon: Ruler
     },
     {
@@ -130,7 +132,10 @@ export default function UrbanAnalytics() {
 
         <article>
           <h3>Building classification</h3>
-          <p>Eight most common categories</p>
+          <p>
+            Eight most common categories.
+            Unspecified means no specific building type is tagged.
+          </p>
 
           <ResponsiveContainer width="100%" height={300}>
             <BarChart
@@ -150,7 +155,7 @@ export default function UrbanAnalytics() {
                 width={95}
                 tick={{fontSize: 11}}
               />
-              <Tooltip/>
+              <Tooltip cursor={false}/>
               <Bar
                 dataKey="count"
                 name="Buildings"
@@ -163,7 +168,10 @@ export default function UrbanAnalytics() {
 
         <article>
           <h3>Modelled height distribution</h3>
-          <p>Building counts by height interval</p>
+          <p>
+            Includes default estimates; not a measured
+            city height distribution.
+          </p>
 
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={data.distribution}>
@@ -177,7 +185,7 @@ export default function UrbanAnalytics() {
                 tick={{fontSize: 11}}
               />
               <YAxis allowDecimals={false}/>
-              <Tooltip/>
+              <Tooltip cursor={false}/>
               <Bar
                 dataKey="count"
                 name="Buildings"
@@ -188,6 +196,46 @@ export default function UrbanAnalytics() {
           </ResponsiveContainer>
         </article>
 
+      </div>
+
+      <div className="analytics-charts metadata-charts">
+        <article>
+          <h3>Height metadata distribution</h3>
+          <p>
+            {data.metadataCount} buildings with usable height-related
+            metadata. Excludes default height estimates.
+          </p>
+
+          {data.metadataCount > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={data.metadataDistribution}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="#e1e6de"
+                  vertical={false}
+                />
+                <XAxis dataKey="height"/>
+                <YAxis allowDecimals={false}/>
+                <Tooltip cursor={false}/>
+                <Legend/>
+                <Bar
+                  dataKey="levels"
+                  name="Floor-based estimate"
+                  fill="#8daa91"
+                  radius={[4, 4, 0, 0]}
+                />
+                <Bar
+                  dataKey="tagged"
+                  name="OSM height tag"
+                  fill="#587568"
+                  radius={[4, 4, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p>No usable height metadata available.</p>
+          )}
+        </article>
       </div>
 
       <article className="data-quality">
@@ -201,9 +249,12 @@ export default function UrbanAnalytics() {
               {' '}default height estimates
             </strong>
             <p>
-              Most building heights are estimated.
-              They must not be treated as surveyed
-              measurements.
+              {data.defaultEstimated.toLocaleString()}
+              {' '}buildings use default height estimates.
+              Only {data.metadataCount} buildings have usable
+              height-related metadata. OSM tags and floor-based
+              estimates are not independently verified measurements.
+              The 3D city model is illustrative.
             </p>
           </div>
         </div>

@@ -1049,3 +1049,30 @@ footer {
   }
 }
 
+
+/* Building height metadata analytics */
+
+.metadata-charts {
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 20px;
+}
+
+.metadata-charts article {
+  min-width: 0;
+}
+
+.metadata-charts .recharts-responsive-container {
+  min-width: 0;
+}
+
+.quality-summary {
+  align-items: flex-start;
+}
+
+.quality-summary svg {
+  flex-shrink: 0;
+}
+
+.quality-summary p {
+  line-height: 1.6;
+}

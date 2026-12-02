@@ -60,8 +60,56 @@ export async function loadBuildingAnalytics() {
     ).length
   }))
 
+  const metadataBuildings = buildings.filter(
+    b =>
+      (
+        b.height_source === 'OSM height tag' ||
+        b.height_source === 'estimated from OSM levels'
+      ) &&
+      Number.isFinite(b.height) &&
+      b.height > 0
+  )
+
+  const metadataDistribution = Array.from(
+    new Set(metadataBuildings.map(b => b.height))
+  )
+    .sort((a, b) => a - b)
+    .map(height => ({
+      height: `${height} m`,
+      tagged: metadataBuildings.filter(
+        b => b.height === height &&
+          b.height_source === 'OSM height tag'
+      ).length,
+      levels: metadataBuildings.filter(
+        b => b.height === height &&
+          b.height_source === 'estimated from OSM levels'
+      ).length
+    }))
+
+  const defaultHeights = Array.from(
+    new Set(
+      buildings
+        .filter(b => b.height_source === 'estimated default')
+        .map(b => b.height)
+        .filter(h => Number.isFinite(h) && h > 0)
+    )
+  )
+
   return {
     total,
+
+    metadataCount: metadataBuildings.length,
+
+    metadataCoverage:
+      metadataBuildings.length / total * 100,
+
+    metadataDistribution,
+
+    defaultHeights,
+
+    levelEstimated:
+      sources['estimated from OSM levels'] || 0,
+
     named: buildings.filter(
       b => b.name && b.name !== 'Unnamed building'
     ).length,
