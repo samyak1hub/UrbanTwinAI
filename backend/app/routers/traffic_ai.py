@@ -1,11 +1,13 @@
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import Response
 import logging
 
 from ai_engine.traffic.inference import (
     model_status,
     model_performance,
     replay_manifest,
-    predict_frame
+    predict_frame,
+    predict_frame_json
 )
 
 logger = logging.getLogger(__name__)
@@ -87,10 +89,15 @@ def forecast(
     minute: int = Query(60, ge=1, le=240)
 ):
 
-    return execute(
-        predict_frame,
+    payload = execute(
+        predict_frame_json,
         scenario,
         minute
+    )
+
+    return Response(
+        content=payload,
+        media_type="application/json"
     )
 
 

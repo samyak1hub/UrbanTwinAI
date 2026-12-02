@@ -254,7 +254,8 @@
         239,
         240
       ],
-      "size_mb": 3.6
+      "size_mb": 9.35,
+      "row_groups": 240
     },
     {
       "scenario": "early_morning",
@@ -505,7 +506,8 @@
         239,
         240
       ],
-      "size_mb": 1.79
+      "size_mb": 6.43,
+      "row_groups": 240
     },
     {
       "scenario": "evening_rush",
@@ -756,7 +758,8 @@
         239,
         240
       ],
-      "size_mb": 11.33
+      "size_mb": 18.79,
+      "row_groups": 240
     },
     {
       "scenario": "morning_rush",
@@ -1007,7 +1010,8 @@
         239,
         240
       ],
-      "size_mb": 9.64
+      "size_mb": 16.66,
+      "row_groups": 240
     },
     {
       "scenario": "night",
@@ -1258,7 +1262,8 @@
         239,
         240
       ],
-      "size_mb": 1.15
+      "size_mb": 5.13,
+      "row_groups": 240
     },
     {
       "scenario": "variable_demand",
@@ -1509,9 +1514,12 @@
         239,
         240
       ],
-      "size_mb": 5.47
+      "size_mb": 11.38,
+      "row_groups": 240
     }
   ],
   "total_records": 603301,
-  "total_size_mb": 32.98
+  "total_size_mb": 67.74,
+  "storage_layout": "minute_row_groups",
+  "compression": "zstd"
 }

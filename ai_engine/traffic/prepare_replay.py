@@ -2,6 +2,8 @@ from pathlib import Path
 import json
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from ai_engine.traffic.feature_engineering import (
     FEATURES, KEYS, LAGS, LABELS
@@ -65,6 +67,8 @@ manifest = {
     "prediction_horizon_minutes": 5,
     "feature_count": len(model_features),
     "real_time_traffic": False,
+    "storage_layout": "minute_row_groups",
+    "compression": "zstd",
     "scenarios": []
 }
 
@@ -157,16 +161,50 @@ for scenario in scenarios:
 
     path = OUTPUT / f"{scenario}.parquet"
 
-    replay.to_parquet(
-        path,
-        index=False,
-        compression="snappy"
+    schema = pa.Table.from_pandas(
+        replay,
+        preserve_index=False
+    ).schema
+
+    temp = path.with_suffix(".parquet.tmp")
+
+    with pq.ParquetWriter(
+        temp,
+        schema,
+        compression="zstd"
+    ) as writer:
+
+        for minute, group in replay.groupby(
+            "minute",
+            sort=True
+        ):
+
+            table = pa.Table.from_pandas(
+                group,
+                schema=schema,
+                preserve_index=False
+            )
+
+            writer.write_table(table)
+
+    parquet = pq.ParquetFile(temp)
+
+    assert parquet.metadata.num_rows == len(replay)
+
+    assert (
+        parquet.metadata.num_row_groups
+        == replay["minute"].nunique()
     )
+
+    del parquet
+
+    temp.replace(path)
 
     info = {
         "scenario": scenario,
         "file": path.name,
         "records": len(replay),
+        "row_groups": int(replay["minute"].nunique()),
         "unique_roads": int(
             replay["road_id"].nunique()
         ),

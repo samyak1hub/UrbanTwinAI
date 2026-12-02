@@ -1,0 +1,74 @@
+name: UrbanTwinAI Regression Tests
+
+on:
+  push:
+    branches:
+      - main
+      - phase6-ci-validation
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Traffic AI Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      TRAFFIC_INFERENCE_THREADS: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            backend/requirements.txt
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgomp1
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+
+      - name: Validate Python source
+        run: |
+          python -m compileall -q backend ai_engine tests
+
+      - name: Run regression tests
+        run: |
+          python -m pytest -v \
+            --durations=10 \
+            --junitxml=regression-results.xml
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regression-test-results
+          path: regression-results.xml
+          if-no-files-found: warn
+          retention-days: 14

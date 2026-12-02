@@ -1,3 +1,5 @@
+import math
+import os
 from pathlib import Path
 from functools import lru_cache
 from threading import Lock
@@ -28,16 +30,18 @@ CLASSES = [
 HORIZON = 5
 
 PREDICTION_LOCK = Lock()
+REPLAY_LOCK = Lock()
+FORECAST_CACHE_LOCK = Lock()
 
 
 def safe_number(value):
 
-    if pd.isna(value):
+    if value is None or value is pd.NA:
         return None
 
     value = float(value)
 
-    return round(value, 4) if np.isfinite(value) else None
+    return round(value, 4) if math.isfinite(value) else None
 
 
 @lru_cache(maxsize=1)
@@ -96,16 +100,31 @@ def scenario_info(scenario):
     raise ValueError(f"Unknown scenario: {scenario}")
 
 
-@lru_cache(maxsize=2)
-def load_scenario(scenario):
+@lru_cache(maxsize=8)
+def load_minute(scenario, minute):
 
     info = scenario_info(scenario)
 
-    df = pd.read_parquet(
-        REPLAY / info["file"]
+    frame = pd.read_parquet(
+        REPLAY / info["file"],
+        engine="pyarrow",
+        filters=[
+            ("minute", "==", int(minute))
+        ],
+        use_threads=False
     )
 
-    return df
+    return frame
+
+
+def get_minute_frame(scenario, minute):
+
+    with REPLAY_LOCK:
+        return load_minute(
+            scenario,
+            int(minute)
+        )
+
 
 
 def model_status():
@@ -138,7 +157,7 @@ def model_performance():
     )
 
 
-def predict_frame(scenario, minute, road_id=None):
+def _compute_prediction(scenario, minute, road_id=None):
 
     info = scenario_info(scenario)
 
@@ -154,9 +173,7 @@ def predict_frame(scenario, minute, road_id=None):
 
     model, features, manifest = load_model()
 
-    df = load_scenario(scenario)
-
-    frame = df[df["minute"] == minute]
+    frame = get_minute_frame(scenario, minute)
 
     if road_id is not None:
 
@@ -183,7 +200,12 @@ def predict_frame(scenario, minute, road_id=None):
 
         probabilities = model.predict(
             X,
-            num_threads=2
+            num_threads=max(
+                1,
+                int(os.environ.get(
+                    "TRAFFIC_INFERENCE_THREADS", "1"
+                ))
+            )
         )
 
     elapsed = time.perf_counter() - start
@@ -195,9 +217,9 @@ def predict_frame(scenario, minute, road_id=None):
 
     roads = []
 
-    for i, (_, row) in enumerate(frame.iterrows()):
+    for i, row in enumerate(frame.itertuples(index=False)):
 
-        current = int(row["current_class"])
+        current = int(row.current_class)
 
         predicted = int(predictions[i])
 
@@ -211,32 +233,32 @@ def predict_frame(scenario, minute, road_id=None):
             trend = "stable"
 
         roads.append({
-            "road_id": str(row["road_id"]),
+            "road_id": str(row.road_id),
             "current_congestion": CLASSES[current],
             "predicted_congestion": CLASSES[predicted],
             "current_class": current,
             "predicted_class": predicted,
             "trend": trend,
             "speed_kmh": safe_number(
-                row["speed_kmh"]
+                row.speed_kmh
             ),
             "density": safe_number(
-                row["density"]
+                row.density
             ),
             "occupancy": safe_number(
-                row["occupancy"]
+                row.occupancy
             ),
             "waiting_seconds": safe_number(
-                row["waitingTime"]
+                row.waitingTime
             ),
             "time_loss_seconds": safe_number(
-                row["timeLoss"]
+                row.timeLoss
             ),
             "sampled_seconds": safe_number(
-                row["sampledSeconds"]
+                row.sampledSeconds
             ),
             "congestion_score": safe_number(
-                row["congestion_score"]
+                row.congestion_score
             ),
             "model_probability": round(
                 float(probabilities[i][predicted]), 4
@@ -249,7 +271,7 @@ def predict_frame(scenario, minute, road_id=None):
             },
             "historical_availability": {
                 str(lag): bool(
-                    row[f"history_available_{lag}"]
+                    getattr(row, f"history_available_{lag}")
                 )
                 for lag in [1, 3, 5]
             }
@@ -298,6 +320,100 @@ def predict_frame(scenario, minute, road_id=None):
         "emerging_hotspots": emerging_hotspots[:10],
         "predictions": roads
     }
+
+
+
+
+
+def serialize_forecast(result):
+
+    return json.dumps(
+        result,
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False
+    ).encode("utf-8")
+
+
+@lru_cache(maxsize=16)
+def _cached_forecast(scenario, minute):
+
+    result = _compute_prediction(
+        scenario, minute
+    )
+
+    inference_ms = result.get("inference_ms")
+
+    if result["status"] == "ready":
+        result["inference_ms"] = 0.0
+
+    return serialize_forecast(result), inference_ms
+
+
+def forecast_cache_info():
+
+    with FORECAST_CACHE_LOCK:
+        return _cached_forecast.cache_info()._asdict()
+
+
+def clear_forecast_cache():
+
+    with FORECAST_CACHE_LOCK:
+        _cached_forecast.cache_clear()
+
+
+def predict_frame_json(scenario, minute):
+
+    with FORECAST_CACHE_LOCK:
+
+        previous_hits = (
+            _cached_forecast.cache_info().hits
+        )
+
+        payload, inference_ms = _cached_forecast(
+            scenario, minute
+        )
+
+        cache_hit = (
+            _cached_forecast.cache_info().hits
+            > previous_hits
+        )
+
+    if cache_hit or inference_ms is None:
+        return payload
+
+    marker = b'"inference_ms":0.0'
+
+    replacement = (
+        b'"inference_ms":'
+        + json.dumps(
+            inference_ms,
+            allow_nan=False
+        ).encode("utf-8")
+    )
+
+    if payload.count(marker) != 1:
+        raise RuntimeError(
+            "Unexpected forecast timing field"
+        )
+
+    return payload.replace(
+        marker,
+        replacement,
+        1
+    )
+
+
+def predict_frame(scenario, minute, road_id=None):
+
+    if road_id is not None:
+        return _compute_prediction(
+            scenario, minute, road_id
+        )
+
+    return json.loads(
+        predict_frame_json(scenario, minute)
+    )
 
 
 if __name__ == "__main__":
