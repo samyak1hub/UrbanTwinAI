@@ -24,6 +24,22 @@ export type RoadProperties = {
   speed_limit_kmh: number
   lanes: number
   passenger_access: boolean
+  osm_way_id?: string
+  osm_highway?: string
+  osm_ref?: string
+  osm_name_en?: string
+  osm_name_mr?: string
+  osm_name_hi?: string
+  osm_official_name?: string
+  osm_alt_name?: string
+  osm_surface?: string
+  osm_oneway?: string
+  osm_lanes?: string
+  osm_maxspeed?: string
+  osm_bridge?: string
+  osm_tunnel?: string
+  osm_ele?: string
+  name_source?: string
 }
 
 export type RoadNetwork =
@@ -71,6 +87,7 @@ export default function TrafficMap({
               'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
             ],
             tileSize: 256,
+            maxzoom: 19,
             attribution: '© OpenStreetMap contributors'
           }
         },
@@ -188,8 +205,10 @@ export default function TrafficMap({
     })
 
     map.on('error', (event) => {
-      setError(event.error?.message || 'Map loading error')
+      setError(event.error?.message?.includes('tile.openstreetmap.org') ? 'Background map temporarily unavailable; road overlays remain available.' : 'Map loading issue. Try refreshing.')
     })
+
+    map.on('idle', () => { if (map.areTilesLoaded()) setError('') })
 
     const observer = new ResizeObserver(() => map.resize())
     observer.observe(container.current)
