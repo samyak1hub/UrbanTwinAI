@@ -39,6 +39,7 @@ RUN python -m pip install --upgrade pip \
 COPY backend/ ./backend/
 COPY ai_engine/ ./ai_engine/
 COPY models/traffic/ ./models/traffic/
+COPY simulation/traffic/network/nagpur.net.xml ./simulation/traffic/network/nagpur.net.xml
 
 COPY --from=frontend-builder \
     /build/frontend/dist ./frontend/dist
