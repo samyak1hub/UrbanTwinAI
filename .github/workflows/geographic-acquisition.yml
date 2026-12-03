@@ -1,0 +1,26 @@
+name: Geographic Candidate Acquisition
+on:
+  push:
+    branches: [phase7f-acquisition-run]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Acquire candidate snapshot
+        run: python simulation/traffic/scripts/acquire_geography.py --contact "https://github.com/samyak1hub/UrbanTwinAI" --output candidate-geography
+      - name: Report provenance
+        run: cat candidate-geography/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geographic-candidates
+          path: candidate-geography/
+          retention-days: 7
+          if-no-files-found: error
