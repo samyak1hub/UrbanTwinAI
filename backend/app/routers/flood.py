@@ -80,3 +80,42 @@ def mobility(traffic_scenario: str = Query("morning_rush"),
             "unavailable_roads":len(results)-len(available),
             "roads":results,
             "limitations":"Assumed linear speed reduction on SUMO replay speeds, not a calibrated flood impact model. No traffic redistribution, closures or safe routing inferred."}
+
+
+@lru_cache(maxsize=1)
+def routing_graph():
+    from ai_engine.flood.routing import load_graph
+    return load_graph(ROOT/"simulation/traffic/network/nagpur.net.xml")
+
+@router.get("/routing/endpoints")
+def routing_endpoints():
+    rows, _ = dataset()
+    try:
+        _, costs = routing_graph()
+    except (OSError, ValueError) as exc:
+        raise HTTPException(503,"Routing network unavailable") from exc
+    return {"road_ids":sorted(k for k in costs if rows.get(k,{}).get("status")=="available"),
+            "real_world_validated":False}
+
+@router.get("/routing")
+def routing(start: str = Query(...,min_length=1,max_length=128),
+            end: str = Query(...,min_length=1,max_length=128),
+            intensity_mm_h: float = Query(50,ge=0,le=300),
+            duration_minutes: float = Query(120,gt=0,le=1440),
+            runoff_coefficient: float = Query(.8,ge=0,le=1),
+            drainage_mm_h: float = Query(10,ge=0,le=300),
+            maximum_speed_reduction: float = Query(.5,ge=0,le=.9)):
+    from ai_engine.flood.routing import compare_routes
+    rows,_=dataset()
+    try:
+        graph,costs=routing_graph()
+    except (OSError,ValueError) as exc:
+        raise HTTPException(503,"Routing network unavailable") from exc
+    scores={k:assess_road(v,intensity_mm_h,duration_minutes,runoff_coefficient,drainage_mm_h)["score"] for k,v in rows.items()}
+    try:
+        result=compare_routes(graph,costs,scores,start,end,maximum_speed_reduction)
+    except ValueError as exc:
+        raise HTTPException(400,str(exc)) from exc
+    return {**result,"start":start,"end":end,"mode":"hypothetical_static_reference_routing",
+            "maximum_speed_reduction":maximum_speed_reduction,
+            "water_balance":rainfall_balance(intensity_mm_h,duration_minutes,runoff_coefficient,drainage_mm_h)}
