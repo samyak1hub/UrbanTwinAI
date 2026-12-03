@@ -25,8 +25,14 @@ jobs:
           report = {}
           for name in ("baseline","candidate"):
               root = ET.parse(Path("candidate") / (name+".xml")).getroot()
-              report[name] = {tag:root.find(tag).attrib for tag in ("vehicles","vehicleTripStatistics","teleports") if root.find(tag) is not None}
-              assert "vehicles" in report[name] and "vehicleTripStatistics" in report[name]
+              print(name, "XML root:", root.tag, "children:", [child.tag for child in root])
+              nodes = {node.tag.split("}")[-1]: node.attrib for node in root.iter()}
+              report[name] = {tag: nodes[tag] for tag in ("vehicles","vehicleTripStatistics","teleports") if tag in nodes}
+              if "vehicleTripStatistics" not in report[name] and "vehicleTripStatistics" not in nodes:
+                  report[name]["vehicleTripStatistics"] = nodes.get("vehicleTripStatistics", nodes.get("vehicleTripStats", nodes.get("tripStatistics")))
+              if "vehicles" not in report[name] or not report[name]["vehicleTripStatistics"]:
+                  print(ET.tostring(root, encoding="unicode")[:12000])
+                  raise ValueError("Required SUMO statistics missing; inspect XML schema")
           print(json.dumps(report,indent=2))
           Path("comparison.json").write_text(json.dumps(report,indent=2))
           PY
