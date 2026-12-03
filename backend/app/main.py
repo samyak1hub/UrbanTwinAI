@@ -68,6 +68,8 @@ def modules():
 
 
 app.include_router(traffic_ai_router)
+from backend.app.routers.urban_intelligence import router as urban_intelligence_router
+app.include_router(urban_intelligence_router)
 
 
 # Serve the production React frontend.
