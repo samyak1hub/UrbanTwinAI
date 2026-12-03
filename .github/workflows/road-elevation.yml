@@ -1,0 +1,31 @@
+name: Road Elevation Sampling
+on:
+  push:
+    branches: [phase7j-elevation]
+    paths: ['.github/workflows/road-elevation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: nagpur-elevation-candidate
+          run-id: 47079707639
+          github-token: ${{ github.token }}
+          path: elevation-candidate
+      - run: pip install rasterio numpy
+      - run: python simulation/traffic/scripts/sample_road_elevation.py elevation-candidate road-elevation
+      - uses: actions/upload-artifact@v4
+        with:
+          name: road-elevation
+          path: road-elevation/
+          retention-days: 7
+          if-no-files-found: error
