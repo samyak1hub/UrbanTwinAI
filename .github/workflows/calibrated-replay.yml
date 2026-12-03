@@ -1,0 +1,98 @@
+name: Calibrated Production Replay Candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-replay.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47098446629
+          pattern: fresh-2027-*
+          path: downloaded
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47097681145
+          name: compact-traffic-models
+          path: compact-models
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47099831303
+          name: compact-final-evaluation
+          path: evaluation
+      - run: pip install pandas==2.2.3 numpy==1.26.4 pyarrow==19.0.1 defusedxml==0.7.1
+      - run: |
+          python - <<'PY'
+          import json, shutil, hashlib
+          from pathlib import Path
+          import ai_engine.traffic.consolidate_dataset as c
+          root=Path('replay-work').resolve()
+          raw=root/'raw'
+          raw.mkdir(parents=True)
+          package=Path('candidate-package').resolve()
+          package.mkdir()
+          m=Path('compact-models')
+          meta=json.loads((m/'traffic_features.json').read_text())
+          evaluation=json.loads(Path('evaluation/fresh-evaluation.json').read_text())
+          model=m/'rf_60_14.joblib'
+          assert hashlib.sha256(model.read_bytes()).hexdigest()==evaluation['model_sha256']
+          assert meta['network_sha256']==evaluation['network_sha256']
+          assert evaluation['beats_persistence_macro_f1'] and evaluation['seed']==2027
+          seen=set()
+          for p in Path('downloaded').rglob('metadata.json'):
+              d=json.loads(p.read_text())
+              assert d['seed']==2027 and d['network_sha256']==meta['network_sha256']
+              assert d['scenario'] not in seen and d['intervals']==240
+              seen.add(d['scenario'])
+              dest=raw/f"{d['scenario']}_seed_2027"
+              dest.mkdir()
+              for name in ('metadata.json','edge_metrics.xml'):
+                  shutil.copy2(p.parent/name,dest/name)
+          assert seen=={'early_morning','morning_rush','afternoon','evening_rush','night','variable_demand'}
+          c.RAW=raw
+          c.OUTPUT=root/'traffic_dataset_full.csv'
+          c.TEMP=c.OUTPUT.with_suffix('.tmp')
+          c.main()
+          shutil.copy2(model,package/'random_forest.joblib')
+          shutil.copy2(m/'traffic_features.json',package/'feature_metadata.json')
+          shutil.copy2('evaluation/fresh-evaluation.json',package/'evaluation.json')
+          source=Path('ai_engine/traffic/prepare_replay.py').read_text()
+          replacements={
+              'SOURCE = ROOT / "data/processed/traffic/traffic_dataset_full.csv"':f'SOURCE = Path({str(c.OUTPUT)!r})',
+              'OUTPUT = ROOT / "data/processed/traffic/replay"':f'OUTPUT = Path({str(package/"replay")!r})',
+              'PACKAGE = ROOT / "models/traffic"':f'PACKAGE = Path({str(package)!r})',
+              'SEED = 2026':'SEED = 2027'
+          }
+          for old,new in replacements.items():
+              assert source.count(old)==1
+              source=source.replace(old,new)
+          exec(compile(source,'prepare_candidate_replay.py','exec'),{'__file__':str(Path('ai_engine/traffic/prepare_replay.py').resolve()),'__name__':'__main__'})
+          replay_path=package/'replay/manifest.json'
+          replay=json.loads(replay_path.read_text())
+          assert replay['seed']==2027 and len(replay['scenarios'])==6
+          replay['network_sha256']=meta['network_sha256']
+          replay_path.write_text(json.dumps(replay,indent=2))
+          manifest={'model_name':'Random Forest','model_version':'2.0.0-candidate','model_file':'random_forest.joblib','sha256':evaluation['model_sha256'],'network_sha256':meta['network_sha256'],'classes':['Free Flow','Moderate','Heavy','Severe'],'real_world_validated':False}
+          (package/'manifest.json').write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(replay,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibrated-production-candidate
+          path: candidate-package/
+          retention-days: 7
+          if-no-files-found: error
