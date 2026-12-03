@@ -1,0 +1,26 @@
+name: Geographic Candidate Validation
+on:
+  push:
+    branches: [phase7f-acquisition-run]
+    paths: ['.github/workflows/geographic-validation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: geographic-candidates
+          run-id: 47074027418
+          github-token: ${{ github.token }}
+          path: candidate-geography
+      - run: python3 simulation/traffic/scripts/validate_candidates.py candidate-geography
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geographic-validation
+          path: candidate-geography/
+          retention-days: 7
