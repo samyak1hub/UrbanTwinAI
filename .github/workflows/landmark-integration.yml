@@ -1,0 +1,49 @@
+name: Landmark Dataset Preparation
+on:
+  push:
+    branches: [phase7h-landmarks]
+    paths: ['.github/workflows/landmark-integration.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: geographic-validation
+          run-id: 47075011011
+          github-token: ${{ github.token }}
+          path: candidate-geography
+      - name: Prepare searchable GeoJSON
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("candidate-geography")
+          manifest = json.loads((p/"manifest.json").read_text())
+          report = json.loads((p/"validation.json").read_text())
+          features = []
+          seen = set()
+          for e in json.loads((p/"landmarks.json").read_text()):
+              t = e["tags"]
+              if not (21.130595 <= e["lat"] <= 21.164306 and 79.049196 <= e["lon"] <= 79.114818):
+                  continue
+              if not t.get("name") or e["id"] in seen:
+                  continue
+              seen.add(e["id"])
+              features.append({"type":"Feature","id":e["id"],"geometry":{"type":"Point","coordinates":[e["lon"],e["lat"]]},"properties":{"name":t["name"],"category":t.get("amenity") or t.get("tourism"),"osm_id":e["id"]}})
+          assert len(features) == report["in_bounds_landmarks"]
+          out = Path("landmarks.geojson")
+          out.write_text(json.dumps({"type":"FeatureCollection","attribution":"OpenStreetMap contributors","license":"ODbL 1.0","source":manifest["source"],"source_sha256":manifest["sha256"],"features":features},ensure_ascii=False,separators=(",",":")))
+          print("Landmark features:",len(features))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: landmark-geojson
+          path: landmarks.geojson
+          retention-days: 7
+          if-no-files-found: error
