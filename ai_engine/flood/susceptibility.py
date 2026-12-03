@@ -17,8 +17,9 @@ def assess_road(indicators, intensity_mm_h, duration_minutes, runoff_coefficient
         "waterway_proximity": max(0,1-distance/250),
     }
     terrain = .4*factors["depression"]+.35*factors["contributing_area"]+.25*factors["waterway_proximity"]
-    forcing = min(1,balance["residual_runoff_mm"]/100)
+    forcing = -math.expm1(-balance["residual_runoff_mm"]/100)
     return {"status":"available","score":round(100*terrain*forcing,3),
             "terrain_factors":factors,"rainfall_forcing":forcing,
+            "model_version":"0.2-experimental",
             "real_world_validated":False,"mode":"hypothetical_exploratory_index",
             "limitations":"Uncalibrated weights and thresholds; not flood probability, water depth or road closure guidance."}
