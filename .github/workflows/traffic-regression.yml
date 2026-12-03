@@ -6,6 +6,7 @@ on:
       - main
       - phase6-ci-validation
       - phase7k-speed-calibration
+      - phase7k-production-candidate
   pull_request:
     branches:
       - main
