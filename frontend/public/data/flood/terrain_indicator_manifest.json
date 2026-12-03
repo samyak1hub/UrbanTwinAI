@@ -1,0 +1,10 @@
+{
+  "roads": 2811,
+  "available": 2810,
+  "partial": 0,
+  "unavailable": 1,
+  "positive_fill_roads": 1535,
+  "limitations": "Sampled DSM indicators, not water depth or flood probability. Maximum contributing area is not summed across road cells.",
+  "source_run_id": 47121381579,
+  "sha256": "72d9a7a6ff6dc82dd966379a86d7e47a803cee63eff81ac48ab6a5fccdd0fc50"
+}
