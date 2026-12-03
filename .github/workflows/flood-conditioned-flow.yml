@@ -1,0 +1,93 @@
+name: Flood Conditioned Flow
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-conditioned-flow.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47120167248
+          name: flood-metric-terrain
+          path: terrain
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47120791035
+          name: experimental-depression-grid
+          path: depressions
+      - run: pip install rasterio==1.4.3 numpy==1.26.4
+      - run: |
+          python - <<'PY'
+          import heapq,json
+          import numpy as np,rasterio
+          from pathlib import Path
+          def route(z):
+              h,w=z.shape
+              parent=np.full(z.size,-2,dtype=np.int32)
+              filled=z.ravel().copy()
+              q=[]
+              order=[]
+              for r in range(h):
+                  for c in range(w):
+                      if r in (0,h-1) or c in (0,w-1):
+                          i=r*w+c
+                          parent[i]=-1
+                          heapq.heappush(q,(float(filled[i]),i))
+              while q:
+                  level,i=heapq.heappop(q)
+                  order.append(i)
+                  r,c=divmod(i,w)
+                  for dr,dc in [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]:
+                      a,b=r+dr,c+dc
+                      if 0<=a<h and 0<=b<w:
+                          j=a*w+b
+                          if parent[j]==-2:
+                              parent[j]=i
+                              filled[j]=max(level,filled[j])
+                              heapq.heappush(q,(float(filled[j]),j))
+              assert len(order)==z.size and (parent>=-1).all()
+              acc=np.ones(z.size,dtype=np.int32)
+              for i in reversed(order):
+                  j=parent[i]
+                  if j>=0:
+                      assert filled[j]<=filled[i]
+                      acc[j]+=acc[i]
+              assert acc[parent==-1].sum()==z.size
+              return filled.reshape(z.shape),acc.reshape(z.shape),parent
+          for z in [np.ones((5,5)),np.array([[5,5,5],[5,1,5],[5,5,5]],dtype=float)]:
+              f,a,p=route(z)
+              assert (f>=z).all() and (p>=-1).all()
+          with rasterio.open('terrain/surface.tif') as src:
+              z=src.read(1).astype('float64')
+              profile=src.profile.copy()
+              transform=src.transform
+              crs=src.crs
+          f,a,p=route(z)
+          with rasterio.open('depressions/filled_surface.tif') as src:
+              assert src.transform==transform and src.crs==crs
+              assert np.array_equal(f.astype('float32'),src.read(1))
+          out=Path('conditioned-flow')
+          out.mkdir(exist_ok=True)
+          profile.update(dtype='int32',nodata=None)
+          with rasterio.open(out/'contributing_cells.tif','w',**profile) as dst:
+              dst.write(a,1)
+          report={'cells':int(z.size),'boundary_outlets':int((p==-1).sum()),'maximum_contributing_cells':int(a.max()),'conservation_passed':True,'filled_surface_match':True,'method':'Priority-flood parent-tree routing across filled depressions and flats','limitations':'Deterministic heap tie breaking; not hydraulic routing or steepest-descent D8. DSM and open grid boundaries may distort drainage paths.'}
+          (out/'manifest.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-conditioned-flow
+          path: conditioned-flow/
