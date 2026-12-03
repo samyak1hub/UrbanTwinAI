@@ -4,6 +4,8 @@ import type { GeoJsonObject } from 'geojson'
 import type { RoadNetwork } from './TrafficMap'
 import { roadLabel } from './roadLabel'
 type Result = {road_id:string; score:number|null; terrain_factors?:Record<string,number>}
+type MobilityRoad = {road_id:string; baseline_speed_kmh:number|null; scenario_speed_kmh:number|null; assumed_speed_reduction_fraction:number|null; status:string}
+type Mobility = {roads:MobilityRoad[]; matched_roads:number; traffic_roads:number}
 type Scenario = {roads:Result[]; available:number; mean_score:number|null; water_balance:{residual_runoff_mm:number}}
 const color = (v:number|null|undefined) => v==null?'#777':v<20?'#16a34a':v<40?'#eab308':v<60?'#ea580c':'#dc2626'
 export default function FloodMap(){
@@ -14,6 +16,13 @@ export default function FloodMap(){
  const [duration,setDuration]=useState(120)
  const [drain,setDrain]=useState(10)
  const [runoff,setRunoff]=useState(.8)
+ const [mobility,setMobility]=useState<Mobility|null>(null)
+ const [trafficEnabled,setTrafficEnabled]=useState(false)
+ const [trafficScenario,setTrafficScenario]=useState('morning_rush')
+ const [minute,setMinute]=useState(60)
+ const [reduction,setReduction]=useState(.5)
+ const [trafficLoading,setTrafficLoading]=useState(false)
+ const [trafficError,setTrafficError]=useState('')
  const [showWater,setShowWater]=useState(true)
  const [error,setError]=useState('')
  const [dataError,setDataError]=useState('')
@@ -39,6 +48,24 @@ export default function FloodMap(){
   },300)
   return ()=>{clearTimeout(timer);c.abort()}
  },[rain,duration,drain,runoff])
+ useEffect(()=>{
+  if(!trafficEnabled)return
+  const c=new AbortController()
+  const timer=setTimeout(async()=>{
+   setTrafficLoading(true);setTrafficError('')
+   try{
+    const q=new URLSearchParams({traffic_scenario:trafficScenario,minute:String(minute),maximum_speed_reduction:String(reduction),intensity_mm_h:String(rain),duration_minutes:String(duration),drainage_mm_h:String(drain),runoff_coefficient:String(runoff)})
+    const r=await fetch('/api/v1/flood/mobility?'+q,{signal:c.signal})
+    if(!r.ok)throw Error('Mobility unavailable')
+    const data=await r.json()
+    if(!c.signal.aborted)setMobility(data)
+   }catch{if(!c.signal.aborted){setMobility(null);setTrafficError('Combined scenario unavailable.')}}
+   finally{if(!c.signal.aborted)setTrafficLoading(false)}
+  },400)
+  return ()=>{clearTimeout(timer);c.abort()}
+ },[trafficEnabled,trafficScenario,minute,reduction,rain,duration,drain,runoff])
+ const mobilityScores=useMemo(()=>new Map(mobility?.roads.map(r=>[r.road_id,r])),[mobility])
+ const selectedMobility=selected?mobilityScores.get(selected):undefined
  const scores=useMemo(()=>new Map(scenario?.roads.map(r=>[r.road_id,r])),[scenario])
  const road=network?.features.find(f=>f.properties.edge_id===selected)
  const result=selected?scores.get(selected):undefined
@@ -46,14 +73,26 @@ export default function FloodMap(){
  <div className="panel-heading"><div><h2>Flood intelligence laboratory</h2><p>Hypothetical rainfall and terrain susceptibility · central Nagpur</p></div></div>
  <p>Experimental index, not flood probability, inundation depth or safe travel advice. No observed flood validation.</p>
  <div style={{display:'flex',flexWrap:'wrap',gap:20,margin:'16px 0'}}>
- {([{label:'Rainfall (mm/h)',value:rain,min:0,max:300,step:5,set:setRain},{label:'Duration (min)',value:duration,min:15,max:1440,step:15,set:setDuration},{label:'Drainage (mm/h)',value:drain,min:0,max:300,step:5,set:setDrain},{label:'Runoff coefficient',value:runoff,min:0,max:1,step:.05,set:setRunoff}]).map(c=><label key={c.label}>{c.label}: {c.value}<input style={{display:'block'}} type="range" min={c.min} max={c.max} step={c.step} value={c.value} onChange={e=>{setLoading(true);c.set(Number(e.target.value))}}/></label>)}
+ {([{label:'Rainfall (mm/h)',value:rain,min:0,max:300,step:5,set:setRain},{label:'Duration (min)',value:duration,min:15,max:1440,step:15,set:setDuration},{label:'Drainage (mm/h)',value:drain,min:0,max:300,step:5,set:setDrain},{label:'Runoff coefficient',value:runoff,min:0,max:1,step:.05,set:setRunoff}]).map(c=><label key={c.label}>{c.label}: {c.value}<input style={{display:'block'}} type="range" min={c.min} max={c.max} step={c.step} value={c.value} onChange={e=>{setLoading(true);if(trafficEnabled)setTrafficLoading(true);c.set(Number(e.target.value))}}/></label>)}
  </div>
  <p aria-live="polite">{loading?'Updating scenario…':scenario? `Residual runoff: ${scenario.water_balance.residual_runoff_mm.toFixed(2)} mm · Mean index: ${scenario.mean_score?.toFixed(2)??'Unavailable'} · ${scenario.available} available roads`:'Scenario unavailable'}</p>
  {(error||dataError)&&<p role="alert">{error} {dataError}</p>}
+ <div style={{padding:'12px 0'}}>
+ <label><input type="checkbox" checked={trafficEnabled} onChange={e=>{setTrafficEnabled(e.target.checked);setTrafficLoading(e.target.checked)}}/> Show hypothetical traffic speed impact</label>
+ {trafficEnabled&&<div style={{display:'flex',flexWrap:'wrap',gap:16,margin:'12px 0'}}>
+ <label>Traffic replay <select value={trafficScenario} onChange={e=>{setTrafficLoading(true);setTrafficScenario(e.target.value)}}>{['early_morning','morning_rush','afternoon','evening_rush','night','variable_demand'].map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select></label>
+ <label>Replay minute: {minute}<input type="range" min={5} max={235} step={5} value={minute} onChange={e=>{setTrafficLoading(true);setMinute(Number(e.target.value))}}/></label>
+ <label>Maximum assumed speed reduction: {Math.round(reduction*100)}%<input type="range" min={0} max={.9} step={.05} value={reduction} onChange={e=>{setTrafficLoading(true);setReduction(Number(e.target.value))}}/></label>
+ <p aria-live="polite">{trafficLoading?'Updating traffic impact…':trafficError|| (mobility? `${mobility.matched_roads}/${mobility.traffic_roads} replay roads matched`:'No traffic data')}</p>
+ </div>}
+ {trafficEnabled&&<p>Assumed speed reduction on SUMO replay, not predicted road closures or actual traffic redistribution.</p>}
+ </div>
  <label><input type="checkbox" checked={showWater} onChange={e=>setShowWater(e.target.checked)}/> Show mapped waterways</label>
+ <p>{trafficEnabled?'Map legend: assumed speed reduction (%)':'Map legend: susceptibility index'}</p>
  <div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0'}}>{[[0,'0–19'],[20,'20–39'],[40,'40–59'],[60,'60–100']].map(([v,l])=><span key={l}><span style={{color:color(Number(v))}}>●</span> {l}</span>)}<span>● Unavailable / updating</span></div>
- {network&&<MapContainer center={[21.1458,79.0882]} zoom={14} preferCanvas style={{height:520,width:'100%',background:'#152820'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>{showWater&&waterways&&<GeoJSON data={waterways} style={{color:'#38bdf8',weight:3,opacity:.85}}/>}{network.features.filter(f=>f.geometry.coordinates.length>=2).map(f=>{const id=f.properties.edge_id;const v=loading?null:scores.get(id)?.score;return <Polyline key={id} positions={f.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} pathOptions={{color:color(v),weight:selected===id?7:3,opacity:.9}} eventHandlers={{click:()=>setSelected(id)}}><Popup>{roadLabel(f.properties)} · Index: {v??'Unavailable'}</Popup></Polyline>})}</MapContainer>}
+ {network&&<MapContainer center={[21.1458,79.0882]} zoom={14} preferCanvas style={{height:520,width:'100%',background:'#152820'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/>{showWater&&waterways&&<GeoJSON data={waterways} style={{color:'#38bdf8',weight:3,opacity:.85}}/>}{network.features.filter(f=>f.geometry.coordinates.length>=2).map(f=>{const id=f.properties.edge_id;const v=trafficEnabled?(trafficLoading?null:(mobilityScores.get(id)?.assumed_speed_reduction_fraction==null?null:100*mobilityScores.get(id)!.assumed_speed_reduction_fraction!)):(loading?null:scores.get(id)?.score);return <Polyline key={id} positions={f.geometry.coordinates.map(([x,y])=>[y,x] as [number,number])} pathOptions={{color:color(v),weight:selected===id?7:3,opacity:.9}} eventHandlers={{click:()=>setSelected(id)}}><Popup>{roadLabel(f.properties)} · {trafficEnabled?'Assumed reduction (%)':'Index'}: {v==null?'Unavailable':v.toFixed(2)}</Popup></Polyline>})}</MapContainer>}
  {road&&!loading&&<article style={{padding:16}}><h3>{roadLabel(road.properties)}</h3><p>Road ID: {selected} · Index: {result?.score??'Unavailable'}</p>{Object.entries(result?.terrain_factors??{}).map(([k,v])=><p key={k}>{k.replaceAll('_',' ')}: {v.toFixed(3)}</p>)}</article>}
+ {trafficEnabled&&road&&!trafficLoading&&<article style={{padding:16}}><h3>Selected road traffic impact</h3><p>Baseline speed: {selectedMobility?.baseline_speed_kmh?.toFixed(2)??'Unavailable'} km/h · Scenario speed: {selectedMobility?.scenario_speed_kmh?.toFixed(2)??'Unavailable'} km/h</p><p>Assumed reduction: {selectedMobility?.assumed_speed_reduction_fraction==null?'Unavailable':(100*selectedMobility.assumed_speed_reduction_fraction).toFixed(2)+'%'}</p></article>}
  <p>Sources: Copernicus GLO-30 surface model and OpenStreetMap. Waterways may be incomplete; bridges and drainage infrastructure are not hydraulically modeled.</p>
  </section>
 }
