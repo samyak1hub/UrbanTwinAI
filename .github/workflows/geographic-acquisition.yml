@@ -2,22 +2,20 @@ name: Geographic Candidate Acquisition
 on:
   push:
     branches: [phase7f-acquisition-run]
+    paths: ['.github/workflows/geographic-acquisition.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   acquire:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Acquire candidate snapshot
-        run: python simulation/traffic/scripts/acquire_geography.py --contact "https://github.com/samyak1hub/UrbanTwinAI" --output candidate-geography
-      - name: Report provenance
-        run: cat candidate-geography/manifest.json
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: curl --fail --location --connect-timeout 20 --max-time 300 --max-filesize 500000000 https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf -o region.osm.pbf
+      - run: osmium extract -b 79.049196,21.130595,79.114818,21.164306 -s complete_ways region.osm.pbf -o nagpur.osm
+      - run: python3 simulation/traffic/scripts/import_osm_extract.py nagpur.osm --source https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf --output candidate-geography
       - uses: actions/upload-artifact@v4
         with:
           name: geographic-candidates
