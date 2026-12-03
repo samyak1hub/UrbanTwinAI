@@ -1,0 +1,64 @@
+name: Calibrated Integration Checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-integration.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47100192822
+          name: calibrated-production-candidate
+          path: candidate-package
+      - run: pip install numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1 joblib==1.4.2 lightgbm==4.6.0 psutil==6.1.1
+      - run: |
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python - <<'PY'
+          import json, resource
+          from pathlib import Path
+          import ai_engine.traffic.inference as i
+          i.PACKAGE=Path('candidate-package').resolve()
+          i.REPLAY=i.PACKAGE/'replay'
+          status=i.model_status()
+          assert status['model']=='Random Forest' and status['simulation_seed']==2027
+          for info in i.replay_manifest()['scenarios']:
+              scenario=info['scenario']
+              result=i.predict_frame(scenario,60)
+              assert result['status']=='ready' and result['forecast_minute']==65
+              assert sum(result['distribution'].values())==result['observed_roads']
+              assert result['observed_roads']>0
+              for road in result['predictions']:
+                  assert abs(sum(road['class_probabilities'].values())-1)<0.001
+              road_id=result['predictions'][0]['road_id']
+              assert len(i.predict_frame(scenario,60,road_id)['predictions'])==1
+              assert i.predict_frame(scenario,60,'nonexistent_road')['status']=='unavailable'
+              for minute in (30,90,120):
+                  i.predict_frame(scenario,minute)
+              print(scenario,'PASS')
+          print(json.dumps(status,indent=2))
+          print('Peak RSS MiB:',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024)
+          PY
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
