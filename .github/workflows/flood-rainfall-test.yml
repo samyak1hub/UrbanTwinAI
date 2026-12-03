@@ -1,0 +1,65 @@
+name: Flood Rainfall and Indicator Validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-rainfall-test.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  rainfall:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          from ai_engine.flood.rainfall import rainfall_balance
+          import math,itertools
+          n=0
+          for i,t,c,d in itertools.product([0,10,50,100,300],[1,30,60,1440],[0,.3,.8,1],[0,10,30,300]):
+              r=rainfall_balance(i,t,c,d)
+              assert math.isclose(r['assumed_runoff_mm'],r['assumed_drainage_removed_mm']+r['residual_runoff_mm'],abs_tol=1e-9)
+              assert 0<=r['residual_runoff_mm']<=r['rainfall_mm']
+              n+=1
+          assert rainfall_balance(50,120,.8,10)['residual_runoff_mm']==60
+          for args in [(-1,60,.8,10),(50,0,.8,10),(50,60,1.1,10),(50,60,.8,-1),(float('nan'),60,.8,10)]:
+              try:
+                  rainfall_balance(*args)
+              except ValueError:
+                  continue
+              raise AssertionError(args)
+          print(f'{n} balance cases and 5 invalid input cases passed')
+          PY
+  indicators:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase8-flood-foundation
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47121381579
+          name: flood-road-indicators
+          path: candidate
+      - run: |
+          python - <<'PY'
+          import json,hashlib,shutil
+          from pathlib import Path
+          dst=Path('frontend/public/data/flood')
+          p=Path('candidate/indicators.json')
+          data=json.loads(p.read_text())
+          assert set(data)==set(json.loads((dst/'road_waterway_proximity.json').read_text()))
+          assert len(data)==2811
+          assert sum(r['status']=='available' for r in data.values())==2810
+          shutil.copyfile(p,dst/'road_terrain_indicators.json')
+          m=json.loads(Path('candidate/manifest.json').read_text())
+          m.update(source_run_id=47121381579,sha256=hashlib.sha256(p.read_bytes()).hexdigest())
+          (dst/'terrain_indicator_manifest.json').write_text(json.dumps(m,indent=2))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f frontend/public/data/flood/road_terrain_indicators.json frontend/public/data/flood/terrain_indicator_manifest.json
+          git diff --cached --quiet || git commit -m 'Persist verified road terrain indicators'
+          git push origin HEAD:phase8-flood-foundation
