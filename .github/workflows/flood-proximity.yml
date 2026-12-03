@@ -1,0 +1,61 @@
+name: Flood Road Proximity Analysis
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-proximity.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  proximity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47118379831
+          name: flood-waterway-candidate
+          path: flood-source
+      - run: pip install shapely==2.1.2 pyproj==3.7.2
+      - run: |
+          python - <<'PY'
+          import json, math
+          from pathlib import Path
+          from shapely.geometry import shape
+          from shapely.ops import transform
+          from shapely.strtree import STRtree
+          from pyproj import Transformer
+          src=Path('flood-source')
+          water=json.loads((src/'waterways.geojson').read_text())['features']
+          roads=json.loads(Path('frontend/public/data/traffic_roads.geojson').read_text())['features']
+          assert len(water)==116 and len(roads)==2811
+          project=Transformer.from_crs('EPSG:4326','EPSG:32644',always_xy=True).transform
+          lines=[transform(project,shape(f['geometry'])) for f in water]
+          assert all(g.is_valid and not g.is_empty and g.length>0 for g in lines)
+          tree=STRtree(lines)
+          result={}
+          for f in roads:
+              g=transform(project,shape(f['geometry']))
+              assert g.is_valid and not g.is_empty
+              i=int(tree.nearest(g))
+              distance=g.distance(lines[i])
+              assert math.isfinite(distance) and distance>=0
+              result[str(f['properties']['edge_id'])]={'distance_m':round(distance,2),'nearest_waterway_id':water[i]['properties']['osm_way_id'],'waterway_type':water[i]['properties']['waterway'],'geometry_intersects':g.intersects(lines[i])}
+          assert len(result)==2811
+          report={'road_count':len(result),'waterway_count':len(water),'metric_crs':'EPSG:32644','within_50m':sum(r['distance_m']<=50 for r in result.values()),'within_100m':sum(r['distance_m']<=100 for r in result.values()),'within_250m':sum(r['distance_m']<=250 for r in result.values()),'geometric_intersections':sum(r['geometry_intersects'] for r in result.values()),'source':json.loads((src/'coverage.json').read_text()),'limitations':'Horizontal geometry distance only. Intersections may be bridges or culverts; proximity is not flood probability or depth.'}
+          out=Path('flood-proximity')
+          out.mkdir(exist_ok=True)
+          (out/'road_waterway_proximity.json').write_text(json.dumps(result,separators=(',',':')))
+          (out/'manifest.json').write_text(json.dumps(report,indent=2))
+          (out/'waterways.geojson').write_text((src/'waterways.geojson').read_text())
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flood-road-proximity
+          path: flood-proximity/
