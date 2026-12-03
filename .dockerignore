@@ -13,3 +13,6 @@ simulation
 **/*.log
 **/*.joblib
 **/*.pkl
+
+# Include the verified production model in the Docker build context.
+!models/traffic/random_forest.joblib

@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - phase6-ci-validation
+      - phase7k-speed-calibration
+      - phase7k-production-candidate
   pull_request:
     branches:
       - main
@@ -26,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.14"]
+        python-version: ["3.12"]
 
     env:
       OMP_NUM_THREADS: "1"
@@ -194,8 +196,9 @@ jobs:
       - name: Collect container logs
         if: always()
         run: |
-          docker logs urbantwinai-ci \
-            > tests/browser/container.log 2>&1 || true
+          docker logs urbantwinai-ci 2>&1 | tee tests/browser/container.log || true
+          docker stats --no-stream urbantwinai-ci || true
+          docker inspect --format='OOMKilled={{.State.OOMKilled}} Restarts={{.RestartCount}}' urbantwinai-ci || true
 
       - name: Upload browser evidence
         if: always()

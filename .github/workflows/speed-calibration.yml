@@ -1,0 +1,32 @@
+name: Speed Calibration Candidate
+on:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/speed-calibration.yml']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eclipse-sumo==1.28.0
+      - run: python simulation/traffic/scripts/calibrate_reference_speeds.py --output speed-candidate
+      - name: Paired simulation smoke test
+        run: |
+          export SUMO_HOME="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/sumo"
+          python "$SUMO_HOME/tools/randomTrips.py" -n simulation/traffic/network/nagpur.net.xml -r speed-candidate/routes.xml -o speed-candidate/trips.xml -b 0 -e 900 --period 4 --seed 42 --vehicle-class passenger
+          for variant in baseline candidate; do
+            net=simulation/traffic/network/nagpur.net.xml
+            if [ "$variant" = candidate ]; then net=speed-candidate/nagpur.calibrated.net.xml; fi
+            "$SUMO_HOME/bin/sumo" --net-file "$net" --route-files speed-candidate/routes.xml --end 900 --seed 42 --no-step-log true --statistic-output "speed-candidate/$variant.xml"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speed-calibration-candidate
+          path: speed-candidate/
+          retention-days: 7

@@ -122,7 +122,7 @@ def test_individual_road(client):
         params={
             "scenario": "morning_rush",
             "minute": 60,
-            "road_id": "-1010142317#0"
+            "road_id": str(ai.get_minute_frame("morning_rush", 60).iloc[0]["road_id"])
         }
     )
 

@@ -1,0 +1,43 @@
+name: Persist Calibrated Package
+on:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/persist-calibrated-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47100192822
+          name: calibrated-production-candidate
+          path: candidate-package
+      - run: |
+          python - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          p=Path('candidate-package')
+          m=json.loads((p/'manifest.json').read_text())
+          assert m['sha256']=='b8b4ef5b4a7d2783b8187fd822704161074bae4eb08455bddc3f55503af21c95'
+          assert hashlib.sha256((p/'random_forest.joblib').read_bytes()).hexdigest()==m['sha256']
+          r=json.loads((p/'replay/manifest.json').read_text())
+          assert r['seed']==2027 and r['total_records']==641013
+          assert r['network_sha256']==m['network_sha256']
+          assert all(f.stat().st_size<100*1024*1024 for f in p.rglob('*') if f.is_file())
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c phase7k-production-candidate
+          rm -rf models/traffic
+          mkdir -p models/traffic
+          cp -a candidate-package/. models/traffic/
+          git add -A models/traffic
+          git add -f models/traffic
+          git commit -m "Package verified calibrated traffic model and replay"
+          git push origin HEAD:refs/heads/phase7k-production-candidate

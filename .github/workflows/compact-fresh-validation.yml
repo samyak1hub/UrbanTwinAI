@@ -1,0 +1,41 @@
+name: Compact Fresh Seed Validation Data
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/compact-fresh-validation.yml']
+permissions:
+  contents: read
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scenario: [early_morning, morning_rush, afternoon, evening_rush, night, variable_demand]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eclipse-sumo==1.28.0 defusedxml==0.7.1
+      - run: python simulation/traffic/scripts/calibrate_reference_speeds.py --output candidate
+      - run: python -m ai_engine.traffic.generate_simulations --network candidate/nagpur.calibrated.net.xml --output fresh-data --scenario ${{ matrix.scenario }} --seed 2027 --duration 14400
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          files=list(Path('fresh-data').rglob('metadata.json'))
+          assert len(files)==1
+          d=json.loads(files[0].read_text())
+          assert d['seed']==2027 and d['intervals']==240 and d['records']>0
+          print(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fresh-2027-${{ matrix.scenario }}
+          path: fresh-data/
+          retention-days: 7
+          if-no-files-found: error

@@ -6,6 +6,7 @@ import sysconfig
 import xml.etree.ElementTree as ET
 import defusedxml.ElementTree as SafeET
 import argparse
+import hashlib
 import json
 import time
 
@@ -137,6 +138,8 @@ def generate(name, period, seed, duration):
         "intervals": intervals,
         "records": records,
         "source": "SUMO simulation",
+        "network_sha256": hashlib.sha256(NETWORK.read_bytes()).hexdigest(),
+        "network_file": NETWORK.name,
         "runtime_seconds": round(time.time() - started, 2)
     }
 
@@ -151,6 +154,7 @@ def generate(name, period, seed, duration):
 
 
 def main():
+    global NETWORK, OUTPUT
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -162,7 +166,13 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--duration", type=int, default=DURATION)
 
+    parser.add_argument('--network', type=Path, default=NETWORK)
+    parser.add_argument('--output', type=Path, default=OUTPUT)
     args = parser.parse_args()
+    NETWORK = args.network.resolve()
+    OUTPUT = args.output.resolve()
+    if not NETWORK.is_file():
+        parser.error('Network file does not exist')
 
     if args.duration <= 0:
         parser.error("Duration must be positive")

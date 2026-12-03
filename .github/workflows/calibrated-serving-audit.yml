@@ -1,0 +1,70 @@
+name: Calibrated Serving Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-serving-audit.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47092777175
+          name: calibrated-feature-splits
+          path: candidate-features
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47093149249
+          name: calibrated-model-candidates
+          path: candidate-models
+      - run: pip install numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1 joblib==1.4.2
+      - run: |
+          python - <<'PY'
+          import json, joblib, resource, time, hashlib
+          from pathlib import Path
+          import numpy as np
+          import pandas as pd
+          p=next(Path('candidate-features').rglob('traffic_features.json'))
+          meta=json.loads(p.read_text())
+          features=meta['model_features']
+          path=Path('candidate-models/random_forest.joblib')
+          model=joblib.load(path)
+          model.n_jobs=1
+          assert list(model.feature_names_in_)==features
+          assert list(model.classes_)==[0,1,2,3]
+          d=pd.read_parquet(p.parent/'splits/test.parquet',columns=['scenario','minute','road_id']+features[:-1])
+          frames=[]
+          for scenario,g in d.groupby('scenario',observed=True):
+              frame=g[g.minute==60]
+              assert len(frame)>0
+              frames.append((str(scenario),frame[features].astype('float32')))
+          del d
+          timings=[]
+          for scenario,X in frames:
+              start=time.perf_counter()
+              prob=model.predict_proba(X)
+              elapsed=(time.perf_counter()-start)*1000
+              assert prob.shape==(len(X),4) and np.isfinite(prob).all()
+              assert np.allclose(prob.sum(axis=1),1)
+              assert np.array_equal(prob.argmax(axis=1),model.predict(X))
+              timings.append({'scenario':scenario,'roads':len(X),'latency_ms':elapsed})
+          report={'model_bytes':path.stat().st_size,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'peak_process_rss_mib':resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024,'frames':timings,'limitations':'CI host measurements, not Render memory or latency certification; test frames include only rows with future targets. Production replay must be rebuilt separately.'}
+          print(json.dumps(report,indent=2))
+          Path('serving-audit.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibrated-serving-audit
+          path: serving-audit.json
+          retention-days: 7

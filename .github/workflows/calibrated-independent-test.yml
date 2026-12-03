@@ -1,0 +1,68 @@
+name: Calibrated Independent Model Test
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-independent-test.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47092777175
+          name: calibrated-feature-splits
+          path: candidate-features
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47093149249
+          name: calibrated-model-candidates
+          path: candidate-models
+      - run: pip install numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1 xgboost==2.1.4 lightgbm==4.6.0 joblib==1.4.2
+      - run: |
+          python - <<'PY'
+          import json, joblib
+          from pathlib import Path
+          import pandas as pd
+          from sklearn.metrics import confusion_matrix, classification_report
+          from ai_engine.traffic.train_models import evaluate
+          m=Path('candidate-models')
+          selection=json.loads((m/'candidate_selection.json').read_text())
+          assert selection['selected']=='random_forest' and selection['feature_run_id']==47092777175
+          metadata=json.loads((m/'traffic_features.json').read_text())
+          p=next(Path('candidate-features').rglob('traffic_features.json'))
+          assert json.loads(p.read_text())==metadata
+          assert metadata['network_sha256']==selection['network_sha256']
+          features=metadata['model_features']
+          assert len(features)==56 and not any(x.startswith('target_') for x in features)
+          d=pd.read_parquet(p.parent/'splits/test.parquet')
+          assert len(d)==341246 and set(d.seed)=={2026} and d.simulation_id.nunique()==6
+          model=joblib.load(m/'random_forest.joblib')
+          assert list(model.feature_names_in_)==features
+          d['prediction']=model.predict(d[features].astype('float32'))
+          def report(part):
+              y=part.target_class
+              pred=part.prediction
+              return {'records':len(part),'candidate':evaluate(y,pred),'persistence':evaluate(y,part.current_class),'confusion_matrix':confusion_matrix(y,pred,labels=[0,1,2,3]).tolist(),'class_report':classification_report(y,pred,labels=[0,1,2,3],output_dict=True,zero_division=0)}
+          result={'selection':selection,'overall':report(d),'scenarios':{str(k):report(v) for k,v in d.groupby('scenario',observed=True)},'limitations':'Held-out prediction seed, previously used in network selection experiments; simulation only, not real-world validation.'}
+          result['beats_persistence_macro_f1']=result['overall']['candidate']['macro_f1']>result['overall']['persistence']['macro_f1']
+          Path('candidate-evaluation').mkdir()
+          (Path('candidate-evaluation')/'test_report.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibrated-independent-evaluation
+          path: candidate-evaluation/
+          retention-days: 7
+          if-no-files-found: error

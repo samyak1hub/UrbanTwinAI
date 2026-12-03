@@ -1,0 +1,60 @@
+name: Extended Speed Validation
+on:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/speed-extended-validation.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scenario: [early_morning, morning_rush, afternoon, evening_rush, night, variable_demand]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eclipse-sumo==1.28.0
+      - run: python simulation/traffic/scripts/calibrate_reference_speeds.py --output candidate
+      - name: Paired demand experiment
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+        run: |
+          python - <<'PY'
+          import os, sys, sysconfig, subprocess, json, xml.etree.ElementTree as ET
+          from pathlib import Path
+          home=Path(sysconfig.get_path("purelib"))/"sumo"
+          os.environ["SUMO_HOME"]=str(home)
+          scenario=os.environ["SCENARIO"]
+          periods={"early_morning":[8],"morning_rush":[1.5],"afternoon":[4],"evening_rush":[1.2],"night":[12],"variable_demand":[8,2,4,1.5]}
+          baseline="simulation/traffic/network/nagpur.net.xml"
+          report={"scenario":scenario,"demand_seconds":1800,"clearance_seconds":1800,"seed":123,"experimental":True}
+          subprocess.run([sys.executable,str(home/"tools/randomTrips.py"),"-n",baseline,"-r","candidate/routes.xml","-o","candidate/trips.xml","-b","0","-e","1800","--period",*map(str,periods[scenario]),"--seed","123","--vehicle-class","passenger"],check=True)
+          for name,net in [("baseline",baseline),("candidate","candidate/nagpur.calibrated.net.xml")]:
+              subprocess.run([str(home/"bin/sumo"),"--net-file",net,"--route-files","candidate/routes.xml","--end","3600","--seed","123","--no-step-log","true","--duration-log.statistics","true","--statistic-output",f"candidate/{name}.xml","--tripinfo-output",f"candidate/{name}-trips.xml"],check=True)
+              root=ET.parse(f"candidate/{name}.xml").getroot()
+              trips=ET.parse(f"candidate/{name}-trips.xml").getroot().findall("tripinfo")
+              assert trips
+              report[name]={tag:root.find(tag).attrib for tag in ("vehicles","teleports","safety") if root.find(tag) is not None}
+              report[name]["completed"]=len(trips)
+              report[name]["mean_speed_kmh"]=sum(3.6*float(t.get("routeLength"))/float(t.get("duration")) for t in trips)/len(trips)
+              for field in ("duration","waitingTime","timeLoss"):
+                  report[name]["mean_"+field]=sum(float(t.get(field)) for t in trips)/len(trips)
+          report["matched_completion_counts"]=report["baseline"]["completed"]==report["candidate"]["completed"]
+          print(json.dumps(report,indent=2))
+          Path("candidate/comparison.json").write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speed-validation-${{ matrix.scenario }}
+          path: |
+            candidate/comparison.json
+            candidate/*-trips.xml
+            candidate/report.json
+          retention-days: 7
+          if-no-files-found: error

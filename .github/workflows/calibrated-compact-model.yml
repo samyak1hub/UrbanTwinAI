@@ -1,0 +1,94 @@
+name: Compact Traffic Model Selection
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-compact-model.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47092777175
+          name: calibrated-feature-splits
+          path: candidate-features
+      - run: pip install numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1 joblib==1.4.2 psutil==6.1.1 lightgbm==4.6.0
+      - run: |
+          python - <<'PY'
+          import json, joblib, gc
+          from pathlib import Path
+          import pandas as pd
+          from sklearn.ensemble import RandomForestClassifier
+          from sklearn.utils.class_weight import compute_sample_weight
+          from sklearn.metrics import accuracy_score, f1_score
+          p=next(Path('candidate-features').rglob('traffic_features.json'))
+          meta=json.loads(p.read_text())
+          f=meta['model_features']
+          assert len(f)==56
+          train=pd.read_parquet(p.parent/'splits/train.parquet',columns=f+['target_class','seed'])
+          val=pd.read_parquet(p.parent/'splits/validation.parquet',columns=f+['target_class','seed','current_class'])
+          assert set(train.seed)=={123} and set(val.seed)=={42}
+          X=train[f].astype('float32')
+          y=train.target_class
+          V=val[f].astype('float32')
+          w=compute_sample_weight('balanced',y)
+          out=Path('compact-models')
+          out.mkdir()
+          results=[]
+          for trees,depth in [(40,12),(60,12),(60,14),(80,14)]:
+              name=f'rf_{trees}_{depth}'
+              model=RandomForestClassifier(n_estimators=trees,max_depth=depth,min_samples_leaf=5,max_features='sqrt',n_jobs=2,random_state=42)
+              model.fit(X,y,sample_weight=w)
+              pred=model.predict(V)
+              model.n_jobs=1
+              path=out/f'{name}.joblib'
+              joblib.dump(model,path,compress=3)
+              results.append({'name':name,'accuracy':accuracy_score(val.target_class,pred),'macro_f1':f1_score(val.target_class,pred,average='macro'),'bytes':path.stat().st_size})
+              del model
+              gc.collect()
+          (out/'validation.json').write_text(json.dumps(results,indent=2))
+          (out/'traffic_features.json').write_text(json.dumps(meta,indent=2))
+          print(json.dumps(results,indent=2))
+          PY
+      - run: |
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python - <<'PY'
+          import subprocess,sys,json
+          from pathlib import Path
+          out=Path('compact-models')
+          results=json.loads((out/'validation.json').read_text())
+          code="""
+          """
+          code = '\n'.join([
+              'import sys, json, resource, joblib, numpy as np, pandas as pd',
+              'import ai_engine.traffic.inference',
+              'm=joblib.load(sys.argv[1])',
+              'X=pd.DataFrame(np.random.default_rng(42).random((2811,56),dtype=np.float32),columns=m.feature_names_in_)',
+              'X.iloc[::3,12:48]=np.nan',
+              'for _ in range(16):',
+              '    p=m.predict_proba(X)',
+              '    assert p.shape==(2811,4) and np.isfinite(p).all() and np.allclose(p.sum(axis=1),1)',
+              'print(json.dumps({"peak_mib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024}))'
+          ])
+          for r in results:
+              r.update(json.loads(subprocess.check_output([sys.executable,'-c',code,str(out/(r['name']+'.joblib'))],text=True)))
+          eligible=[r for r in results if r['peak_mib']<=320 and r['macro_f1']>=0.6597]
+          selected=max(eligible,key=lambda r:r['macro_f1'])['name'] if eligible else None
+          report={'candidates':results,'selected':selected,'criteria':{'peak_mib_max':320,'macro_f1_min':0.6597},'test_used':False}
+          print(json.dumps(report,indent=2))
+          (out/'selection.json').write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-traffic-models
+          path: compact-models/
+          retention-days: 7

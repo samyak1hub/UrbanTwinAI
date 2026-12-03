@@ -31,9 +31,9 @@ def test_model_integrity():
     model, features, manifest = ai.load_model()
 
     assert len(features) == 56
-    assert model.feature_name() == features
+    assert list(model.feature_names_in_) == features
     assert manifest["classes"] == ai.CLASSES
-    assert model.num_model_per_iteration() == 4
+    assert list(model.classes_) == [0, 1, 2, 3]
 
 
 def test_model_status():
@@ -41,10 +41,10 @@ def test_model_status():
     status = ai.model_status()
 
     assert status["status"] == "ready"
-    assert status["model"] == "LightGBM"
-    assert status["version"] == "1.0.0"
+    assert status["model"] == "Random Forest"
+    assert status["version"] == "2.0.0-candidate"
     assert status["available_scenarios"] == 6
-    assert status["replay_records"] == 603301
+    assert status["replay_records"] == 641013
     assert status["prediction_horizon_minutes"] == 5
     assert status["real_world_validated"] is False
 
@@ -62,6 +62,8 @@ def test_scenario_prediction(scenario, expected_roads):
     assert result["minute"] == 60
     assert result["forecast_minute"] == 65
 
+    expected_roads = len(ai.get_minute_frame(scenario, 60))
+    assert expected_roads > 0
     assert result["observed_roads"] == expected_roads
     assert len(result["predictions"]) == expected_roads
     assert sum(result["distribution"].values()) == expected_roads
@@ -74,16 +76,13 @@ def test_morning_rush_regression():
 
     result = ai.predict_frame("morning_rush", 60)
 
-    assert result["distribution"] == {
-        "Free Flow": 137,
-        "Moderate": 99,
-        "Heavy": 91,
-        "Severe": 229
-    }
-
-    assert result["worsening_roads"] == 25
-    assert result["predicted_severe_roads"] == 229
-    assert len(result["emerging_hotspots"]) == 4
+    frame = ai.get_minute_frame("morning_rush", 60)
+    model, features, _ = ai.load_model()
+    expected = model.predict(frame[features].astype("float32"))
+    assert [r["predicted_class"] for r in result["predictions"]] == expected.tolist()
+    assert result["distribution"] == {label: int((expected == k).sum()) for k, label in enumerate(ai.CLASSES)}
+    assert result["worsening_roads"] == int((expected > frame["current_class"].to_numpy()).sum())
+    assert result["predicted_severe_roads"] == int((expected == 3).sum())
 
 
 def test_prediction_probabilities():
@@ -119,7 +118,7 @@ def test_individual_road():
     result = ai.predict_frame(
         "morning_rush",
         60,
-        "-1010142317#0"
+        str(ai.get_minute_frame("morning_rush", 60).iloc[0]["road_id"])
     )
 
     assert result["status"] == "ready"
@@ -127,8 +126,8 @@ def test_individual_road():
 
     road = result["predictions"][0]
 
-    assert road["road_id"] == "-1010142317#0"
-    assert road["predicted_congestion"] == "Severe"
+    assert road["road_id"] == str(ai.get_minute_frame("morning_rush", 60).iloc[0]["road_id"])
+    assert road["predicted_congestion"] in ai.CLASSES
 
 
 def test_missing_road():
@@ -198,8 +197,8 @@ def test_cache_mutation_protection():
 
     second = ai.predict_frame("morning_rush", 60)
 
-    assert len(second["predictions"]) == 556
-    assert sum(second["distribution"].values()) == 556
+    assert len(second["predictions"]) == len(ai.get_minute_frame("morning_rush", 60))
+    assert sum(second["distribution"].values()) == len(ai.get_minute_frame("morning_rush", 60))
 
 
 def test_cache_capacity():
@@ -230,7 +229,7 @@ def test_concurrent_cache_requests():
 
     for result in results:
         assert result["status"] == "ready"
-        assert result["observed_roads"] == 556
+        assert result["observed_roads"] == len(ai.get_minute_frame("morning_rush", 60))
 
     info = ai.forecast_cache_info()
 

@@ -47,12 +47,15 @@ type Scenario = {
 }
 
 type Performance = {
-  test_records: number
-  lightgbm: {
+  test_records?: number
+  model?: string
+  seed?: number
+  overall?: { records: number; candidate: { accuracy: number; macro_f1: number }; persistence: { accuracy: number; macro_f1: number } }
+  lightgbm?: {
     accuracy: number
     macro_f1: number
   }
-  baseline: {
+  baseline?: {
     accuracy: number
     macro_f1: number
   }
@@ -224,6 +227,10 @@ export default function PredictiveTraffic() {
     feature => feature.properties.edge_id === selected
   )?.properties
 
+  const modelMetrics = performance?.overall?.candidate ?? performance?.lightgbm
+  const baselineMetrics = performance?.overall?.persistence ?? performance?.baseline
+  const modelName = performance?.model === 'rf_60_14' ? 'Random Forest' : 'LightGBM'
+
   const scenarioInfo = scenarios.find(
     item => item.id === scenario
   )
@@ -240,7 +247,7 @@ export default function PredictiveTraffic() {
           <h2>AI Traffic Forecasting</h2>
           <p>
             Five-minute congestion forecasts powered by
-            LightGBM and SUMO simulation.
+            {modelName} and SUMO simulation.
           </p>
         </div>
         <span className="predictive-tag">
@@ -502,8 +509,7 @@ export default function PredictiveTraffic() {
             <div>
               <small>Test accuracy</small>
               <strong>
-                {performance
-                  ? `${(performance.lightgbm.accuracy * 100)
+                {modelMetrics ? `${(modelMetrics.accuracy * 100)
                     .toFixed(2)}%`
                   : '—'}
               </strong>
@@ -511,8 +517,7 @@ export default function PredictiveTraffic() {
             <div>
               <small>Macro F1</small>
               <strong>
-                {performance
-                  ? `${(performance.lightgbm.macro_f1 * 100)
+                {modelMetrics ? `${(modelMetrics.macro_f1 * 100)
                     .toFixed(2)}%`
                   : '—'}
               </strong>
@@ -520,8 +525,7 @@ export default function PredictiveTraffic() {
             <div>
               <small>Persistence accuracy</small>
               <strong>
-                {performance
-                  ? `${(performance.baseline.accuracy * 100)
+                {baselineMetrics ? `${(baselineMetrics.accuracy * 100)
                     .toFixed(2)}%`
                   : '—'}
               </strong>
@@ -537,14 +541,14 @@ export default function PredictiveTraffic() {
           </div>
           <p>
             Evaluated on {
-              performance?.test_records.toLocaleString() ?? '—'
+              (performance?.overall?.records ?? performance?.test_records)?.toLocaleString() ?? '—'
             } simulated observations with known future targets.
           </p>
         </div>
       </div>
 
       <footer className="predictive-footer">
-        LightGBM · SUMO · 56 model features ·
+        {modelName} · SUMO · 56 model features ·
         Experimental simulation forecasts.
         Not live traffic data or real-world validated predictions.
       </footer>

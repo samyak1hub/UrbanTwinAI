@@ -1,17 +1,14 @@
 {
-  "model_name": "LightGBM",
-  "model_version": "1.0.0",
-  "prediction_horizon_minutes": 5,
-  "feature_count": 56,
-  "training_source": "SUMO simulated traffic",
-  "training_seed": 123,
-  "test_seed": 2026,
+  "model_name": "Random Forest",
+  "model_version": "2.0.0-candidate",
+  "model_file": "random_forest.joblib",
+  "sha256": "b8b4ef5b4a7d2783b8187fd822704161074bae4eb08455bddc3f55503af21c95",
+  "network_sha256": "5c4811a8f8722c44b25df616f56d7a59a2199b4713c377057dc2163182bc7550",
   "classes": [
     "Free Flow",
     "Moderate",
     "Heavy",
     "Severe"
   ],
-  "sha256": "05f495f06b952dac0f47c0ffaa02d4dadd5fdb06a2083659386e06cb6e035616",
   "real_world_validated": false
 }

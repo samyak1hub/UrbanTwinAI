@@ -1,0 +1,45 @@
+name: Calibrated Traffic Dataset
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-dataset.yml']
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scenario: [early_morning, morning_rush, afternoon, evening_rush, night, variable_demand]
+        seed: [42, 123, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eclipse-sumo==1.28.0 defusedxml
+      - run: python simulation/traffic/scripts/calibrate_reference_speeds.py --output candidate
+      - run: python -m ai_engine.traffic.generate_simulations --network candidate/nagpur.calibrated.net.xml --output candidate-data --scenario ${{ matrix.scenario }} --seed ${{ matrix.seed }} --duration 14400
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          files=list(Path('candidate-data').glob('*/metadata.json'))
+          assert len(files)==1
+          d=json.loads(files[0].read_text())
+          assert d['intervals']==240 and d['records']>0
+          assert d['network_file']=='nagpur.calibrated.net.xml'
+          print(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibrated-${{ matrix.scenario }}-${{ matrix.seed }}
+          path: |
+            candidate-data/
+            candidate/report.json
+          retention-days: 7
+          if-no-files-found: error

@@ -55,7 +55,7 @@ def load_model():
         (PACKAGE / "feature_metadata.json").read_text()
     )
 
-    model_path = PACKAGE / "lightgbm_model.txt"
+    model_path = PACKAGE / manifest.get("model_file", "lightgbm_model.txt")
 
     checksum = hashlib.sha256(
         model_path.read_bytes()
@@ -64,20 +64,21 @@ def load_model():
     if checksum != manifest["sha256"]:
         raise RuntimeError("Model integrity check failed")
 
-    model = lgb.Booster(
-        model_file=str(model_path)
-    )
-
     features = metadata["model_features"]
-
-    if model.feature_name() != features:
-        raise RuntimeError("Model feature mismatch")
-
     if manifest["classes"] != CLASSES:
         raise RuntimeError("Class mapping mismatch")
-
-    if model.num_model_per_iteration() != len(CLASSES):
-        raise RuntimeError("Model class count mismatch")
+    if manifest.get("model_file") == "random_forest.joblib":
+        import joblib
+        model = joblib.load(model_path)
+        model.n_jobs = 1
+        if list(model.feature_names_in_) != features or list(model.classes_) != list(range(len(CLASSES))):
+            raise RuntimeError("Model feature or class mismatch")
+        if manifest.get("network_sha256") != metadata.get("network_sha256") or manifest.get("network_sha256") != replay_manifest().get("network_sha256"):
+            raise RuntimeError("Network provenance mismatch")
+    else:
+        model = lgb.Booster(model_file=str(model_path))
+        if model.feature_name() != features or model.num_model_per_iteration() != len(CLASSES):
+            raise RuntimeError("Model feature or class mismatch")
 
     return model, features, manifest
 
@@ -198,7 +199,10 @@ def _compute_prediction(scenario, minute, road_id=None):
 
     with PREDICTION_LOCK:
 
-        probabilities = model.predict(
+        if manifest.get("model_file") == "random_forest.joblib":
+            probabilities = model.predict_proba(X)
+        else:
+            probabilities = model.predict(
             X,
             num_threads=max(
                 1,

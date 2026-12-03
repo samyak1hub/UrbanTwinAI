@@ -1,0 +1,85 @@
+name: Calibrated Traffic Features
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-features.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  features:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47090391946
+          pattern: calibrated-*
+          path: downloaded
+      - run: pip install pandas==2.2.3 numpy==1.26.4 pyarrow==19.0.1 defusedxml==0.7.1
+      - run: |
+          python - <<'PY'
+          import json, shutil
+          from pathlib import Path
+          import ai_engine.traffic.consolidate_dataset as c
+          import ai_engine.traffic.feature_engineering as f
+          import ai_engine.traffic.split_dataset as s
+          root=Path('candidate-work').resolve()
+          raw=root/'raw'
+          data=root/'processed'
+          raw.mkdir(parents=True)
+          data.mkdir()
+          metas=list(Path('downloaded').rglob('metadata.json'))
+          assert len(metas)==18
+          scenarios={'early_morning','morning_rush','afternoon','evening_rush','night','variable_demand'}
+          expected={(x,y) for x in scenarios for y in (42,123,2026)}
+          seen=set()
+          hashes=set()
+          for p in metas:
+              d=json.loads(p.read_text())
+              key=(d['scenario'],d['seed'])
+              assert key not in seen and key in expected
+              assert d['duration_seconds']==14400 and d['intervals']==240 and d['records']>0
+              hashes.add(d['network_sha256'])
+              seen.add(key)
+              dest=raw/f'{key[0]}_seed_{key[1]}'
+              dest.mkdir()
+              for name in ('metadata.json','edge_metrics.xml'):
+                  shutil.copy2(p.parent/name,dest/name)
+          assert seen==expected and len(hashes)==1
+          c.RAW=raw
+          c.OUTPUT=data/'traffic_dataset_full.csv'
+          c.TEMP=c.OUTPUT.with_suffix('.tmp')
+          c.main()
+          f.INPUT=c.OUTPUT
+          f.OUTPUT=data/'traffic_features.parquet'
+          f.METADATA=f.OUTPUT.with_suffix('.json')
+          f.main()
+          metadata=json.loads(f.METADATA.read_text())
+          assert metadata['feature_count']==56 and metadata['prediction_horizon_minutes']==5
+          metadata['network_sha256']=hashes.pop()
+          metadata['source_run_id']=47090391946
+          f.METADATA.write_text(json.dumps(metadata,indent=2))
+          s.INPUT=f.OUTPUT
+          s.METADATA=f.METADATA
+          s.OUTPUT=data/'splits'
+          s.OUTPUT.mkdir()
+          s.main()
+          summary=json.loads((s.OUTPUT/'split_summary.json').read_text())
+          assert all(v['simulation_runs']==6 and v['records']>0 for v in summary.values())
+          print(json.dumps(summary,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibrated-feature-splits
+          path: |
+            candidate-work/processed/traffic_features.json
+            candidate-work/processed/splits/
+          retention-days: 7
+          if-no-files-found: error

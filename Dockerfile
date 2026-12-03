@@ -13,7 +13,7 @@ RUN npm run build
 
 
 # Stage 2: Production backend
-FROM python:3.14-slim-bookworm
+FROM python:3.12-slim-bookworm
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
