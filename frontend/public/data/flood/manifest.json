@@ -1,0 +1,33 @@
+{
+  "road_count": 2811,
+  "valid_road_count": 2810,
+  "invalid_road_ids": [
+    "-314123071#3"
+  ],
+  "waterway_count": 116,
+  "metric_crs": "EPSG:32644",
+  "within_50m": 163,
+  "within_100m": 347,
+  "within_250m": 864,
+  "geometric_intersections": 19,
+  "source": {
+    "mapped_way_counts": {
+      "river": 16,
+      "drain": 57,
+      "stream": 43
+    },
+    "complete_geometry_count": 116,
+    "incomplete_geometry_count": 0,
+    "drainage_capacity_known": false,
+    "coverage_validated": false,
+    "limitations": "Mapped surface waterways are not a complete stormwater drainage inventory; absence does not imply no drainage.",
+    "source_url": "https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf",
+    "extracted_osm_sha256": "4d3a5a79a774e620fabb9be6a14363d2da12ea36b6090c788d29717841f9a044"
+  },
+  "limitations": "Horizontal geometry distance only. Intersections may be bridges or culverts; proximity is not flood probability or depth.",
+  "artifact_run_id": 47119693038,
+  "files_sha256": {
+    "road_waterway_proximity.json": "2af9a1f6452e836dab3dac13835ae950d18ad0d1f394130a90ca61d070dce898",
+    "waterways.geojson": "6bad8b7965bba4e70de0c2d383298c63e0e0d8a7b4546718a5b5b92e6ccd50d9"
+  }
+}
