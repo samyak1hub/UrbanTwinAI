@@ -1,0 +1,83 @@
+name: Rush Hour Bottleneck Audit
+on:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/rush-bottleneck-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scenario: [morning_rush, evening_rush]
+        seed: [42, 123, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eclipse-sumo==1.28.0
+      - run: python simulation/traffic/scripts/calibrate_reference_speeds.py --output candidate
+      - name: Audit paired rush simulations
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+          SEED: ${{ matrix.seed }}
+        run: |
+          python - <<'PY'
+          import os, sys, sysconfig, subprocess, json, re
+          import xml.etree.ElementTree as ET
+          from collections import Counter
+          from pathlib import Path
+          home=Path(sysconfig.get_path("purelib"))/"sumo"
+          os.environ["SUMO_HOME"]=str(home)
+          scenario=os.environ["SCENARIO"]
+          seed=os.environ["SEED"]
+          period={"morning_rush":"1.5","evening_rush":"1.2"}[scenario]
+          baseline="simulation/traffic/network/nagpur.net.xml"
+          subprocess.run([sys.executable,str(home/"tools/randomTrips.py"),"-n",baseline,"-r","candidate/routes.xml","-o","candidate/trips.xml","-b","0","-e","1800","--period",period,"--seed",seed,"--vehicle-class","passenger"],check=True)
+          root=ET.parse(baseline).getroot()
+          lanes={l.get("id"):e.get("id") for e in root.findall("edge") for l in e.findall("lane")}
+          edges={e.get("id"):e for e in root.findall("edge")}
+          junctions={j.get("id"):j.get("type") for j in root.findall("junction")}
+          report={"scenario":scenario,"seed":int(seed),"signal_programs":len(root.findall("tlLogic")),"junction_types":dict(Counter(junctions.values()))}
+          for name,net in [("baseline",baseline),("candidate","candidate/nagpur.calibrated.net.xml")]:
+              log=Path(f"candidate/{name}.log")
+              with log.open("w") as out:
+                  subprocess.run([str(home/"bin/sumo"),"--net-file",net,"--route-files","candidate/routes.xml","--end","3600","--seed",seed,"--no-step-log","true","--duration-log.statistics","true","--statistic-output",f"candidate/{name}.xml","--tripinfo-output",f"candidate/{name}-trips.xml"],stdout=out,stderr=subprocess.STDOUT,check=True)
+              stats=ET.parse(f"candidate/{name}.xml").getroot()
+              counts=Counter()
+              reasons=Counter()
+              unmatched=0
+              for line in log.read_text().splitlines():
+                  if "Teleporting vehicle" not in line:
+                      continue
+                  reason=re.search(r"Teleporting vehicle '[^']+';\s*([^,;]+)",line)
+                  reasons[reason.group(1) if reason else "unparsed"]+=1
+                  lane=re.search(r"lane='([^']+)'",line)
+                  if lane and lane.group(1) in lanes:
+                      counts[lanes[lane.group(1)]]+=1
+                  else:
+                      unmatched+=1
+              hotspots=[]
+              for edge,n in counts.most_common(20):
+                  dest=edges[edge].get("to")
+                  hotspots.append({"edge":edge,"events":n,"downstream_junction":dest,"junction_type":junctions.get(dest)})
+              report[name]={tag:stats.find(tag).attrib for tag in ("vehicles","teleports","safety") if stats.find(tag) is not None}
+              report[name].update({"warning_reasons":dict(reasons),"unmapped_warning_events":unmatched,"hotspots":hotspots})
+          print(json.dumps(report,indent=2))
+          Path("candidate/audit.json").write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rush-audit-${{ matrix.scenario }}-${{ matrix.seed }}
+          path: |
+            candidate/audit.json
+            candidate/*.log
+            candidate/baseline.xml
+            candidate/candidate.xml
+          retention-days: 7
+          if-no-files-found: error
