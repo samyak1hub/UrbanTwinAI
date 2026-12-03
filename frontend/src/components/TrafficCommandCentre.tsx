@@ -1,4 +1,5 @@
-import { roadLabel, RoadMetadata, RoadSearch } from './RoadMetadata'
+import { RoadMetadata, RoadSearch } from './RoadMetadata'
+import { roadLabel } from './roadLabel'
 import PredictiveTraffic from './PredictiveTraffic'
 import { useEffect, useMemo, useState } from 'react'
 import {
