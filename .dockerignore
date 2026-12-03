@@ -7,7 +7,10 @@
 frontend/dist
 data/raw
 data/processed
-simulation
+simulation/**
+!simulation/traffic/
+!simulation/traffic/network/
+!simulation/traffic/network/nagpur.net.xml
 .env
 .env.*
 **/*.log

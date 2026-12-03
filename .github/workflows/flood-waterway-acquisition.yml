@@ -1,0 +1,46 @@
+name: Flood Waterway Acquisition
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-waterway-acquisition.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y osmium-tool
+      - run: |
+          mkdir -p flood-source
+          curl --fail --location --retry 3 --max-time 900 https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf -o flood-source/region.osm.pbf
+          BBOX=$(python - <<'PY'
+          import json
+          from pathlib import Path
+          features=json.loads(Path('frontend/public/data/traffic_roads.geojson').read_text())['features']
+          points=[p for f in features for p in f['geometry']['coordinates']]
+          print(','.join(map(str,[min(p[0] for p in points)-0.02,min(p[1] for p in points)-0.02,max(p[0] for p in points)+0.02,max(p[1] for p in points)+0.02])))
+          PY
+          )
+          echo "Study bounds with buffer: $BBOX"
+          osmium extract -b "$BBOX" -s complete_ways flood-source/region.osm.pbf -o flood-source/study.osm.pbf
+          osmium tags-filter flood-source/study.osm.pbf w/waterway=river,stream,canal,drain,ditch -o flood-source/waterways.osm
+          python simulation/traffic/scripts/audit_waterways.py --source flood-source/waterways.osm --output flood-audit
+          python - <<'PY'
+          import json,hashlib
+          from pathlib import Path
+          p=Path('flood-audit/coverage.json')
+          d=json.loads(p.read_text())
+          d['source_url']='https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf'
+          d['extracted_osm_sha256']=hashlib.sha256(Path('flood-source/waterways.osm').read_bytes()).hexdigest()
+          p.write_text(json.dumps(d,indent=2))
+          assert d['complete_geometry_count']>0,'No mapped waterways acquired'
+          print(json.dumps(d,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flood-waterway-candidate
+          path: flood-audit/
+          retention-days: 7

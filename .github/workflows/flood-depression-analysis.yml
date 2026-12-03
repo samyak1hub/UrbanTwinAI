@@ -1,0 +1,75 @@
+name: Flood Depression Analysis
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-depression-analysis.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  depressions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47120167248
+          name: flood-metric-terrain
+          path: terrain
+      - run: pip install rasterio==1.4.3 numpy==1.26.4
+      - run: |
+          python - <<'PY'
+          import heapq,json
+          from pathlib import Path
+          import numpy as np,rasterio
+          def fill(z):
+              h,w=z.shape
+              seen=np.zeros(z.shape,dtype=bool)
+              filled=z.copy()
+              q=[]
+              for r in range(h):
+                  for c in range(w):
+                      if r in (0,h-1) or c in (0,w-1):
+                          seen[r,c]=True
+                          heapq.heappush(q,(float(z[r,c]),r,c))
+              while q:
+                  level,r,c=heapq.heappop(q)
+                  for dr,dc in [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]:
+                      a,b=r+dr,c+dc
+                      if 0<=a<h and 0<=b<w and not seen[a,b]:
+                          seen[a,b]=True
+                          filled[a,b]=max(level,z[a,b])
+                          heapq.heappush(q,(float(filled[a,b]),a,b))
+              assert seen.all()
+              return filled
+          test=np.array([[5,5,5],[5,1,5],[5,5,5]],dtype=float)
+          assert fill(test)[1,1]==5
+          assert np.array_equal(fill(np.ones((4,4))),np.ones((4,4)))
+          with rasterio.open('terrain/surface.tif') as src:
+              z=src.read(1).astype('float64')
+              profile=src.profile.copy()
+          assert np.isfinite(z).all()
+          filled=fill(z)
+          depth=filled-z
+          assert (depth>=0).all()
+          assert np.array_equal(fill(filled),filled)
+          assert not depth[0,:].any() and not depth[-1,:].any() and not depth[:,0].any() and not depth[:,-1].any()
+          out=Path('depressions')
+          out.mkdir(exist_ok=True)
+          profile.update(dtype='float32',nodata=None)
+          for name,a in [('filled_surface',filled),('fill_depth',depth)]:
+              with rasterio.open(out/(name+'.tif'),'w',**profile) as dst:
+                  dst.write(a.astype('float32'),1)
+          report={'method':'Priority flood with eight-neighbor connectivity and open raster boundaries','cells':int(z.size),'positive_fill_cells':int((depth>0).sum()),'fill_over_0_5m_cells':int((depth>=0.5).sum()),'maximum_fill_m':float(depth.max()),'synthetic_tests_passed':True,'idempotence_passed':True,'limitations':'Geometric fill depth to spill elevation in a DSM, not predicted water depth. No rainfall, infiltration, drainage, culvert or hydraulic model.'}
+          (out/'manifest.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-depression-grid
+          path: depressions/

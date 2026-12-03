@@ -7,6 +7,7 @@ on:
       - phase6-ci-validation
       - phase7k-speed-calibration
       - phase7k-production-candidate
+      - phase8-flood-foundation
   pull_request:
     branches:
       - main

@@ -1,0 +1,50 @@
+name: Flood Spatial Dataset Persistence
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-spatial-persistence.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: phase8-flood-foundation
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47119693038
+          name: flood-road-proximity
+          path: flood-source
+      - run: |
+          python - <<'PY'
+          import json, shutil, hashlib
+          from pathlib import Path
+          src=Path('flood-source')
+          dst=Path('frontend/public/data/flood')
+          roads=json.loads(Path('frontend/public/data/traffic_roads.geojson').read_text())['features']
+          proximity=json.loads((src/'road_waterway_proximity.json').read_text())
+          water=json.loads((src/'waterways.geojson').read_text())['features']
+          manifest=json.loads((src/'manifest.json').read_text())
+          assert set(proximity)=={str(f['properties']['edge_id']) for f in roads}
+          assert len(proximity)==2811 and len(water)==116
+          assert sum(r['distance_m'] is None for r in proximity.values())==1
+          ids={f['properties']['osm_way_id'] for f in water}
+          assert all(r['nearest_waterway_id'] in ids for r in proximity.values() if r['distance_m'] is not None)
+          dst.mkdir(parents=True,exist_ok=True)
+          for name in ['road_waterway_proximity.json','waterways.geojson']:
+              shutil.copyfile(src/name,dst/name)
+          manifest['artifact_run_id']=47119693038
+          manifest['files_sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in dst.iterdir() if p.is_file() and p.name!='manifest.json'}
+          (dst/'manifest.json').write_text(json.dumps(manifest,indent=2))
+          print(json.dumps(manifest,indent=2))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f frontend/public/data/flood/
+          git diff --cached --quiet || git commit -m 'Persist verified mapped waterway and road proximity dataset'
+          git push origin HEAD:phase8-flood-foundation

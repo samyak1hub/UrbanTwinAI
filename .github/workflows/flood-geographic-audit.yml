@@ -1,0 +1,50 @@
+name: Flood Geographic Foundation Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-geographic-audit.yml']
+permissions:
+  contents: read
+jobs:
+  waterways:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python simulation/traffic/scripts/audit_waterways.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapped-waterways-audit
+          path: flood-audit/
+  terrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python - <<'PY'
+          import json, math
+          from pathlib import Path
+          p=Path('frontend/public/data')
+          roads=json.loads((p/'traffic_roads.geojson').read_text())['features']
+          ids={str(f['properties']['edge_id']) for f in roads}
+          elevations=json.loads((p/'road_elevation.json').read_text())
+          assert len(ids)==len(roads)==2811
+          assert ids==set(elevations)
+          for r in elevations.values():
+              assert 0<r['valid_samples']<=r['sample_count']
+              assert all(math.isfinite(r[k]) for k in ('minimum_m','maximum_m','mean_m','variation_m'))
+              assert r['minimum_m']<=r['mean_m']<=r['maximum_m']
+          report={'roads':len(ids),'fully_sampled':sum(r['valid_samples']==r['sample_count'] for r in elevations.values()),'partial_samples':sum(r['valid_samples']<r['sample_count'] for r in elevations.values()),'gradient_available':sum(r['endpoint_surface_gradient_pct'] is not None for r in elevations.values()),'surface_model_only':True,'hydrology_validated':False}
+          Path('terrain-audit.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: terrain-quality-audit
+          path: terrain-audit.json

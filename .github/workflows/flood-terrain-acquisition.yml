@@ -1,0 +1,52 @@
+name: Flood Terrain Grid Acquisition
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-terrain-acquisition.yml']
+permissions:
+  contents: read
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rasterio==1.4.3 numpy==1.26.4
+      - run: |
+          curl --fail --location --retry 2 --max-time 240 https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N21_00_E079_00_DEM/Copernicus_DSM_COG_10_N21_00_E079_00_DEM.tif -o source.tif
+          mkdir -p flood-terrain
+          python - <<'PY'
+          import rasterio, numpy as np, json, hashlib
+          from rasterio.warp import reproject, Resampling, transform_bounds
+          from rasterio.transform import from_origin
+          from pathlib import Path
+          import math
+          bounds=(79.029196,21.110595,79.134818,21.184306)
+          digest=hashlib.sha256(Path('source.tif').read_bytes()).hexdigest()
+          expected=json.loads(Path('frontend/public/data/road_elevation_manifest.json').read_text())['source']['source_sha256']
+          assert digest==expected,'Source DSM differs from verified road elevation source'
+          left,bottom,right,top=transform_bounds('EPSG:4326','EPSG:32644',*bounds)
+          left=math.floor(left/30)*30
+          top=math.ceil(top/30)*30
+          width=math.ceil((right-left)/30)
+          height=math.ceil((top-bottom)/30)
+          transform=from_origin(left,top,30,30)
+          a=np.full((height,width),np.nan,dtype='float32')
+          with rasterio.open('source.tif') as src:
+              reproject(rasterio.band(src,1),a,src_transform=src.transform,src_crs=src.crs,src_nodata=src.nodata,dst_transform=transform,dst_crs='EPSG:32644',dst_nodata=np.nan,resampling=Resampling.bilinear)
+          assert np.isfinite(a).all()
+          with rasterio.open('flood-terrain/surface.tif','w',driver='GTiff',height=height,width=width,count=1,dtype='float32',crs='EPSG:32644',transform=transform,nodata=np.nan,compress='deflate') as dst:
+              dst.write(a,1)
+          report={'source_sha256':digest,'crs':'EPSG:32644','resolution_m':30,'width':width,'height':height,'valid_cells':int(a.size),'minimum_m':float(a.min()),'maximum_m':float(a.max()),'buffered_bounds_wgs84':bounds,'surface_model':True,'limitations':'Resampled DSM includes buildings and vegetation. Buffered extent is not a verified watershed boundary; upstream flow may be truncated.'}
+          Path('flood-terrain/manifest.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flood-metric-terrain
+          path: flood-terrain/
+          retention-days: 7
