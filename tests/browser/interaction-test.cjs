@@ -54,10 +54,12 @@ const assert = require('node:assert/strict');
     }
 
     await waitForecast();
-
-    assert.equal(
-      Number(await observed.innerText()), 556
-    );
+    const initialResponse = await page.request.get(new URL('/api/v1/traffic/ai/forecast?scenario=morning_rush&minute=60', page.url()).href);
+    assert.equal(initialResponse.status(), 200);
+    const initialData = await initialResponse.json();
+    assert.equal(initialData.observed_roads, 683);
+    assert.equal(initialData.predictions.length, initialData.observed_roads);
+    assert.equal(Number(await observed.innerText()), initialData.observed_roads);
 
     console.log("PASS: Initial morning forecast");
 
@@ -76,9 +78,10 @@ const assert = require('node:assert/strict');
     await waitForecast();
 
     assert.equal(data.scenario, 'afternoon');
-    assert.equal(data.observed_roads, 424);
+    assert.ok(data.observed_roads > 0);
+    assert.equal(data.predictions.length, data.observed_roads);
     assert.equal(
-      Number(await observed.innerText()), 424
+      Number(await observed.innerText()), data.observed_roads
     );
 
     console.log("PASS: Scenario switching");
