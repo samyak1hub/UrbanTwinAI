@@ -1,0 +1,40 @@
+name: Flood Index Sensitivity Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-sensitivity.yml']
+permissions:
+  contents: read
+jobs:
+  sensitivity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json,math,statistics
+          from pathlib import Path
+          from ai_engine.flood.susceptibility import assess_road
+          from ai_engine.flood.rainfall import rainfall_balance
+          roads=json.loads(Path('frontend/public/data/flood/road_terrain_indicators.json').read_text())
+          factors={k:assess_road(v,100,120,.8,10)['terrain_factors'] for k,v in roads.items() if v['status']=='available'}
+          assert len(factors)==2810
+          weights=[(.4,.35,.25),(.6,.2,.2),(.2,.6,.2),(.2,.2,.6),(1/3,1/3,1/3)]
+          def rank(w):
+              return sorted(factors,key=lambda k:(-sum(x*factors[k][f] for x,f in zip(w,['depression','contributing_area','waterway_proximity'])),k))
+          base=set(rank(weights[0])[:281])
+          report={'top_decile_overlap':[{'weights':w,'overlap_fraction':len(base&set(rank(w)[:281]))/281} for w in weights],'forcing':[]}
+          for i in [0,25,50,100,200,300]:
+              residual=rainfall_balance(i,120,.8,10)['residual_runoff_mm']
+              report['forcing'].append({'rainfall_mm_h':i,'residual_mm':residual,'current':min(1,residual/100),'smooth_candidate':-math.expm1(-residual/100)})
+          smooth=[r['smooth_candidate'] for r in report['forcing']]
+          assert smooth==sorted(smooth) and len(set(smooth))==len(smooth)
+          report['limitations']='Sensitivity only; no observed flood labels, no calibrated weights or forcing scale.'
+          Path('sensitivity.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flood-index-sensitivity
+          path: sensitivity.json
