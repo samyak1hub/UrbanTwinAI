@@ -118,9 +118,11 @@ export default function TrafficMap({
     })
 
     } catch {
-      setError('WebGL map could not initialize.')
-      setContextLost(true)
-      return
+      const timer = window.setTimeout(() => {
+        setError('WebGL map could not initialize.')
+        setContextLost(true)
+      }, 0)
+      return () => window.clearTimeout(timer)
     }
     mapRef.current = map
     const canvas = map.getCanvas()
