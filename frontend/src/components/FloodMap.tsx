@@ -4,6 +4,7 @@ import type { GeoJsonObject } from 'geojson'
 import type { RoadNetwork } from './TrafficMap'
 import { roadLabel } from './roadLabel'
 type Route = {edges:string[];cost_seconds:number}
+type Dispatch = {baseline_order:string[];scenario_order:string[];candidates:{origin:string;baseline:Route|null;scenario:Route|null;status:string}[]}
 type RouteComparison = {baseline:Route|null;scenario:Route|null}
 type Result = {road_id:string; score:number|null; terrain_factors?:Record<string,number>}
 type MobilityRoad = {road_id:string; baseline_speed_kmh:number|null; scenario_speed_kmh:number|null; assumed_speed_reduction_fraction:number|null; status:string}
@@ -11,6 +12,10 @@ type Mobility = {roads:MobilityRoad[]; matched_roads:number; traffic_roads:numbe
 type Scenario = {roads:Result[]; available:number; mean_score:number|null; water_balance:{residual_runoff_mm:number}}
 const color = (v:number|null|undefined) => v==null?'#777':v<20?'#16a34a':v<40?'#eab308':v<60?'#ea580c':'#dc2626'
 export default function FloodMap(){
+ const [dispatchEnabled,setDispatchEnabled]=useState(false)
+ const [origins,setOrigins]=useState<string[]>([])
+ const [dispatch,setDispatch]=useState<Dispatch|null>(null)
+ const [dispatchError,setDispatchError]=useState('')
  const [routeEnabled,setRouteEnabled]=useState(false)
  const [eligible,setEligible]=useState<string[]>([])
  const [start,setStart]=useState('')
@@ -90,11 +95,27 @@ export default function FloodMap(){
     if(!r.ok)throw Error()
     const d=await r.json()
     if(!c.signal.aborted)setRoutes(d)
-   }catch{if(!c.signal.aborted){setRoutes(null);setRouteError('Route comparison unavailable.')}}
+   }catch{if(!c.signal.aborted){setRoutes(null);setDispatch(null);setRouteError('Route comparison unavailable.')}}
    finally{if(!c.signal.aborted)setRouteLoading(false)}
   },350)
   return ()=>{clearTimeout(timer);c.abort()}
  },[routeEnabled,start,end,rain,duration,drain,runoff,reduction])
+ useEffect(()=>{
+  if(!routeEnabled||!dispatchEnabled||!origins.length||!end)return
+  const c=new AbortController()
+  const timer=setTimeout(async()=>{
+   setDispatch(null);setDispatchError('')
+   try{
+    const q=new URLSearchParams({destination:end,intensity_mm_h:String(rain),duration_minutes:String(duration),drainage_mm_h:String(drain),runoff_coefficient:String(runoff),maximum_speed_reduction:String(reduction)})
+    origins.forEach(o=>q.append('origins',o))
+    const r=await fetch('/api/v1/flood/response?'+q,{signal:c.signal})
+    if(!r.ok)throw Error()
+    const d=await r.json()
+    if(!c.signal.aborted)setDispatch(d)
+   }catch{if(!c.signal.aborted)setDispatchError('Response comparison unavailable.')}
+  },350)
+  return ()=>{clearTimeout(timer);c.abort()}
+ },[routeEnabled,dispatchEnabled,origins,end,rain,duration,drain,runoff,reduction])
  const eligibleSet=useMemo(()=>new Set(eligible),[eligible])
  const routeOptions=useMemo(()=>network?.features.filter(f=>eligibleSet.has(f.properties.edge_id)).map(f=>({id:f.properties.edge_id,label:roadLabel(f.properties)})).sort((a,b)=>a.label.localeCompare(b.label)||a.id.localeCompare(b.id))??[],[network,eligibleSet])
  const mobilityScores=useMemo(()=>new Map(mobility?.roads.map(r=>[r.road_id,r])),[mobility])
@@ -129,6 +150,13 @@ export default function FloodMap(){
  <label>Route maximum reduction: {Math.round(reduction*100)}%<input type="range" min={0} max={.9} step={.05} value={reduction} onChange={e=>{setRoutes(null);if(trafficEnabled)setTrafficLoading(true);setReduction(Number(e.target.value))}}/></label>
  </div>
  <p aria-live="polite">{routeError||(!start||!end?'Choose both endpoints.':routeLoading?'Comparing routes…':routes?routes.baseline&&routes.scenario?`Baseline: ${(routes.baseline.cost_seconds/60).toFixed(2)} min · Scenario: ${(routes.scenario.cost_seconds/60).toFixed(2)} min`:'No connected route in the modeled network.':'Waiting for comparison…')}</p>
+ <label><input type="checkbox" checked={dispatchEnabled} onChange={e=>{setDispatchEnabled(e.target.checked);setDispatch(null)}}/> Compare hypothetical response origins</label>
+ {dispatchEnabled&&<div>
+ <p>Experimental planning only. No actual ambulance locations, availability or emergency priority. Uses the destination road above.</p>
+ <label>Response origins (up to 10)<select aria-label="Response origins" multiple size={5} style={{display:'block',maxWidth:'100%'}} value={origins} onChange={e=>{setDispatch(null);setOrigins(Array.from(e.target.selectedOptions,o=>o.value).slice(0,10))}}>{routeOptions.map(o=><option key={o.id} value={o.id}>{o.label} ({o.id})</option>)}</select></label>
+ <p aria-live="polite">{dispatchError||(!origins.length||!end?'Select origins and destination.':dispatch?'Response comparison ready':'Comparing response origins…')}</p>
+ {dispatch&&<div style={{overflowX:'auto'}}><table><thead><tr><th>Origin</th><th>Baseline (min)</th><th>Scenario (min)</th><th>Scenario rank</th></tr></thead><tbody>{dispatch.candidates.map(c=><tr key={c.origin}><td>{c.origin}</td><td>{c.baseline?(c.baseline.cost_seconds/60).toFixed(2):'Unreachable'}</td><td>{c.scenario?(c.scenario.cost_seconds/60).toFixed(2):'Unreachable'}</td><td>{c.scenario?dispatch.scenario_order.indexOf(c.origin)+1:'Unavailable'}</td></tr>)}</tbody></table></div>}
+ </div>}
  <p><span style={{color:'#60a5fa'}}>● Baseline</span> · <span style={{color:'#e879f9'}}>● Rainfall-adjusted</span></p>
  </div>}
  </div>
