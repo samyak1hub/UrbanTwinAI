@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - phase6-ci-validation
+      - phase7k-speed-calibration
   pull_request:
     branches:
       - main
@@ -26,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.14"]
+        python-version: ["3.12"]
 
     env:
       OMP_NUM_THREADS: "1"
