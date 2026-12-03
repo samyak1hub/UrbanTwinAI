@@ -45,7 +45,10 @@ const UrbanScenario = lazy(() => import('./components/UrbanScenario'))
 
 const ElevationMap = lazy(() => import('./components/ElevationMap'))
 
+const FloodMap = lazy(() => import('./components/FloodMap'))
+
 const navigation = [
+  { id: 'flood', label: 'Flood intelligence', icon: Droplets },
   { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
   { id: 'scenario', label: 'Urban scenario lab', icon: Droplets },
   { id: 'mobility', label: 'Mobility command centre', icon: Radar },
@@ -374,6 +377,10 @@ function App() {
 
         <DeferredSection sectionId="elevation" label="Elevation intelligence" active={active === 'elevation'} minHeight={620}>
           <Suspense fallback={<section id="elevation" className="panel">Loading elevation intelligence...</section>}><ElevationMap /></Suspense>
+        </DeferredSection>
+
+        <DeferredSection sectionId="flood" label="Flood intelligence" active={active === 'flood'} minHeight={620}>
+          <Suspense fallback={<section id="flood" className="panel">Loading flood intelligence...</section>}><FloodMap /></Suspense>
         </DeferredSection>
 
         <section id="modules" className="panel">
