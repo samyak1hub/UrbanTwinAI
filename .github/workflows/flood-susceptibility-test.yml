@@ -30,6 +30,8 @@ jobs:
               s=[r['score'] for r in results]
               assert all(0<=v<=100 for v in s)
               assert s[0]==0 and s==sorted(s)
+              assert s[-1]>s[-2]>s[-3]
+              assert results[-1]['model_version']=='0.2-experimental'
               assert assess_road(road,100,120,.8,300)['score']==0
               for i,v in zip(scenarios,s):
                   scores[i].append(v)
