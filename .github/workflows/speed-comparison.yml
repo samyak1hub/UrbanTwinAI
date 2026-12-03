@@ -9,14 +9,27 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: speed-calibration-candidate
           run-id: 47082003579
           github-token: ${{ github.token }}
           path: candidate
+      - run: pip install eclipse-sumo==1.28.0
+      - name: Replay paired simulations with trip statistics
+        run: |
+          export SUMO_HOME="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')/sumo"
+          for variant in baseline candidate; do
+            net=simulation/traffic/network/nagpur.net.xml
+            if [ "$variant" = candidate ]; then net=candidate/nagpur.calibrated.net.xml; fi
+            "$SUMO_HOME/bin/sumo" --net-file "$net" --route-files candidate/routes.xml --end 900 --seed 42 --no-step-log true --duration-log.statistics true --statistic-output "candidate/$variant.xml" --tripinfo-output "candidate/$variant-tripinfo.xml"
+          done
       - run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -25,20 +38,22 @@ jobs:
           report = {}
           for name in ("baseline","candidate"):
               root = ET.parse(Path("candidate") / (name+".xml")).getroot()
-              print(name, "XML root:", root.tag, "children:", [child.tag for child in root])
-              nodes = {node.tag.split("}")[-1]: node.attrib for node in root.iter()}
-              report[name] = {tag: nodes[tag] for tag in ("vehicles","vehicleTripStatistics","teleports") if tag in nodes}
-              if "vehicleTripStatistics" not in report[name] and "vehicleTripStatistics" not in nodes:
-                  report[name]["vehicleTripStatistics"] = nodes.get("vehicleTripStatistics", nodes.get("vehicleTripStats", nodes.get("tripStatistics")))
-              if "vehicles" not in report[name] or not report[name]["vehicleTripStatistics"]:
-                  print(ET.tostring(root, encoding="unicode")[:12000])
-                  raise ValueError("Required SUMO statistics missing; inspect XML schema")
+              trips = ET.parse(Path("candidate") / (name+"-tripinfo.xml")).getroot().findall("tripinfo")
+              assert trips, "No completed trip records"
+              report[name] = {tag:root.find(tag).attrib for tag in ("vehicles","vehicleTripStatistics","teleports","safety") if root.find(tag) is not None}
+              report[name]["completed_trips"] = len(trips)
+              for field in ("duration","waitingTime","routeLength","timeLoss"):
+                  report[name]["mean_"+field] = sum(float(t.attrib[field]) for t in trips)/len(trips)
+              report[name]["mean_trip_speed_kmh"] = sum(3.6*float(t.attrib["routeLength"])/float(t.attrib["duration"]) for t in trips if float(t.attrib["duration"])>0)/len(trips)
+          report["limitations"] = "Completed trips only; fixed 900-second horizon may introduce completion bias. Experimental caps, not field calibration."
           print(json.dumps(report,indent=2))
           Path("comparison.json").write_text(json.dumps(report,indent=2))
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: speed-comparison
-          path: comparison.json
+          path: |
+            comparison.json
+            candidate/*-tripinfo.xml
           if-no-files-found: error
           retention-days: 7
