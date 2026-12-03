@@ -1,0 +1,28 @@
+name: Persist Road Elevation
+on:
+  push:
+    branches: [phase7j-elevation]
+    paths: ['.github/workflows/persist-elevation.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: road-elevation
+          run-id: 47080250738
+          github-token: ${{ github.token }}
+          path: candidate
+      - run: |
+          python3 -c "import json; d=json.load(open('candidate/road_elevation.json')); n=json.load(open('frontend/public/data/traffic_roads.geojson')); assert set(d)=={f['properties']['edge_id'] for f in n['features']}; assert len(d)==2811"
+          cp candidate/road_elevation.json frontend/public/data/
+          cp candidate/manifest.json frontend/public/data/road_elevation_manifest.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/public/data/road_elevation*.json
+          git commit -m 'Persist sampled surface elevations and provenance'
+          git push origin HEAD:phase7j-elevation
