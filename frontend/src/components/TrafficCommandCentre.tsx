@@ -262,10 +262,10 @@ export default function TrafficCommandCentre() {
               </div>
 
               <dl>
-                <dt>Average speed</dt>
+                <dt>Simulated average speed</dt>
                 <dd>{format(selectedMetrics?.speed_kmh, ' km/h')}</dd>
 
-                <dt>Reference speed</dt>
+                <dt>SUMO reference speed</dt>
                 <dd>{selectedRoad.speed_limit_kmh} km/h</dd>
 
                 <dt>Road length</dt>
