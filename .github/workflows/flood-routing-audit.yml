@@ -1,0 +1,53 @@
+name: Nagpur Flood Routing Audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-routing-audit.yml','ai_engine/flood/routing.py']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json,random
+          from pathlib import Path
+          from ai_engine.flood.routing import load_graph,compare_routes
+          from ai_engine.flood.susceptibility import assess_road
+          graph,costs=load_graph('simulation/traffic/network/nagpur.net.xml')
+          rows=json.loads(Path('frontend/public/data/flood/road_terrain_indicators.json').read_text())
+          scores={k:assess_road(v,100,120,.8,10)['score'] for k,v in rows.items()}
+          eligible=sorted(k for k in costs if scores.get(k) is not None)
+          assert len(eligible)>1000
+          rng=random.Random(42)
+          report={'passenger_edges':len(costs),'eligible_edges':len(eligible),'connections':sum(map(len,graph.values())),'reachable':0,'unreachable':0,'changed_routes':0,'samples':[]}
+          for _ in range(100):
+              a,b=rng.sample(eligible,2)
+              dry=compare_routes(graph,costs,scores,a,b,0)
+              wet=compare_routes(graph,costs,scores,a,b,.5)
+              assert dry['baseline']==dry['scenario']==wet['baseline']
+              if wet['baseline'] is None:
+                  assert wet['scenario'] is None
+                  report['unreachable']+=1
+                  continue
+              report['reachable']+=1
+              assert wet['scenario']['cost_seconds']>=wet['baseline']['cost_seconds']-1e-8
+              for route in (wet['baseline'],wet['scenario']):
+                  edges=route['edges']
+                  assert edges[0]==a and edges[-1]==b
+                  assert all(y in graph[x] for x,y in zip(edges,edges[1:]))
+                  assert all(scores[e] is not None for e in edges)
+              changed=wet['baseline']['edges']!=wet['scenario']['edges']
+              report['changed_routes']+=int(changed)
+              report['samples'].append({'start':a,'end':b,'baseline_seconds':wet['baseline']['cost_seconds'],'scenario_seconds':wet['scenario']['cost_seconds'],'changed':changed})
+          assert report['reachable']>0
+          Path('routing-audit.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k!='samples'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nagpur-routing-audit
+          path: routing-audit.json
