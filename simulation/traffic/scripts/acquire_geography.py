@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[3]
 BASELINE = ROOT / "frontend/public/data/traffic_roads.geojson"
-ENDPOINT = "https://overpass-api.de/api/interpreter"
+ENDPOINT = "https://overpass.kumi.systems/api/interpreter"
 TAGS = ("name", "name:en", "name:mr", "name:hi", "official_name", "alt_name", "highway", "ref", "maxspeed", "lanes", "surface", "oneway")
 
 def build_query(features):
