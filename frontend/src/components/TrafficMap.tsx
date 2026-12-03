@@ -63,6 +63,8 @@ export default function TrafficMap({
   const selectRef = useRef(onSelect)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
+  const [contextLost, setContextLost] = useState(false)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     selectRef.current = onSelect
@@ -71,7 +73,9 @@ export default function TrafficMap({
   useEffect(() => {
     if (!container.current) return
 
-    const map = new maplibregl.Map({
+    let map: maplibregl.Map
+    try {
+    map = new maplibregl.Map({
       container: container.current,
       center: [79.0882, 21.1458],
       zoom: 14.3,
@@ -113,7 +117,19 @@ export default function TrafficMap({
       }
     })
 
+    } catch {
+      const timer = window.setTimeout(() => {
+        setError('WebGL map could not initialize.')
+        setContextLost(true)
+      }, 0)
+      return () => window.clearTimeout(timer)
+    }
     mapRef.current = map
+    const canvas = map.getCanvas()
+    const lost = (event: Event) => { event.preventDefault(); setContextLost(true) }
+    const restored = () => { setContextLost(false); setError(''); map.resize(); map.triggerRepaint() }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
 
     map.addControl(
       new maplibregl.NavigationControl(),
@@ -169,7 +185,7 @@ export default function TrafficMap({
             'case',
             ['boolean', ['feature-state', 'observed'], false],
             1,
-            0.18
+            0.55
           ]
         }
       })
@@ -214,16 +230,18 @@ export default function TrafficMap({
     observer.observe(container.current)
 
     return () => {
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       observer.disconnect()
       map.remove()
       mapRef.current = null
       setReady(false)
     }
-  }, [network])
+  }, [network, attempt])
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !ready) return
+    if (!map || !ready || contextLost) return
 
     map.removeFeatureState({ source: 'roads' })
 
@@ -236,7 +254,7 @@ export default function TrafficMap({
         }
       )
     }
-  }, [roads, ready])
+  }, [roads, ready, contextLost])
 
   useEffect(() => {
     const map = mapRef.current
@@ -265,7 +283,7 @@ export default function TrafficMap({
         })
       }
     }
-  }, [selected, ready, network])
+  }, [selected, ready, network, contextLost])
 
   return (
     <div className="mobility-map-shell">
@@ -274,6 +292,13 @@ export default function TrafficMap({
         className="mobility-map-canvas"
       />
 
+      {contextLost && <div style={{position:'absolute', inset:0, background:'#152820', color:'#fff', padding:16, display:'flex', flexDirection:'column', zIndex:2}}>
+        <p>Graphics context unavailable. Showing local road geometry without background tiles.</p>
+        <svg viewBox="0 0 800 440" style={{width:'100%', flex:1, minHeight:0}} aria-label="Fallback road network">
+          {network.features.map(f => <polyline key={f.properties.edge_id} points={f.geometry.coordinates.map(([x,y]) => `${(x-79.049196)/0.065622*800},${(21.164306-y)/0.033711*440}`).join(' ')} fill="none" stroke={selected===f.properties.edge_id?'#fff':'#729b87'} strokeWidth={selected===f.properties.edge_id?4:1.2} onClick={()=>onSelect(f.properties.edge_id)}/>)}
+        </svg>
+        <button onClick={()=>{setContextLost(false);setError('');setAttempt(a=>a+1)}}>Retry interactive map</button>
+      </div>}
       {!ready && !error && (
         <div className="mobility-map-message">
           Initializing road intelligence...
