@@ -1,0 +1,72 @@
+name: Calibrated Full System Test
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-system-test.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47100192822
+          name: calibrated-production-candidate
+          path: candidate-package
+      - run: pip install -r backend/requirements.txt psutil==6.1.1 pytest
+      - run: pip check
+      - run: |
+          OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python - <<'PY'
+          import json, resource
+          from pathlib import Path
+          import ai_engine.traffic.inference as i
+          i.PACKAGE=Path('candidate-package').resolve()
+          i.REPLAY=i.PACKAGE/'replay'
+          from backend.app.main import app
+          from fastapi.testclient import TestClient
+          with TestClient(app) as client:
+              assert client.get('/api/v1/health').json()['status']=='healthy'
+              assert client.get('/api/v1/city').json()['name']=='Nagpur'
+              base='/api/v1/traffic/ai'
+              status=client.get(base+'/status').json()
+              assert status['model']=='Random Forest' and status['simulation_seed']==2027
+              assert client.get(base+'/performance').json()['overall']['records']==342413
+              scenarios=client.get(base+'/scenarios').json()['scenarios']
+              assert len(scenarios)==6
+              for s in scenarios:
+                  for minute in (30,60,90,120,150,180,210):
+                      response=client.get(base+'/forecast',params={'scenario':s['id'],'minute':minute})
+                      assert response.status_code==200,response.text
+                      d=response.json()
+                      assert d['forecast_minute']==minute+5 and d['observed_roads']>0
+                  road=d['predictions'][0]['road_id']
+                  assert len(client.get(base+'/road',params={'scenario':s['id'],'minute':210,'road_id':road}).json()['predictions'])==1
+              assert client.get(base+'/forecast',params={'scenario':'invalid','minute':60}).status_code==400
+              assert client.get(base+'/forecast',params={'scenario':'morning_rush','minute':240}).status_code==400
+              assert client.get('/api/v1/intelligence/scenario').status_code==200
+          peak=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1024
+          print(json.dumps({'peak_rss_mib':peak,'forecast_requests':42,'budget_mib':512,'target_mib':400},indent=2))
+          assert peak<=400,'Insufficient memory headroom'
+          PY
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
