@@ -51,3 +51,32 @@ def scenario(intensity_mm_h: float = Query(50, ge=0, le=300),
             "water_balance":balance,"road_count":len(results),
             "available":len(scores),"mean_score":round(sum(scores)/len(scores),3) if scores else None,
             "roads":results,"limitations":"Exploratory index with uncalibrated weights; not flood probability, depth, or safe routing advice."}
+
+
+@router.get("/mobility")
+def mobility(traffic_scenario: str = Query("morning_rush"),
+             minute: int = Query(60, ge=1, le=240),
+             intensity_mm_h: float = Query(50, ge=0, le=300),
+             duration_minutes: float = Query(120, gt=0, le=1440),
+             runoff_coefficient: float = Query(.8, ge=0, le=1),
+             drainage_mm_h: float = Query(10, ge=0, le=300),
+             maximum_speed_reduction: float = Query(.5, ge=0, le=.9)):
+    from ai_engine.traffic.inference import predict_frame
+    from ai_engine.flood.mobility import couple
+    rows, _ = dataset()
+    args = (intensity_mm_h, duration_minutes, runoff_coefficient, drainage_mm_h)
+    try:
+        traffic = predict_frame(traffic_scenario, minute)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    scores = {k:assess_road(v,*args)["score"] for k,v in rows.items()}
+    results = couple(traffic["predictions"], scores, maximum_speed_reduction)
+    available = [r for r in results if r["status"]=="available"]
+    return {"mode":"hypothetical_speed_stress","real_world_validated":False,
+            "traffic_scenario":traffic_scenario,"minute":minute,
+            "maximum_speed_reduction":maximum_speed_reduction,
+            "water_balance":rainfall_balance(*args),
+            "traffic_roads":len(results),"matched_roads":len(available),
+            "unavailable_roads":len(results)-len(available),
+            "roads":results,
+            "limitations":"Assumed linear speed reduction on SUMO replay speeds, not a calibrated flood impact model. No traffic redistribution, closures or safe routing inferred."}
