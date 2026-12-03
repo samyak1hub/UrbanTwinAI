@@ -1,0 +1,96 @@
+name: Compact Final Fresh Seed Evaluation
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/compact-final-evaluation.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47098446629
+          pattern: fresh-2027-*
+          path: downloaded
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47097681145
+          name: compact-traffic-models
+          path: compact-models
+      - run: pip install pandas==2.2.3 numpy==1.26.4 pyarrow==19.0.1 defusedxml==0.7.1 scikit-learn==1.6.1 joblib==1.4.2
+      - run: |
+          python - <<'PY'
+          import json, shutil, hashlib, joblib
+          from pathlib import Path
+          import pandas as pd
+          from sklearn.metrics import accuracy_score,f1_score,balanced_accuracy_score,confusion_matrix,classification_report
+          import ai_engine.traffic.consolidate_dataset as c
+          import ai_engine.traffic.feature_engineering as f
+          m=Path('compact-models')
+          selection=json.loads((m/'selection.json').read_text())
+          assert selection['selected']=='rf_60_14' and not selection['test_used']
+          meta=json.loads((m/'traffic_features.json').read_text())
+          root=Path('fresh-work').resolve()
+          raw=root/'raw'
+          data=root/'processed'
+          raw.mkdir(parents=True)
+          data.mkdir()
+          expected={'early_morning','morning_rush','afternoon','evening_rush','night','variable_demand'}
+          seen=set()
+          for p in Path('downloaded').rglob('metadata.json'):
+              d=json.loads(p.read_text())
+              scenario=d['scenario']
+              assert scenario in expected and scenario not in seen
+              assert d['seed']==2027 and d['duration_seconds']==14400 and d['intervals']==240 and d['records']>0
+              assert d['network_sha256']==meta['network_sha256']
+              seen.add(scenario)
+              dest=raw/f'{scenario}_seed_2027'
+              dest.mkdir()
+              for name in ('metadata.json','edge_metrics.xml'):
+                  shutil.copy2(p.parent/name,dest/name)
+          assert seen==expected
+          c.RAW=raw
+          c.OUTPUT=data/'traffic_dataset_full.csv'
+          c.TEMP=c.OUTPUT.with_suffix('.tmp')
+          c.main()
+          f.INPUT=c.OUTPUT
+          f.OUTPUT=data/'traffic_features.parquet'
+          f.METADATA=f.OUTPUT.with_suffix('.json')
+          f.main()
+          fresh=json.loads(f.METADATA.read_text())
+          features=meta['model_features']
+          assert fresh['model_features']==features and len(features)==56
+          assert fresh['prediction_horizon_minutes']==5
+          d=pd.read_parquet(f.OUTPUT)
+          assert set(d.seed)=={2027} and d.simulation_id.nunique()==6
+          path=m/'rf_60_14.joblib'
+          model=joblib.load(path)
+          assert list(model.feature_names_in_)==features and list(model.classes_)==[0,1,2,3]
+          model.n_jobs=1
+          d['prediction']=model.predict(d[features].astype('float32'))
+          def metrics(y,p):
+              return {'accuracy':accuracy_score(y,p),'macro_f1':f1_score(y,p,labels=[0,1,2,3],average='macro',zero_division=0),'balanced_accuracy':balanced_accuracy_score(y,p)}
+          def report(g):
+              return {'records':len(g),'candidate':metrics(g.target_class,g.prediction),'persistence':metrics(g.target_class,g.current_class),'confusion_matrix':confusion_matrix(g.target_class,g.prediction,labels=[0,1,2,3]).tolist(),'class_report':classification_report(g.target_class,g.prediction,labels=[0,1,2,3],output_dict=True,zero_division=0)}
+          result={'seed':2027,'model':'rf_60_14','model_sha256':hashlib.sha256(path.read_bytes()).hexdigest(),'network_sha256':meta['network_sha256'],'overall':report(d),'scenarios':{str(k):report(v) for k,v in d.groupby('scenario',observed=True)},'real_world_validated':False}
+          result['beats_persistence_macro_f1']=result['overall']['candidate']['macro_f1']>result['overall']['persistence']['macro_f1']
+          print(json.dumps(result,indent=2))
+          Path('fresh-evaluation.json').write_text(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-final-evaluation
+          path: fresh-evaluation.json
+          retention-days: 7
+          if-no-files-found: error
