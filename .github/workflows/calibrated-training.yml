@@ -1,0 +1,55 @@
+name: Calibrated Traffic Model Training
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/calibrated-training.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47092777175
+          name: calibrated-feature-splits
+          path: candidate-features
+      - run: pip install numpy==1.26.4 pandas==2.2.3 pyarrow==19.0.1 scikit-learn==1.6.1 xgboost==2.1.4 lightgbm==4.6.0 joblib==1.4.2
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import pandas as pd
+          import ai_engine.traffic.train_models as t
+          files=list(Path('candidate-features').rglob('traffic_features.json'))
+          assert len(files)==1
+          t.DATA=files[0].parent.resolve()
+          t.SPLITS=t.DATA/'splits'
+          t.MODELS=Path('candidate-models').resolve()
+          t.MODELS.mkdir()
+          metadata=json.loads(files[0].read_text())
+          assert metadata['feature_count']==56 and metadata['source_run_id']==47090391946
+          for name,seed,count in [('train',123,343110),('validation',42,340178)]:
+              d=pd.read_parquet(t.SPLITS/f'{name}.parquet',columns=['seed','target_class'])
+              assert len(d)==count and set(d.seed)=={seed} and set(d.target_class)=={0,1,2,3}
+          t.main()
+          results=json.loads((t.MODELS/'validation_results.json').read_text())
+          assert set(results)=={'persistence','random_forest','xgboost','lightgbm'}
+          best=max(('random_forest','xgboost','lightgbm'),key=lambda n:results[n]['macro_f1'])
+          (t.MODELS/'candidate_selection.json').write_text(json.dumps({'selected':best,'criterion':'validation macro F1','feature_run_id':47092777175,'network_sha256':metadata['network_sha256'],'real_world_validated':False},indent=2))
+          (t.MODELS/'traffic_features.json').write_text(json.dumps(metadata,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibrated-model-candidates
+          path: candidate-models/
+          retention-days: 7
+          if-no-files-found: error
