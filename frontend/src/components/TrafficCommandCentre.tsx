@@ -1,3 +1,4 @@
+import { roadLabel, RoadMetadata, RoadSearch } from './RoadMetadata'
 import PredictiveTraffic from './PredictiveTraffic'
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -232,6 +233,7 @@ export default function TrafficCommandCentre() {
         />
 
         <aside className="mobility-inspector">
+          <RoadSearch network={network} onSelect={setSelected} />
 
           <div className="mobility-inspector-heading">
             <MapPin size={17} />
@@ -250,8 +252,9 @@ export default function TrafficCommandCentre() {
           {selectedRoad ? (
             <div className="mobility-road-details">
 
-              <h4>{selectedRoad.name}</h4>
+              <h4>{roadLabel(selectedRoad)}</h4>
               <small>{selectedRoad.edge_id}</small>
+              <RoadMetadata road={selectedRoad} />
 
               <div className={`mobility-road-status ${selectedMetrics?.congestion ?? "unknown"}`}>
                 {selectedMetrics?.congestion ?? 'No data'}
@@ -317,9 +320,7 @@ export default function TrafficCommandCentre() {
 
                 <span>
                   <strong>
-                    {network.features.find(
-                      feature => feature.properties.edge_id === id
-                    )?.properties.name || 'Unnamed road'}
+                    {roadLabel(network.features.find(feature => feature.properties.edge_id === id)?.properties)}
                   </strong>
                   <small>{id}</small>
                 </span>
