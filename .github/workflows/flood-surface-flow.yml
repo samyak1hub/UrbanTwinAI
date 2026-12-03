@@ -1,0 +1,70 @@
+name: Flood Surface Flow Analysis
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-surface-flow.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47120167248
+          name: flood-metric-terrain
+          path: terrain
+      - run: pip install rasterio==1.4.3 numpy==1.26.4
+      - run: |
+          python - <<'PY'
+          import numpy as np, rasterio, json, math
+          from pathlib import Path
+          with rasterio.open('terrain/surface.tif') as src:
+              z=src.read(1).astype('float64')
+              profile=src.profile.copy()
+          h,w=z.shape
+          assert np.isfinite(z).all()
+          downstream=np.full(z.size,-1,dtype=np.int32)
+          slope=np.zeros(z.size)
+          for r in range(1,h-1):
+              for c in range(1,w-1):
+                  i=r*w+c
+                  for dr,dc in [(-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1)]:
+                      s=(z[r,c]-z[r+dr,c+dc])/(30*math.hypot(dr,dc))
+                      if s>slope[i]:
+                          slope[i]=s
+                          downstream[i]=(r+dr)*w+c+dc
+          accumulation=np.ones(z.size,dtype=np.int32)
+          for i in np.argsort(z.ravel())[::-1]:
+              j=downstream[i]
+              if j>=0:
+                  assert z.ravel()[j]<z.ravel()[i]
+                  accumulation[j]+=accumulation[i]
+          terminal=downstream<0
+          assert int(accumulation[terminal].sum())==z.size
+          interior=np.ones((h,w),dtype=bool)
+          interior[[0,-1],:]=False
+          interior[:,[0,-1]]=False
+          sinks=terminal.reshape(h,w)&interior
+          out=Path('surface-flow')
+          out.mkdir(exist_ok=True)
+          for name,a in [('contributing_cells',accumulation.reshape(h,w)),('local_sink',sinks.astype('int32')),('downslope_gradient',slope.reshape(h,w))]:
+              p=profile.copy()
+              p.update(dtype='float32',nodata=None)
+              with rasterio.open(out/(name+'.tif'),'w',**p) as dst:
+                  dst.write(a.astype('float32'),1)
+          report={'cells':int(z.size),'interior_no_descent_cells':int(sinks.sum()),'boundary_terminal_cells':int((terminal.reshape(h,w)&~interior).sum()),'maximum_contributing_cells':int(accumulation.max()),'conservation_passed':True,'method':'Unconditioned steepest-descent D8; boundary outlets; no flat routing or sink filling','limitations':'DSM artifacts, flats and artificial barriers may create false sinks. Contributing cells are not runoff volume, flood depth or validated drainage catchments.'}
+          (out/'manifest.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-surface-flow
+          path: surface-flow/
