@@ -1,0 +1,40 @@
+name: Flood Susceptibility Validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-susceptibility-test.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import json,statistics
+          from pathlib import Path
+          from ai_engine.flood.susceptibility import assess_road
+          data=json.loads(Path('frontend/public/data/flood/road_terrain_indicators.json').read_text())
+          assert len(data)==2811
+          scenarios=[0,25,50,100,200,300]
+          scores={i:[] for i in scenarios}
+          unavailable=0
+          for road in data.values():
+              results=[assess_road(road,i,120,.8,10) for i in scenarios]
+              if road['status']!='available':
+                  assert all(r['score'] is None for r in results)
+                  unavailable+=1
+                  continue
+              s=[r['score'] for r in results]
+              assert all(0<=v<=100 for v in s)
+              assert s[0]==0 and s==sorted(s)
+              assert assess_road(road,100,120,.8,300)['score']==0
+              for i,v in zip(scenarios,s):
+                  scores[i].append(v)
+          assert unavailable==1
+          report={str(i):{'roads':len(v),'mean_score':statistics.mean(v),'maximum_score':max(v),'positive_score_roads':sum(x>0 for x in v)} for i,v in scores.items()}
+          print(json.dumps(report,indent=2))
+          print('All road bounds, monotonicity and missing-data checks passed')
+          PY
