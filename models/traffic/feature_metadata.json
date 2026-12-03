@@ -5,7 +5,7 @@
     3,
     5
   ],
-  "records": 676479,
+  "records": 1024534,
   "feature_count": 56,
   "model_features": [
     "speed_kmh",
@@ -76,5 +76,7 @@
     "target_speed_kmh",
     "target_congestion_score"
   ],
-  "source": "SUMO simulated traffic"
+  "source": "SUMO simulated traffic",
+  "network_sha256": "5c4811a8f8722c44b25df616f56d7a59a2199b4713c377057dc2163182bc7550",
+  "source_run_id": 47090391946
 }

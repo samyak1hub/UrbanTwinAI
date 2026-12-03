@@ -1,15 +1,18 @@
 {
   "source": "SUMO simulation replay",
-  "seed": 2026,
+  "seed": 2027,
   "prediction_horizon_minutes": 5,
   "feature_count": 56,
   "real_time_traffic": false,
+  "storage_layout": "minute_row_groups",
+  "compression": "zstd",
   "scenarios": [
     {
       "scenario": "afternoon",
       "file": "afternoon.parquet",
-      "records": 81677,
-      "unique_roads": 2242,
+      "records": 90032,
+      "row_groups": 240,
+      "unique_roads": 2244,
       "first_minute": 1,
       "last_minute": 240,
       "available_minutes": [
@@ -254,14 +257,14 @@
         239,
         240
       ],
-      "size_mb": 9.35,
-      "row_groups": 240
+      "size_mb": 9.47
     },
     {
       "scenario": "early_morning",
       "file": "early_morning.parquet",
-      "records": 51007,
-      "unique_roads": 2139,
+      "records": 52148,
+      "row_groups": 240,
+      "unique_roads": 2135,
       "first_minute": 1,
       "last_minute": 240,
       "available_minutes": [
@@ -506,14 +509,14 @@
         239,
         240
       ],
-      "size_mb": 6.43,
-      "row_groups": 240
+      "size_mb": 6.15
     },
     {
       "scenario": "evening_rush",
       "file": "evening_rush.parquet",
-      "records": 179127,
-      "unique_roads": 2282,
+      "records": 188485,
+      "row_groups": 240,
+      "unique_roads": 2288,
       "first_minute": 1,
       "last_minute": 240,
       "available_minutes": [
@@ -758,14 +761,14 @@
         239,
         240
       ],
-      "size_mb": 18.79,
-      "row_groups": 240
+      "size_mb": 19.79
     },
     {
       "scenario": "morning_rush",
       "file": "morning_rush.parquet",
-      "records": 155083,
-      "unique_roads": 2280,
+      "records": 165891,
+      "row_groups": 240,
+      "unique_roads": 2283,
       "first_minute": 1,
       "last_minute": 240,
       "available_minutes": [
@@ -1010,14 +1013,14 @@
         239,
         240
       ],
-      "size_mb": 16.66,
-      "row_groups": 240
+      "size_mb": 17.64
     },
     {
       "scenario": "night",
       "file": "night.parquet",
-      "records": 36201,
-      "unique_roads": 2049,
+      "records": 36618,
+      "row_groups": 240,
+      "unique_roads": 2037,
       "first_minute": 1,
       "last_minute": 240,
       "available_minutes": [
@@ -1262,14 +1265,14 @@
         239,
         240
       ],
-      "size_mb": 5.13,
-      "row_groups": 240
+      "size_mb": 4.9
     },
     {
       "scenario": "variable_demand",
       "file": "variable_demand.parquet",
-      "records": 100206,
-      "unique_roads": 2258,
+      "records": 107839,
+      "row_groups": 240,
+      "unique_roads": 2269,
       "first_minute": 1,
       "last_minute": 240,
       "available_minutes": [
@@ -1514,12 +1517,10 @@
         239,
         240
       ],
-      "size_mb": 11.38,
-      "row_groups": 240
+      "size_mb": 11.63
     }
   ],
-  "total_records": 603301,
-  "total_size_mb": 67.74,
-  "storage_layout": "minute_row_groups",
-  "compression": "zstd"
+  "total_records": 641013,
+  "total_size_mb": 69.58,
+  "network_sha256": "5c4811a8f8722c44b25df616f56d7a59a2199b4713c377057dc2163182bc7550"
 }
