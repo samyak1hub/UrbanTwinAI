@@ -54,3 +54,17 @@ def test_routing_api():
     assert client.get("/api/v1/flood/routing",params={**params,"start":"invalid-road"}).status_code==400
     assert client.get("/api/v1/flood/routing",params={**params,"maximum_speed_reduction":1}).status_code==422
     assert client.get("/api/v1/flood/routing").status_code==422
+
+
+def test_response_api():
+    ids=client.get("/api/v1/flood/routing/endpoints").json()["road_ids"]
+    params={"origins":[ids[0],ids[1]],"destination":ids[0],"intensity_mm_h":0}
+    r=client.get("/api/v1/flood/response",params=params)
+    assert r.status_code==200
+    d=r.json()
+    assert d["baseline_order"]==d["scenario_order"]
+    assert len(d["candidates"])==2
+    assert d["real_world_validated"] is False
+    assert all(c["baseline"]==c["scenario"] for c in d["candidates"])
+    assert client.get("/api/v1/flood/response",params={**params,"origins":["invalid"]}).status_code==400
+    assert client.get("/api/v1/flood/response",params={**params,"origins":ids[:11]}).status_code==422
