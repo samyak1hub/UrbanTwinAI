@@ -119,3 +119,29 @@ def routing(start: str = Query(...,min_length=1,max_length=128),
     return {**result,"start":start,"end":end,"mode":"hypothetical_static_reference_routing",
             "maximum_speed_reduction":maximum_speed_reduction,
             "water_balance":rainfall_balance(intensity_mm_h,duration_minutes,runoff_coefficient,drainage_mm_h)}
+
+
+@router.get("/response")
+def response(origins: list[str] = Query(...,min_length=1,max_length=10),
+             destination: str = Query(...,min_length=1,max_length=128),
+             intensity_mm_h: float = Query(50,ge=0,le=300),
+             duration_minutes: float = Query(120,gt=0,le=1440),
+             runoff_coefficient: float = Query(.8,ge=0,le=1),
+             drainage_mm_h: float = Query(10,ge=0,le=300),
+             maximum_speed_reduction: float = Query(.5,ge=0,le=.9)):
+    from ai_engine.flood.response import compare_dispatch
+    if any(not origin or len(origin)>128 for origin in origins):
+        raise HTTPException(422,"Invalid origin road ID")
+    rows,_=dataset()
+    try:
+        graph,costs=routing_graph()
+    except (OSError,ValueError) as exc:
+        raise HTTPException(503,"Routing network unavailable") from exc
+    args=(intensity_mm_h,duration_minutes,runoff_coefficient,drainage_mm_h)
+    scores={k:assess_road(v,*args)["score"] for k,v in rows.items()}
+    try:
+        result=compare_dispatch(graph,costs,scores,origins,destination,maximum_speed_reduction)
+    except ValueError as exc:
+        raise HTTPException(400,str(exc)) from exc
+    return {**result,"water_balance":rainfall_balance(*args),
+            "maximum_speed_reduction":maximum_speed_reduction}
