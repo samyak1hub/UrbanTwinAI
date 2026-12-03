@@ -1,0 +1,53 @@
+name: Elevation Candidate Acquisition
+on:
+  push:
+    branches: [phase7j-elevation]
+    paths: ['.github/workflows/elevation-acquisition.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rasterio numpy
+      - name: Download Copernicus DEM tile
+        run: curl --fail --location --connect-timeout 20 --max-time 180 --max-filesize 150000000 https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N21_00_E079_00_DEM/Copernicus_DSM_COG_10_N21_00_E079_00_DEM.tif -o source.tif
+      - name: Crop and validate elevation candidate
+        run: |
+          mkdir -p elevation-candidate
+          python - <<'PY'
+          import rasterio, numpy as np, json, hashlib
+          from rasterio.windows import from_bounds
+          from pathlib import Path
+          bounds = (79.049196,21.130595,79.114818,21.164306)
+          with rasterio.open("source.tif") as src:
+              assert src.crs.to_epsg() == 4326
+              assert src.bounds.left <= bounds[0] and src.bounds.bottom <= bounds[1] and src.bounds.right >= bounds[2] and src.bounds.top >= bounds[3]
+              w = from_bounds(*bounds, transform=src.transform).round_offsets().round_lengths()
+              a = src.read(1,window=w,masked=True)
+              v = a.compressed()
+              assert v.size > 0 and np.isfinite(v).all()
+              assert v.size/a.size > .95
+              profile = src.profile.copy()
+              profile.update(driver="GTiff",height=a.shape[0],width=a.shape[1],transform=src.window_transform(w),compress="deflate")
+              profile.pop("blockxsize",None)
+              profile.pop("blockysize",None)
+              profile.update(tiled=False)
+              with rasterio.open("elevation-candidate/nagpur-dem.tif","w",**profile) as dst:
+                  dst.write(src.read(1,window=w),1)
+                  dst.write_mask((~np.ma.getmaskarray(a)).astype("uint8")*255)
+              report = dict(source="Copernicus DEM GLO-30",source_url="https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N21_00_E079_00_DEM/Copernicus_DSM_COG_10_N21_00_E079_00_DEM.tif",source_sha256=hashlib.sha256(Path("source.tif").read_bytes()).hexdigest(),crs=str(src.crs),pixel_size_degrees=list(src.res),vertical_reference="EGM2008",units="m",valid_pixels=int(v.size),total_pixels=int(a.size),minimum_m=float(v.min()),maximum_m=float(v.max()),median_m=float(np.median(v)),status="candidate_not_field_validated",limitations="Digital surface model includes buildings and vegetation; not surveyed road height or flood depth.")
+              Path("elevation-candidate/manifest.json").write_text(json.dumps(report,indent=2))
+              print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nagpur-elevation-candidate
+          path: elevation-candidate/
+          retention-days: 7
+          if-no-files-found: error
