@@ -1,0 +1,91 @@
+name: Independent Junction Validation
+on:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/junction-independent-validation.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        scenario: [morning_rush, evening_rush]
+        seed: [42, 2026]
+        junction: ['9169431148','299200209']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install eclipse-sumo==1.28.0
+      - run: python simulation/traffic/scripts/calibrate_reference_speeds.py --output candidate
+      - name: Generate and compare hypothetical signal network
+        env:
+          SCENARIO: ${{ matrix.scenario }}
+          SEED: ${{ matrix.seed }}
+          JUNCTION: ${{ matrix.junction }}
+        run: |
+          python - <<'PY'
+          import os, sys, sysconfig, subprocess, json
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          home=Path(sysconfig.get_path("purelib"))/"sumo"
+          os.environ["SUMO_HOME"]=str(home)
+          scenario=os.environ["SCENARIO"]
+          seed=os.environ["SEED"]
+          period={"morning_rush":"1.5","evening_rush":"1.2"}[scenario]
+          baseline="simulation/traffic/network/nagpur.net.xml"
+          capped="candidate/nagpur.calibrated.net.xml"
+          signal="candidate/nagpur.signals.net.xml"
+          targets=[os.environ["JUNCTION"]]
+          subprocess.run([str(home/"bin/netconvert"),"--sumo-net-file",capped,"--tls.set",",".join(targets),"--output-file",signal],check=True)
+          before=ET.parse(capped).getroot()
+          after=ET.parse(signal).getroot()
+          def external(root):
+              return {e.get("id"): (e.get("from"),e.get("to"),tuple((l.get("id"),float(l.get("speed"))) for l in e.findall("lane"))) for e in root.findall("edge") if not e.get("id").startswith(":")}
+          a,b=external(before),external(after)
+          assert a.keys()==b.keys(), {"removed":sorted(a.keys()-b.keys()),"added":sorted(b.keys()-a.keys())}
+          differences=[]
+          for eid in a:
+              assert a[eid][:2]==b[eid][:2], ("endpoint change",eid)
+              assert [l[0] for l in a[eid][2]]==[l[0] for l in b[eid][2]], ("lane change",eid)
+              for (lid,old),(_,new) in zip(a[eid][2],b[eid][2]):
+                  if old!=new: differences.append((lid,old,new))
+          print("Speed serialization differences:",len(differences),"examples:",differences[:20])
+          assert all(abs(old-new)<=0.005001 for _,old,new in differences), "Non-rounding speed changes detected"
+          original_speeds={l.get("id"):l.get("speed") for e in before.findall("edge") if e.get("id") in a for l in e.findall("lane")}
+          for e in after.findall("edge"):
+              if e.get("id") in a:
+                  for l in e.findall("lane"):
+                      l.set("speed",original_speeds[l.get("id")])
+          ET.ElementTree(after).write(signal,encoding="utf-8",xml_declaration=True)
+          assert external(before)==external(ET.parse(signal).getroot()), "External network preservation failed"
+          junctions={j.get("id"):j.get("type") for j in after.findall("junction")}
+          assert all(junctions.get(t,"").startswith("traffic_light") for t in targets), junctions
+          subprocess.run([sys.executable,str(home/"tools/randomTrips.py"),"-n",baseline,"-r","candidate/routes.xml","-o","candidate/trips.xml","-b","0","-e","1800","--period",period,"--seed",seed,"--vehicle-class","passenger"],check=True)
+          report={"scenario":scenario,"seed":int(seed),"targets":targets,"hypothetical":True}
+          for name,net in [("original",baseline),("capped",capped),("signals",signal)]:
+              subprocess.run([str(home/"bin/sumo"),"--net-file",net,"--route-files","candidate/routes.xml","--end","3600","--seed",seed,"--no-step-log","true","--duration-log.statistics","true","--statistic-output",f"candidate/{name}.xml","--tripinfo-output",f"candidate/{name}-trips.xml"],check=True)
+              root=ET.parse(f"candidate/{name}.xml").getroot()
+              trips=ET.parse(f"candidate/{name}-trips.xml").getroot().findall("tripinfo")
+              assert trips
+              report[name]={tag:root.find(tag).attrib for tag in ("vehicles","teleports","safety") if root.find(tag) is not None}
+              report[name]["completed"]=len(trips)
+              for field in ("duration","waitingTime","timeLoss"):
+                  report[name]["mean_"+field]=sum(float(t.get(field)) for t in trips)/len(trips)
+          report["limitations"]="Automatically generated signal plans; not surveyed or field validated. Completed-trip means may have selection bias."
+          print(json.dumps(report,indent=2))
+          Path("candidate/intersection-comparison.json").write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junction-${{ matrix.scenario }}-${{ matrix.seed }}-${{ matrix.junction }}
+          path: |
+            candidate/intersection-comparison.json
+            candidate/*-trips.xml
+          retention-days: 7
+          if-no-files-found: error
