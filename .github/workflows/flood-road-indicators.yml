@@ -1,0 +1,79 @@
+name: Flood Road Terrain Indicators
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase8-flood-foundation]
+    paths: ['.github/workflows/flood-road-indicators.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  indicators:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47120791035
+          name: experimental-depression-grid
+          path: depressions
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47120985412
+          name: experimental-conditioned-flow
+          path: flow
+      - run: pip install rasterio==1.4.3 numpy==1.26.4 shapely==2.1.2 pyproj==3.7.2
+      - run: |
+          python - <<'PY'
+          import json,math
+          from pathlib import Path
+          import numpy as np,rasterio
+          from shapely.geometry import shape
+          from shapely.ops import transform
+          from pyproj import Transformer
+          base=Path('frontend/public/data')
+          roads=json.loads((base/'traffic_roads.geojson').read_text())['features']
+          proximity=json.loads((base/'flood/road_waterway_proximity.json').read_text())
+          elevation=json.loads((base/'road_elevation.json').read_text())
+          project=Transformer.from_crs('EPSG:4326','EPSG:32644',always_xy=True).transform
+          result={}
+          with rasterio.open('depressions/fill_depth.tif') as d,rasterio.open('flow/contributing_cells.tif') as a:
+              assert d.crs==a.crs and d.transform==a.transform and d.shape==a.shape
+              for f in roads:
+                  edge=str(f['properties']['edge_id'])
+                  g=transform(project,shape(f['geometry']))
+                  row={'waterway_distance_m':proximity[edge]['distance_m'],'surface_elevation_mean_m':elevation[edge]['mean_m']}
+                  if not g.is_valid or g.is_empty or g.length==0:
+                      result[edge]={**row,'status':'invalid_geometry','sampled_cells':0,'maximum_geometric_fill_m':None,'maximum_contributing_area_m2':None}
+                      continue
+                  n=max(1,math.ceil(g.length/15))
+                  cells={d.index(p.x,p.y) for p in (g.interpolate(i/n,normalized=True) for i in range(n+1))}
+                  valid=[(r,c) for r,c in cells if 0<=r<d.height and 0<=c<d.width]
+                  dv=d.read(1) if edge==str(roads[0]['properties']['edge_id']) else None
+                  if not valid:
+                      result[edge]={**row,'status':'outside_grid','sampled_cells':0,'maximum_geometric_fill_m':None,'maximum_contributing_area_m2':None}
+                      continue
+                  coords=[d.xy(r,c) for r,c in valid]
+                  depths=[float(v[0]) for v in d.sample(coords)]
+                  areas=[int(v[0])*900 for v in a.sample(coords)]
+                  assert all(math.isfinite(v) and v>=0 for v in depths)
+                  assert all(v>=900 for v in areas)
+                  result[edge]={**row,'status':'available' if len(valid)==len(cells) else 'partial','sampled_cells':len(valid),'maximum_geometric_fill_m':round(max(depths),3),'maximum_contributing_area_m2':max(areas)}
+          assert len(result)==2811 and set(result)==set(proximity)==set(elevation)
+          available=[r for r in result.values() if r['status']=='available']
+          report={'roads':len(result),'available':len(available),'partial':sum(r['status']=='partial' for r in result.values()),'unavailable':sum(r['status'] in ('outside_grid','invalid_geometry') for r in result.values()),'positive_fill_roads':sum(r['maximum_geometric_fill_m']>0 for r in available),'limitations':'Sampled DSM indicators, not water depth or flood probability. Maximum contributing area is not summed across road cells.'}
+          out=Path('road-indicators')
+          out.mkdir(exist_ok=True)
+          (out/'indicators.json').write_text(json.dumps(result,separators=(',',':')))
+          (out/'manifest.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flood-road-indicators
+          path: road-indicators/
