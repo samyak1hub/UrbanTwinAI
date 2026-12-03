@@ -1,0 +1,53 @@
+"""Experimental road susceptibility API, not emergency guidance."""
+import hashlib
+import json
+from functools import lru_cache
+from pathlib import Path
+from fastapi import APIRouter, Query, HTTPException
+from ai_engine.flood.rainfall import rainfall_balance
+from ai_engine.flood.susceptibility import assess_road
+
+router = APIRouter(prefix="/api/v1/flood", tags=["Experimental Flood Intelligence"])
+ROOT = Path(__file__).resolve().parents[3]
+
+@lru_cache(maxsize=1)
+def load_indicators():
+    for base in (ROOT/"frontend/dist/data/flood", ROOT/"frontend/public/data/flood"):
+        if (base/"road_terrain_indicators.json").is_file():
+            raw = (base/"road_terrain_indicators.json").read_bytes()
+            manifest = json.loads((base/"terrain_indicator_manifest.json").read_text())
+            if hashlib.sha256(raw).hexdigest() != manifest["sha256"]:
+                raise ValueError("Indicator checksum mismatch")
+            rows = json.loads(raw)
+            if len(rows) != manifest["roads"]:
+                raise ValueError("Indicator count mismatch")
+            return rows, manifest
+    raise FileNotFoundError("Road indicators unavailable")
+
+def dataset():
+    try:
+        return load_indicators()
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(503, "Verified flood indicators unavailable") from exc
+
+@router.get("/status")
+def status():
+    rows, manifest = dataset()
+    return {"status":"ready","model_version":"0.2-experimental","roads":len(rows),
+            "available":manifest["available"],"real_world_validated":False,
+            "limitations":manifest["limitations"]}
+
+@router.get("/scenario")
+def scenario(intensity_mm_h: float = Query(50, ge=0, le=300),
+             duration_minutes: float = Query(120, gt=0, le=1440),
+             runoff_coefficient: float = Query(.8, ge=0, le=1),
+             drainage_mm_h: float = Query(10, ge=0, le=300)):
+    rows, _ = dataset()
+    args = (intensity_mm_h, duration_minutes, runoff_coefficient, drainage_mm_h)
+    balance = rainfall_balance(*args)
+    results = [{"road_id":k, **assess_road(v,*args)} for k,v in rows.items()]
+    scores = [r["score"] for r in results if r["score"] is not None]
+    return {"model_version":"0.2-experimental","real_world_validated":False,
+            "water_balance":balance,"road_count":len(results),
+            "available":len(scores),"mean_score":round(sum(scores)/len(scores),3) if scores else None,
+            "roads":results,"limitations":"Exploratory index with uncalibrated weights; not flood probability, depth, or safe routing advice."}
