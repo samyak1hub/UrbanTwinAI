@@ -6,16 +6,22 @@ import xml.etree.ElementTree as ET
 def load_graph(path):
     root = ET.parse(path).getroot()
     costs = {}
+    allowed = {}
+    def permitted(lane):
+        allow = lane.get('allow')
+        return (allow is None or bool({'passenger','all'}.intersection(allow.split()))) and not {'passenger','all'}.intersection(lane.get('disallow','').split())
     for edge in root.findall("edge"):
         if edge.get("function") == "internal" or edge.get("id","").startswith(":"):
             continue
-        lanes = [lane for lane in edge.findall("lane") if ("passenger" in lane.get("allow","passenger").split() or "all" in lane.get("allow","").split()) and not {"passenger","all"}.intersection(lane.get("disallow","").split())]
+        lanes = [lane for lane in edge.findall("lane") if permitted(lane) and float(lane.attrib["speed"])>0 and float(lane.attrib["length"])>0]
         if lanes:
-            costs[edge.attrib["id"]] = min(float(l.attrib["length"])/float(l.attrib["speed"]) for l in lanes if float(l.attrib["speed"])>0)
+            key=edge.attrib["id"]
+            allowed[key]={lane.attrib["index"] for lane in lanes}
+            costs[key]=min(float(l.attrib["length"])/float(l.attrib["speed"]) for l in lanes)
     graph = {k:set() for k in costs}
     for c in root.findall("connection"):
         a,b=c.get("from"),c.get("to")
-        if a in graph and b in graph:
+        if a in graph and b in graph and c.get('fromLane') in allowed[a] and c.get('toLane') in allowed[b]:
             graph[a].add(b)
     return graph,costs
 
