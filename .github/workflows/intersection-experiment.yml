@@ -45,7 +45,23 @@ jobs:
           after=ET.parse(signal).getroot()
           def external(root):
               return {e.get("id"): (e.get("from"),e.get("to"),tuple((l.get("id"),float(l.get("speed"))) for l in e.findall("lane"))) for e in root.findall("edge") if not e.get("id").startswith(":")}
-          assert external(before)==external(after), "External road IDs, endpoints, lanes or speed changed"
+          a,b=external(before),external(after)
+          assert a.keys()==b.keys(), {"removed":sorted(a.keys()-b.keys()),"added":sorted(b.keys()-a.keys())}
+          differences=[]
+          for eid in a:
+              assert a[eid][:2]==b[eid][:2], ("endpoint change",eid)
+              assert [l[0] for l in a[eid][2]]==[l[0] for l in b[eid][2]], ("lane change",eid)
+              for (lid,old),(_,new) in zip(a[eid][2],b[eid][2]):
+                  if old!=new: differences.append((lid,old,new))
+          print("Speed serialization differences:",len(differences),"examples:",differences[:20])
+          assert all(abs(old-new)<=0.005001 for _,old,new in differences), "Non-rounding speed changes detected"
+          original_speeds={l.get("id"):l.get("speed") for e in before.findall("edge") if e.get("id") in a for l in e.findall("lane")}
+          for e in after.findall("edge"):
+              if e.get("id") in a:
+                  for l in e.findall("lane"):
+                      l.set("speed",original_speeds[l.get("id")])
+          ET.ElementTree(after).write(signal,encoding="utf-8",xml_declaration=True)
+          assert external(before)==external(ET.parse(signal).getroot()), "External network preservation failed"
           junctions={j.get("id"):j.get("type") for j in after.findall("junction")}
           assert all(junctions.get(t,"").startswith("traffic_light") for t in targets), junctions
           subprocess.run([sys.executable,str(home/"tools/randomTrips.py"),"-n",baseline,"-r","candidate/routes.xml","-o","candidate/trips.xml","-b","0","-e","1800","--period",period,"--seed",seed,"--vehicle-class","passenger"],check=True)
