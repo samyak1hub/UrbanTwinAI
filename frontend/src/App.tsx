@@ -180,7 +180,7 @@ function App() {
           {!collapsed && (
             <div>
               <strong>Research workspace</strong>
-              <p>Nagpur pilot study · v0.5.0</p>
+              <p>Nagpur pilot study · Phase 7</p>
             </div>
           )}
         </div>
@@ -394,7 +394,7 @@ function App() {
         <footer>
           <strong>UrbanTwin AI</strong>
           <span>Urban research and planning platform</span>
-          <span>Research edition · v0.2</span>
+          <span>Research edition · Phase 7</span>
         </footer>
       </main>
     </div>

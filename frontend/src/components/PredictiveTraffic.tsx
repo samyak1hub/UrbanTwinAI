@@ -1,3 +1,5 @@
+import { RoadMetadata, RoadSearch } from './RoadMetadata'
+import { roadLabel } from './roadLabel'
 import { useEffect, useMemo, useState } from 'react'
 import { BrainCircuit, Route, TriangleAlert, Activity } from 'lucide-react'
 
@@ -354,13 +356,15 @@ export default function PredictiveTraffic() {
         <aside className="predictive-inspector">
 
           <h3>Road AI Intelligence</h3>
+          <RoadSearch network={network} onSelect={setSelected} />
 
           {selectedRoad ? (
             <>
               <h4>
-                {selectedRoad.name || 'Unnamed road'}
+                {roadLabel(selectedRoad)}
               </h4>
               <small>{selectedRoad.edge_id}</small>
+              <RoadMetadata road={selectedRoad} />
             </>
           ) : (
             <p>Select a road to inspect its forecast.</p>
@@ -443,10 +447,7 @@ export default function PredictiveTraffic() {
             >
               <TriangleAlert size={16} />
               <span>
-                {network?.features.find(
-                  feature =>
-                    feature.properties.edge_id === road.road_id
-                )?.properties.name || road.road_id}
+                {roadLabel(network?.features.find(feature => feature.properties.edge_id === road.road_id)?.properties)}
                 <small>
                   {road.current_congestion} → Severe
                 </small>
