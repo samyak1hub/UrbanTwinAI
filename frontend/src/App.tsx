@@ -43,7 +43,10 @@ const TrafficCommandCentre = lazy(
 
 const UrbanScenario = lazy(() => import('./components/UrbanScenario'))
 
+const ElevationMap = lazy(() => import('./components/ElevationMap'))
+
 const navigation = [
+  { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
   { id: 'scenario', label: 'Urban scenario lab', icon: Droplets },
   { id: 'mobility', label: 'Mobility command centre', icon: Radar },
   { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
@@ -367,6 +370,10 @@ function App() {
           <Suspense fallback={<section id="scenario" className="panel">Loading scenario laboratory...</section>}>
             <UrbanScenario />
           </Suspense>
+        </DeferredSection>
+
+        <DeferredSection sectionId="elevation" label="Elevation intelligence" active={active === 'elevation'} minHeight={620}>
+          <Suspense fallback={<section id="elevation" className="panel">Loading elevation intelligence...</section>}><ElevationMap /></Suspense>
         </DeferredSection>
 
         <section id="modules" className="panel">
