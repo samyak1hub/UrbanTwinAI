@@ -541,7 +541,7 @@ export default function PredictiveTraffic() {
           </div>
           <p>
             Evaluated on {
-              performance?.test_records.toLocaleString() ?? '—'
+              (performance?.overall?.records ?? performance?.test_records)?.toLocaleString() ?? '—'
             } simulated observations with known future targets.
           </p>
         </div>
