@@ -1,0 +1,9 @@
+.scenario-controls,.scenario-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;margin:18px 0}
+.scenario-controls label{display:flex;flex-direction:column;gap:12px;font-size:13px;color:#25483e;min-width:0}
+.scenario-controls input{width:100%;accent-color:#25483e}
+.scenario-results article{min-width:0;background:#f7f9f5}
+.scenario-results h3{font-size:14px;margin:0 0 12px}
+.scenario-results strong{font-size:25px;color:#25483e}
+.scenario-results meter{display:block;width:100%;margin-top:10px}
+.scenario-notice{border-left:3px solid #b58a52;padding:12px;background:#faf5eb}
+.urban-scenario details{font-size:13px;line-height:1.7}
