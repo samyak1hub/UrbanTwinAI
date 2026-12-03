@@ -1,0 +1,38 @@
+name: Speed Candidate Comparison
+on:
+  push:
+    branches: [phase7k-speed-calibration]
+    paths: ['.github/workflows/speed-comparison.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: speed-calibration-candidate
+          run-id: 47082003579
+          github-token: ${{ github.token }}
+          path: candidate
+      - run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          import json
+          from pathlib import Path
+          report = {}
+          for name in ("baseline","candidate"):
+              root = ET.parse(Path("candidate") / (name+".xml")).getroot()
+              report[name] = {tag:root.find(tag).attrib for tag in ("vehicles","vehicleTripStatistics","teleports") if root.find(tag) is not None}
+              assert "vehicles" in report[name] and "vehicleTripStatistics" in report[name]
+          print(json.dumps(report,indent=2))
+          Path("comparison.json").write_text(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: speed-comparison
+          path: comparison.json
+          if-no-files-found: error
+          retention-days: 7
