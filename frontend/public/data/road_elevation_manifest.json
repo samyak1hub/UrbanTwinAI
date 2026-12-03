@@ -1,0 +1,25 @@
+{
+  "source": {
+    "source": "Copernicus DEM GLO-30",
+    "source_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N21_00_E079_00_DEM/Copernicus_DSM_COG_10_N21_00_E079_00_DEM.tif",
+    "source_sha256": "3c16332fc0ad8904732f1b2ced07f555a92491ce871e5e6ca75847ff6362398b",
+    "crs": "EPSG:4326",
+    "pixel_size_degrees": [
+      0.0002777777777777778,
+      0.0002777777777777778
+    ],
+    "vertical_reference": "EGM2008",
+    "units": "m",
+    "valid_pixels": 28556,
+    "total_pixels": 28556,
+    "minimum_m": 285.84918212890625,
+    "maximum_m": 353.6860046386719,
+    "median_m": 309.91265869140625,
+    "status": "candidate_not_field_validated",
+    "limitations": "Digital surface model includes buildings and vegetation; not surveyed road height or flood depth."
+  },
+  "road_count": 2811,
+  "roads_with_samples": 2811,
+  "fully_sampled_roads": 2801,
+  "limitations": "DSM samples include buildings and vegetation. Endpoint gradient is approximate, not road grade. Sampling every 15 m does not increase native raster resolution."
+}
