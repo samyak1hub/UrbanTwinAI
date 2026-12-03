@@ -125,7 +125,7 @@ export default function FloodMap(){
  {routeEnabled&&<div>
  <p>Static reference travel costs, not live navigation or flood-safe routes. Select road segments from the map or list.</p>
  <div style={{display:'flex',flexWrap:'wrap',gap:12}}>
- {([{label:'Origin road',value:start,set:setStart},{label:'Destination road',value:end,set:setEnd}]).map(c=><label key={c.label}>{c.label}<select style={{display:'block',maxWidth:260}} value={c.value} onChange={e=>{setRoutes(null);c.set(e.target.value)}}><option value="">Select road</option>{routeOptions.map(o=><option key={o.id} value={o.id}>{o.label} ({o.id})</option>)}</select></label>)}
+ {([{label:'Origin road',value:start,set:setStart},{label:'Destination road',value:end,set:setEnd}]).map(c=><label key={c.label}>{c.label}<select aria-label={c.label} style={{display:'block',maxWidth:260}} value={c.value} onChange={e=>{setRoutes(null);c.set(e.target.value)}}><option value="">Select road</option>{routeOptions.map(o=><option key={o.id} value={o.id}>{o.label} ({o.id})</option>)}</select></label>)}
  <label>Route maximum reduction: {Math.round(reduction*100)}%<input type="range" min={0} max={.9} step={.05} value={reduction} onChange={e=>{setRoutes(null);if(trafficEnabled)setTrafficLoading(true);setReduction(Number(e.target.value))}}/></label>
  </div>
  <p aria-live="polite">{routeError||(!start||!end?'Choose both endpoints.':routeLoading?'Comparing routes…':routes?routes.baseline&&routes.scenario?`Baseline: ${(routes.baseline.cost_seconds/60).toFixed(2)} min · Scenario: ${(routes.scenario.cost_seconds/60).toFixed(2)} min`:'No connected route in the modeled network.':'Waiting for comparison…')}</p>
