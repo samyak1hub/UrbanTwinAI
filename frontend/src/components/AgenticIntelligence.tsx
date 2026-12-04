@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './AgenticIntelligence.css'
 
 type Evidence = {module:string; metric:string; value:number|null; unit:string; source:string; source_kind:string; observed_at:string|null; spatial_scope:string; availability:string; limitations:string[]}
 type Result = {coverage:{available:number;expected:number}; evidence:Evidence[]; experiments:{id:string;evidence:string[];proposal:string;limitation:string}[]; limitations:string[]; evaluated_at:string; scenario:{traffic:string;minute:number;rainfall_mm_h:number}}
@@ -34,15 +35,15 @@ export default function AgenticIntelligence() {
       <h3>Evidence coverage: {result.coverage.available}/{result.coverage.expected}</h3>
       <p>{result.scenario.traffic} · minute {result.scenario.minute} · {result.scenario.rainfall_mm_h} mm/h</p>
       <p>Evaluated: {result.evaluated_at}</p>
-      <div className="modules">{result.evidence.map(e=><article key={e.module}>
+      <div className="modules">{result.evidence.map(e=><article key={e.module} data-availability={e.availability}>
         <h3>{e.module}</h3><p>{e.metric.replaceAll('_',' ')}</p>
         <h2>{e.value===null?'Unavailable':e.value.toLocaleString()} {e.value!==null?e.unit:''}</h2>
-        <p>{e.availability} · {e.source_kind}</p><p>{e.source}</p><p>{e.spatial_scope}</p>
+        <p className="agent-status">{e.availability} · {e.source_kind}</p><p>{e.source}</p><p>{e.spatial_scope}</p>
         <p>{e.observed_at??'No timestamp'}</p>{e.limitations.map(l=><p key={l}>{l}</p>)}
       </article>)}</div>
       <h3>Suggested research experiments</h3>
       {!result.experiments.length && <p>No experiment triggered by available evidence.</p>}
-      {result.experiments.map(e=><article key={e.id}><h4>{e.proposal}</h4><p>Evidence: {e.evidence.join(', ')}</p><p>{e.limitation}</p></article>)}
+      {result.experiments.map(e=><article key={e.id} className="agent-experiment"><h4>{e.proposal}</h4><p>Evidence: {e.evidence.join(', ')}</p><p>{e.limitation}</p></article>)}
       {result.limitations.map(l=><p key={l}>{l}</p>)}
     </div>}
   </section>
