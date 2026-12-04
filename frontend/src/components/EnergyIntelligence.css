@@ -1,0 +1,18 @@
+.energy-panel .energy-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin:16px 0}
+.energy-controls label{display:grid;gap:6px;font-size:13px;flex:1 1 145px}
+.energy-controls input,.energy-controls select,.energy-controls button{font:inherit;padding:9px;border:1px solid #81978b;border-radius:6px;background:transparent;color:inherit;min-width:0}
+.energy-controls select option{color:#182b23;background:#fff}
+.energy-controls button{background:#315e48;color:white;cursor:pointer}
+.energy-controls button:disabled{opacity:.6;cursor:wait}
+.energy-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:20px 0}
+.energy-metrics article{border:1px solid #81978b;border-radius:8px;padding:14px;display:grid;gap:8px}
+.energy-metrics span{text-transform:capitalize;font-size:13px}
+.energy-metrics strong{font-size:20px}
+.energy-chart{display:grid;gap:8px;margin:16px 0}
+.energy-hour{display:grid;grid-template-columns:105px minmax(0,1fr) 105px;align-items:center;gap:8px;font-size:12px}
+.energy-hour>div{display:grid;gap:3px}
+.energy-solar,.energy-demand{height:7px;border-radius:3px}
+.energy-solar{background:#d49a32}
+.energy-demand{background:#528eaf}
+.energy-panel a{text-decoration:underline;color:inherit}
+@media(max-width:600px){.energy-hour{grid-template-columns:82px minmax(0,1fr) 85px;font-size:11px}}
