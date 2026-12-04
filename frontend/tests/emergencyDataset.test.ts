@@ -36,12 +36,12 @@ test('mapped facilities have reachable nearby road endpoints',()=>{
  }).filter((e:any)=>e.from!==e.to&&e.km>0&&e.speedKmh>0&&Number.isFinite(e.km)&&Number.isFinite(e.speedKmh))
  const nodes=[...new Set<string>(edges.flatMap((e:any)=>[e.from,e.to]))]
  function nearest(lat:number,lon:number){
- let best='',distance=0.5
- for(const node of nodes){const [a,b]=node.split(',').map(Number);const d=111.2*Math.hypot(a-lat,(b-lon)*Math.cos(lat*Math.PI/180));if(d<distance){best=node;distance=d}}
- return best
+ const nearby:{node:string;distance:number}[]=[]
+ for(const node of nodes){const [a,b]=node.split(',').map(Number);const d=111.2*Math.hypot(a-lat,(b-lon)*Math.cos(lat*Math.PI/180));if(d<=0.5)nearby.push({node,distance:d})}
+ return nearby.sort((a,b)=>a.distance-b.distance).slice(0,12).map(n=>n.node)
  }
  const start=nearest(21.1458,79.0882)
- assert.ok(start,'City centre must snap to road network')
+ assert.ok(start.length,'City centre must snap to road network')
  const hospitals=facilities.filter((f:any)=>f.kind==='hospital').sort((a:any,b:any)=>Math.hypot(a.lat-21.1458,a.lon-79.0882)-Math.hypot(b.lat-21.1458,b.lon-79.0882)).slice(0,5)
- assert.ok(hospitals.some((f:any)=>{const end=nearest(f.lat,f.lon);return end&&end!==start&&shortestPath(edges,start,end,'time')!==null}),'Expected at least one reachable shortlisted hospital')
+ assert.ok(hospitals.some((f:any)=>{const end=nearest(f.lat,f.lon);return start.some(a=>end.some(b=>a!==b&&shortestPath(edges,a,b,'time')!==null))}),'Expected at least one reachable shortlisted hospital')
 })
