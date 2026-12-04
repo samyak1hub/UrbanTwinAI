@@ -12,3 +12,7 @@ SHA-256 hashes measured directly from workspace files:
 | pm2_5_ug_m3_6h.joblib | 01bd229c8011df17c513c7fa9f9d9bdcfc846456f7b75d0886747d77c950006a |
 
 Hashes establish file identity, not scientific validity. The CSV and ZIP are distinct artifacts. This audit did not independently reproduce model metrics or verify the raw-to-processed transformation. The artifacts are workspace files, not bundled production models. Historical replay examples require provenance verification before release; no live pollution forecasting or real-world accuracy claim is supported.
+
+## Independent reproduction
+
+Workspace SHA-256 checks matched all six hashes above. The original NetCDF contains 8768 timestamps and a 3x3 grid; the selected grid point (21 N, 78.75 E) concentrations match the processed CSV within 0.000015 micrograms/m3. Saved models loaded with scikit-learn 1.8.0. Recomputed July–December 2024 MAE/RMSE: PM2.5 3h 7.603485/10.936688; PM2.5 6h 11.673458/15.652344; PM10 3h 10.505829/15.325563; PM10 6h 16.411219/22.040628. These are retrospective modeled-data results, not independent station validation. Replay API examples still require direct comparison against model outputs.
