@@ -16,3 +16,7 @@ Hashes establish file identity, not scientific validity. The CSV and ZIP are dis
 ## Independent reproduction
 
 Workspace SHA-256 checks matched all six hashes above. The original NetCDF contains 8768 timestamps and a 3x3 grid; the selected grid point (21 N, 78.75 E) concentrations match the processed CSV within 0.000015 micrograms/m3. Saved models loaded with scikit-learn 1.8.0. Recomputed July–December 2024 MAE/RMSE: PM2.5 3h 7.603485/10.936688; PM2.5 6h 11.673458/15.652344; PM10 3h 10.505829/15.325563; PM10 6h 16.411219/22.040628. These are retrospective modeled-data results, not independent station validation. Replay API examples still require direct comparison against model outputs.
+
+## Replay verification
+
+All seven dates in the router REPLAY mapping were independently recomputed using the workspace CSV and four saved joblib models with scikit-learn 1.8.0. All 84 values (28 predictions, 28 reanalysis references, 28 persistence values) matched the router values to four decimal places. This verifies the precomputed examples, not operational forecast skill.
