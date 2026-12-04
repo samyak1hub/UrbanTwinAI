@@ -1,3 +1,4 @@
+import './EmergencyIntelligence.css'
 import {adaptRoads,nearbyNodes,loadRoutingData} from './emergencyRoadAdapter'
 import {applyFloodStress,fetchFloodScores} from './emergencyFlood'
 import {shortestPath} from './emergencyRouting'
