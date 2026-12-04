@@ -15,5 +15,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pytest shap==0.46.0 numpy==1.26.4 pandas==2.2.3 scikit-learn==1.6.1 lightgbm==4.6.0
-      - run: python -m pytest -q tests/test_traffic_explainability.py tests/test_traffic_local_explainability.py
+      - run: python -m pip install pytest fastapi httpx pyarrow==19.0.1 joblib==1.4.2 shap==0.46.0 numpy==1.26.4 pandas==2.2.3 scikit-learn==1.6.1 lightgbm==4.6.0
+      - run: python -m pytest -q tests/test_traffic_explainability.py tests/test_traffic_local_explainability.py tests/test_traffic_explainability_api.py
