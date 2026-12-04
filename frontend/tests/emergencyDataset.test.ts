@@ -9,11 +9,11 @@ test('Nagpur directed road geometry and replay data support connected routes',()
  assert.ok(network.features.length>0)
  assert.ok(timeline.frames.length>0)
  const metrics=timeline.frames[0].roads
- const key=(p:number[])=>[p[1],p[0]].map(v=>v.toFixed(6)).join(',')
+ const topology=read('emergency/topology.json')
  const edges=network.features.filter((f:any)=>f.properties.passenger_access&&f.geometry.coordinates.length>=2).map((f:any)=>{
  const p=f.properties,c=f.geometry.coordinates
  const speed=metrics[p.edge_id]?.speed_kmh
- return {id:p.edge_id,from:key(c[0]),to:key(c[c.length-1]),km:p.length_m/1000,speedKmh:typeof speed==='number'&&speed>=0?Math.max(1,speed):p.speed_limit_kmh}
+ return {id:p.edge_id,from:topology[p.edge_id].from,to:topology[p.edge_id].to,km:p.length_m/1000,speedKmh:typeof speed==='number'&&speed>=0?Math.max(1,speed):p.speed_limit_kmh}
  }).filter((e:any)=>e.from!==e.to&&e.km>0&&e.speedKmh>0&&Number.isFinite(e.km)&&Number.isFinite(e.speedKmh))
  assert.ok(edges.length>0)
  assert.ok(edges.some((e:any)=>typeof metrics[e.id]?.speed_kmh==='number'))
@@ -29,15 +29,16 @@ test('Nagpur directed road geometry and replay data support connected routes',()
 test('mapped facilities have reachable nearby road endpoints',()=>{
  const network=read('traffic_roads.geojson')
  const facilities=read('emergency/facilities.json').rows
- const key=(p:number[])=>[p[1],p[0]].map(v=>v.toFixed(6)).join(',')
+ const topology=read('emergency/topology.json')
  const edges=network.features.filter((f:any)=>f.properties.passenger_access&&f.geometry.coordinates.length>=2).map((f:any)=>{
  const p=f.properties,c=f.geometry.coordinates
- return {id:p.edge_id,from:key(c[0]),to:key(c[c.length-1]),km:p.length_m/1000,speedKmh:p.speed_limit_kmh}
+ return {id:p.edge_id,from:topology[p.edge_id].from,to:topology[p.edge_id].to,km:p.length_m/1000,speedKmh:p.speed_limit_kmh}
  }).filter((e:any)=>e.from!==e.to&&e.km>0&&e.speedKmh>0&&Number.isFinite(e.km)&&Number.isFinite(e.speedKmh))
- const nodes=[...new Set<string>(edges.flatMap((e:any)=>[e.from,e.to]))]
+ const nodes=new Map<string,number[]>()
+ for(const f of network.features){const t=topology[f.properties.edge_id],c=f.geometry.coordinates;if(t&&c.length>=2){nodes.set(t.from,c[0]);nodes.set(t.to,c[c.length-1])}}
  function nearest(lat:number,lon:number){
  const nearby:{node:string;distance:number}[]=[]
- for(const node of nodes){const [a,b]=node.split(',').map(Number);const d=111.2*Math.hypot(a-lat,(b-lon)*Math.cos(lat*Math.PI/180));if(d<=0.5)nearby.push({node,distance:d})}
+ for(const [node,coords] of nodes){const [b,a]=coords;const d=111.2*Math.hypot(a-lat,(b-lon)*Math.cos(lat*Math.PI/180));if(d<=0.5)nearby.push({node,distance:d})}
  return nearby.sort((a,b)=>a.distance-b.distance).slice(0,12).map(n=>n.node)
  }
  const start=nearest(21.1458,79.0882)
