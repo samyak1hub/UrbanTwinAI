@@ -1,9 +1,11 @@
+import AgentNetwork, { type Graph, type Trace } from './AgentNetwork'
+import ScenarioLab from './ScenarioLab'
 import { useState } from 'react'
 import { Brain, Activity, Droplets, Wind, Zap, Shield, ArrowRight, Database } from 'lucide-react'
 import './AgenticIntelligence.css'
 
 type Evidence = {module:string; metric:string; value:number|null; unit:string; source:string; source_kind:string; observed_at:string|null; spatial_scope:string; availability:string; limitations:string[]}
-type Result = {coverage:{available:number;expected:number}; evidence:Evidence[]; experiments:{id:string;evidence:string[];proposal:string;limitation:string}[]; limitations:string[]; evaluated_at:string; scenario:{traffic:string;minute:number;rainfall_mm_h:number}}
+type Result = {knowledge_graph?:Graph; agent_trace?:Trace; coverage:{available:number;expected:number}; evidence:Evidence[]; experiments:{id:string;evidence:string[];proposal:string;limitation:string}[]; limitations:string[]; evaluated_at:string; scenario:{traffic:string;minute:number;rainfall_mm_h:number}}
 const icons = {traffic:Activity,flood:Droplets,environment:Wind,energy:Zap,emergency:Shield}
 const names: Record<string,string> = {traffic:'Predicted severe roads',flood:'Mean susceptibility',environment:'Modeled PM2.5',energy:'Scenario deficit',emergency:'Critical open scenarios'}
 
@@ -44,11 +46,13 @@ export default function AgenticIntelligence() {
         <p>{e.source_kind} · {e.source}</p>
         <details><summary>Evidence details</summary><p>{e.spatial_scope}</p><p>{e.observed_at??'No timestamp'}</p>{e.limitations.map(l=><p key={l}>{l}</p>)}</details>
       </article>})}</div>
+      {result.knowledge_graph && <AgentNetwork graph={result.knowledge_graph} trace={result.agent_trace??[]}/>}
       <div className="agent-section-heading"><h3>Recommended research experiments</h3><span>{result.experiments.length} suggested</span></div>
       {!result.experiments.length && <p>No experiment triggered by available evidence.</p>}
       {result.experiments.map(e=><article key={e.id} className="agent-experiment"><Brain size={24}/><div><h4>{e.proposal}</h4><p>Evidence: {e.evidence.join(' + ')}</p><p>{e.limitation}</p></div></article>)}
       <details className="agent-audit"><summary>Evaluation metadata and limitations</summary><p>Evaluated: {result.evaluated_at}</p>{result.limitations.map(l=><p key={l}>{l}</p>)}</details>
     </div>}
+    <ScenarioLab/>
     <p className="agent-notice"><Shield size={16}/> Simulation and modeled evidence only. Human review required. No autonomous dispatch or infrastructure control.</p>
   </section>
 }

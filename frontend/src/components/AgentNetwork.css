@@ -1,0 +1,5 @@
+#agentic .agent-network{margin:24px 0;padding:20px;border:1px solid #d2ddd4;border-radius:14px;background:#f7faf7}
+#agentic .agent-network svg{display:block;width:100%;max-height:360px;background:#fff;border-radius:12px}
+#agentic .agent-trace{display:grid;gap:8px}
+#agentic .agent-trace>div{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;padding:12px;background:white;border:1px solid #d2ddd4;border-radius:8px;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:650px){#agentic .agent-trace>div{grid-template-columns:1fr}}
