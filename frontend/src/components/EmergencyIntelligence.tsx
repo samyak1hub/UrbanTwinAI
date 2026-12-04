@@ -17,6 +17,18 @@ export default function EmergencyIntelligence(){
  const [facilities,setFacilities]=useState<Facility[]>(()=>cachedFacilities().rows)
  const [facilityStatus,setFacilityStatus]=useState(()=>cachedFacilities().rows.length?'Cached OSM snapshot: '+cachedFacilities().at+' (not live availability)':'Not loaded')
  const [filter,setFilter]=useState('All')
+ useEffect(()=>{
+  let cancelled=false
+  if(cachedFacilities().rows.length)return
+  fetch('/data/emergency/facilities.json').then(r=>{if(!r.ok)throw Error('No bundled snapshot');return r.json()}).then((data:{rows:Facility[];at:string})=>{
+   if(cancelled||!Array.isArray(data.rows)||typeof data.at!=='string')return
+   const rows=data.rows.filter(validFacility)
+   if(!['hospital','police','fire_station'].every(k=>rows.some(r=>r.kind===k)))return
+   setFacilities(old=>old.length?old:rows)
+   setFacilityStatus(old=>old==='Not loaded'?'Bundled OSM snapshot: '+data.at+' (not live availability)':old)
+  }).catch(()=>{})
+  return ()=>{cancelled=true}
+ },[])
  async function loadFacilities(){
   setFacilityStatus('Loading OpenStreetMap facilities...')
   try{
