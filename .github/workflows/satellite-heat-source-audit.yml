@@ -1,0 +1,27 @@
+name: Satellite Heat Source Audit
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-heat-source-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pip install pystac-client
+      - run: |
+          python - <<'PY'
+          from pystac_client import Client
+          c = Client.open("https://planetarycomputer.microsoft.com/api/stac/v1")
+          collection = c.get_collection("landsat-c2-l2")
+          print("LICENSE", collection.license)
+          items = list(c.search(collections=["landsat-c2-l2"], bbox=[79.0632,21.1224,79.1131,21.1693], datetime="2026-10-01/2026-12-03", query={"eo:cloud_cover":{"lt":20}}, max_items=30).items())
+          usable = [i for i in items if "lwir11" in i.assets and "qa_pixel" in i.assets]
+          assert usable, "No candidate surface temperature scenes"
+          for i in sorted(usable,key=lambda i:i.datetime,reverse=True)[:5]:
+              print(i.id,i.datetime,i.properties.get("eo:cloud_cover"),i.properties.get("platform"),i.assets["lwir11"].extra_fields)
+              print("ASSET_KEYS", sorted(i.assets))
+          PY
