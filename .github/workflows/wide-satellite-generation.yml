@@ -1,0 +1,23 @@
+name: Wide Satellite Generation
+on:
+  push:
+    branches: [phase11-1-advanced-satellite]
+    paths: ['scripts/generate_wide_ndvi.py','.github/workflows/wide-satellite-generation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio planetary-computer pystac
+      - run: python -m scripts.generate_wide_ndvi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wide-satellite
+          path: wide-satellite-output/
