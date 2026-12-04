@@ -1,7 +1,7 @@
 name: Satellite Frontend Check
 on:
   push:
-    branches: [phase11-satellite-foundation]
+    branches: [phase11-satellite-foundation, phase11-1-advanced-satellite]
     paths: ['frontend/**', '.github/workflows/satellite-frontend-check.yml']
   workflow_dispatch:
 permissions:
@@ -24,3 +24,4 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: test -s dist/data/satellite/ndvi_grid.geojson
+      - run: test -s dist/data/satellite/wide_grid.geojson
