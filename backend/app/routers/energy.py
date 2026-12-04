@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 from typing import Literal
 from fastapi import APIRouter, HTTPException, Query, Response
 from ai_engine.energy.weather import SolarWeatherService, WeatherUnavailable
@@ -22,9 +24,18 @@ def scenario(response: Response,
     try:
         weather = weather_service.get()
     except WeatherUnavailable as exc:
-        raise HTTPException(503, "Weather source temporarily unavailable",
-                            headers={"Retry-After":"60","Cache-Control":"no-store"}) from exc
+        try:
+            snapshot = Path(__file__).resolve().parents[3] / "ai_engine" / "energy" / "weather_snapshot.json"
+            weather = json.loads(snapshot.read_text(encoding="utf-8"))
+            if weather.get("mode") != "historical_forecast_replay":
+                raise ValueError("Invalid replay mode")
+            energy_balance(weather)
+        except (OSError, ValueError, KeyError, TypeError) as replay_exc:
+            raise HTTPException(503, "Weather source and replay unavailable",
+                                headers={"Cache-Control":"no-store"}) from replay_exc
+    else:
+        weather = {**weather, "mode": "live_forecast"}
     result = energy_balance(weather, capacity_kwp, performance_ratio,
                             reference_kw, profile, cooling_sensitivity)
-    return {"status":"ready","weather":weather,"balance":result,
+    return {"status":"ready","mode":weather["mode"],"weather":weather,"balance":result,
             "disclaimer":"Hypothetical horizontal PV and synthetic demand, not measured generation or utility load."}

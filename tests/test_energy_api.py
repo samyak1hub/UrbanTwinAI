@@ -17,6 +17,7 @@ class EnergyAPITests(unittest.TestCase):
         with patch("backend.app.routers.energy.weather_service.get", return_value=weather):
             r = self.client.get("/api/v1/energy/scenario?capacity_kwp=10&profile=commercial")
         self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json()["mode"],"live_forecast")
         self.assertEqual(r.headers["Cache-Control"],"no-store")
         self.assertAlmostEqual(r.json()["balance"]["totals"]["generation_kwh"],96)
     def test_invalid(self):
@@ -25,5 +26,10 @@ class EnergyAPITests(unittest.TestCase):
     def test_unavailable(self):
         with patch("backend.app.routers.energy.weather_service.get",side_effect=WeatherUnavailable()):
             r=self.client.get("/api/v1/energy/scenario")
+        self.assertEqual(r.status_code,200)
+        self.assertEqual(r.json()["mode"],"historical_forecast_replay")
+        self.assertEqual(len(r.json()["balance"]["rows"]),24)
+    def test_missing_snapshot(self):
+        with patch("backend.app.routers.energy.weather_service.get",side_effect=WeatherUnavailable()), patch("backend.app.routers.energy.Path.read_text",side_effect=OSError("missing")):
+            r=self.client.get("/api/v1/energy/scenario")
         self.assertEqual(r.status_code,503)
-        self.assertEqual(r.headers["Retry-After"],"60")

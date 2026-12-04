@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './EnergyIntelligence.css'
 
 type Row = { interval_end_utc: string; generation_kwh: number | null; demand_kwh: number | null; surplus_kwh: number | null; deficit_kwh: number | null; self_consumed_kwh: number | null }
-type Result = { balance: { rows: Row[]; totals: Record<string, number | null>; complete: boolean }; weather: { retrieved_utc: string; temperature_2m: number[]; shortwave_radiation: number[] }; disclaimer: string }
+type Result = { mode: 'live_forecast' | 'historical_forecast_replay'; balance: { rows: Row[]; totals: Record<string, number | null>; complete: boolean }; weather: { retrieved_utc: string; temperature_2m: number[]; shortwave_radiation: number[] }; disclaimer: string }
 const format = (v: number | null) => v == null ? 'Unavailable' : v.toFixed(2)
 const localTime = (s: string) => new Date(s).toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false})
 
@@ -39,6 +39,7 @@ export default function EnergyIntelligence() {
     {loading && <p role="status">Loading energy scenario…</p>}
     {error && <p role="alert">{error}. Run scenario to retry.</p>}
     {result && <>
+      <p role="status"><strong>{result.mode === 'live_forecast' ? 'Live modeled forecast' : 'Saved forecast replay (not live)'}</strong>{result.mode !== 'live_forecast' && ' · Live weather unavailable or rate-limited. Showing a dated forecast snapshot.'}</p>
       <div className="energy-metrics">{Object.entries(result.balance.totals).map(([key,value])=><article key={key}><span>{key.replace('_kwh','').replaceAll('_',' ')}</span><strong>{format(value)}{value != null ? ' kWh':''}</strong></article>)}</div>
       <h3>Environmental drivers</h3>
       <p>Modeled outdoor temperature and horizontal solar radiation from the same weather window. Cooling demand increases above 26°C in the synthetic profile.</p>

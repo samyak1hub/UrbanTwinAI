@@ -10,6 +10,7 @@ on:
       - phase8-flood-foundation
       - phase9-environmental-foundation
       - phase10-energy-foundation
+      - phase10-weather-replay
   pull_request:
     branches:
       - main
