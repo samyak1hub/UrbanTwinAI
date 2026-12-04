@@ -34,3 +34,13 @@ def scenario(response: Response,
     result["scenario"] = {"traffic": traffic_scenario, "minute": minute, "rainfall_mm_h": rainfall}
     result["evaluated_at"] = now.isoformat()
     return result
+
+
+@router.get("/cascade")
+def cascade(response: Response,
+            origin: str = Query("flood", pattern="^(traffic|flood|environment|energy|emergency)$"),
+            stress: float = Query(0.8, ge=0, le=1),
+            transfer: float = Query(0.5, ge=0, le=1)):
+    from ai_engine.agentic.cascade import simulate_cascade
+    response.headers["Cache-Control"] = "no-store"
+    return simulate_cascade(origin, stress, transfer)
