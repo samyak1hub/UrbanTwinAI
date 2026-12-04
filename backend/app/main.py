@@ -72,6 +72,8 @@ from backend.app.routers.urban_intelligence import router as urban_intelligence_
 app.include_router(urban_intelligence_router)
 from backend.app.routers.flood import router as flood_router
 app.include_router(flood_router)
+from backend.app.routers.environment import router as environment_router
+app.include_router(environment_router)
 
 
 # Serve the production React frontend.
