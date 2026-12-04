@@ -1,6 +1,7 @@
 """Deterministic specialist agents; no external actions or LLM claims."""
 from dataclasses import dataclass
 from .contracts import Observation
+from .knowledge_graph import build_graph
 from .coordinator import MODULES, coordinate
 
 @dataclass(frozen=True)
@@ -33,4 +34,5 @@ def run_agents(observations: list[Observation]) -> dict:
         for message in messages
     ]
     result["agent_mode"] = "deterministic_evidence_exchange"
+    result["knowledge_graph"] = build_graph(result)
     return result
