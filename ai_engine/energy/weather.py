@@ -5,6 +5,7 @@ import math
 import time
 from datetime import datetime, timedelta, timezone
 from threading import Lock
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -58,5 +59,12 @@ class SolarWeatherService:
                 return self.cached
             except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
                 logger.warning("Energy weather retrieval failed: %s: %s", type(exc).__name__, str(exc)[:300])
-                self.retry_at = self.clock()+60
+                delay = 60
+                if isinstance(exc, HTTPError) and exc.code == 429:
+                    delay = 900
+                    try:
+                        delay = max(delay, int(exc.headers.get('Retry-After', '900')))
+                    except (ValueError, TypeError, AttributeError):
+                        pass
+                self.retry_at = self.clock()+delay
                 raise WeatherUnavailable("Weather source temporarily unavailable") from exc
