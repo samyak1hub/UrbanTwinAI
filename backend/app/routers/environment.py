@@ -1,0 +1,25 @@
+from fastapi import APIRouter, Response, HTTPException
+from ai_engine.environment.air_quality import AirQualityService
+
+router = APIRouter(prefix='/api/v1/environment', tags=['environment'])
+service = AirQualityService()
+
+@router.get('/air-quality')
+def air_quality(response: Response):
+    result = service.get()
+    response.headers['Cache-Control'] = 'no-store'
+    if result['status'] == 'unavailable':
+        response.status_code = 503
+        response.headers['Retry-After'] = '60'
+    return result
+
+
+REPLAY = {"2024-07-01":[33.119,34.3855,36.5799,31.2397,30.3107,36.5799,46.328,50.1047,51.6204,45.6196,46.5391,51.6204],"2024-08-01":[27.0928,19.9802,28.605,28.2521,17.1494,28.605,37.4735,28.6177,39.8427,39.8343,26.6064,39.8427],"2024-09-01":[28.0556,26.823,28.2537,25.4254,27.7428,28.2537,38.2109,37.6895,39.4484,37.9025,39.2824,39.4484],"2024-10-01":[58.9978,40.9929,69.8774,38.5824,13.1781,69.8774,79.1941,58.0076,99.0017,51.4585,18.5515,99.0017],"2024-11-01":[127.1281,119.0474,141.8293,60.1369,46.3916,141.8293,176.227,167.9055,200.1943,82.8868,65.1318,200.1943],"2024-12-01":[88.0316,85.4425,94.5171,50.6915,47.9221,94.5171,128.3986,119.9844,132.7157,73.6763,67.4686,132.7157],"2024-12-30":[116.8872,111.2037,118.7086,60.4073,78.226,118.7086,171.2108,157.3012,167.9714,84.4831,110.7061,167.9714]}
+
+@router.get('/forecast/replay')
+def forecast_replay(date: str = '2024-12-30'):
+    if date not in REPLAY:
+        raise HTTPException(status_code=404, detail='Historical date unavailable')
+    values = REPLAY[date]
+    predictions = [dict(pollutant=p, horizon_hours=h, prediction=values[i*3], reference=values[i*3+1], persistence=values[i*3+2]) for i,(p,h) in enumerate((('pm2_5',3),('pm2_5',6),('pm10',3),('pm10',6)))]
+    return dict(mode='historical_replay', source='CAMS EAC4', operational_validated=False, observed=False, issue_time_utc=date+'T00:00:00+00:00', grid=dict(latitude=21,longitude=78.75), unit='μg/m³', predictions=predictions, available_dates=sorted(REPLAY), limitations='Precomputed historical examples; reference is reanalysis, not station observations. No live inference.')

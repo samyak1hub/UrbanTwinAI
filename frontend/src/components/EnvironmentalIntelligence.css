@@ -1,0 +1,14 @@
+.environment-panel { scroll-margin-top: 80px; }
+.environment-panel .environment-note { padding: 12px 16px; border-left: 3px solid #6b947b; background: rgba(107,148,123,.12); line-height: 1.6; }
+.environment-refresh, .environment-panel select { font: inherit; padding: 8px 12px; border: 1px solid #82968b; border-radius: 6px; background: transparent; color: inherit; }
+.environment-panel select option { color: #182b23; background: #fff; }
+.environment-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 12px; margin: 18px 0; }
+.environment-metrics button { display: grid; gap: 8px; text-align: left; font: inherit; color: inherit; background: transparent; border: 1px solid #82968b; border-radius: 8px; padding: 16px; cursor: pointer; }
+.environment-metrics button[aria-pressed=true] { border-color: #548566; background: rgba(84,133,102,.16); }
+.environment-metrics strong { font-size: 1.5rem; overflow-wrap: anywhere; }
+.environment-chart { display: flex; gap: 4px; height: 160px; padding: 12px 0; align-items: stretch; }
+.environment-chart button { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.environment-chart button span { width: 100%; background: #779d83; border-radius: 3px 3px 0 0; }
+.environment-chart button[aria-pressed=true] span { background: #285e44; outline: 2px solid #91b59c; }
+.environment-panel button:focus-visible, .environment-panel select:focus-visible { outline: 2px solid #6b947b; outline-offset: 3px; }
+.environment-panel a { color: inherit; text-decoration: underline; }
