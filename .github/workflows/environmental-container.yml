@@ -1,0 +1,52 @@
+name: Environmental Container Smoke Test
+on:
+  push:
+    branches: [phase9-environmental-foundation]
+    paths:
+      - '.github/workflows/environmental-container.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: environmental-container-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t urbantwin-environment .
+      - run: docker run -d --name urbantwin-env -p 8000:8000 urbantwin-environment
+      - name: Check production routes
+        run: |
+          curl --retry 30 --retry-connrefused --retry-delay 2 --fail http://localhost:8000/api/v1/health
+          python - <<'PY'
+          import json, urllib.request
+          with urllib.request.urlopen('http://localhost:8000/api/v1/environment/air-quality', timeout=30) as r:
+              p=json.load(r)
+              assert r.status==200 and p['status']=='available' and p['observed'] is False
+              assert len(p['pollutants'])==6 and p['times']
+          PY
+      - name: Browser setup
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify dashboard navigation and data
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright, expect
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              page=browser.new_page()
+              page.goto('http://localhost:8000',wait_until='domcontentloaded')
+              page.locator('nav a[href="#environment"]').click()
+              section=page.locator('section#environment')
+              expect(section.get_by_role('heading',name='Environmental intelligence',exact=True)).to_be_visible(timeout=30000)
+              expect(section.locator('.environment-metrics button')).to_have_count(6,timeout=30000)
+              section.locator('.environment-metrics button').nth(1).click()
+              expect(section.get_by_role('heading',name='PM10 hourly modeled concentrations')).to_be_visible()
+              browser.close()
+          PY
+      - if: always()
+        run: docker logs urbantwin-env || true
