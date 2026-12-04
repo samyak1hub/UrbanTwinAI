@@ -1,0 +1,46 @@
+name: Satellite Publish Heat
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-publish-heat.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio pystac-client planetary-computer
+      - run: python -m scripts.generate_satellite_temperature
+      - run: python -m scripts.export_satellite_heat_grid
+      - run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path("satellite-heat-output/temperature_grid.geojson")
+          g=json.loads(p.read_text())
+          assert len(g["features"])==650
+          for f in g["features"]:
+              a=f["properties"]
+              assert -100<a["mean_c"]<100 and 0<a["valid_fraction"]<=1 and 0<=a["hotspot_fraction"]<=1
+              ring=f["geometry"]["coordinates"][0]
+              assert ring[0]==ring[-1]
+          g["metadata"]["citation"]="USGS EROS (2020), Landsat 8-9 OLI/TIRS Level-2 Collection 2, https://doi.org/10.5066/P9OGBGM6"
+          g["metadata"]["data_policy"]="https://www.usgs.gov/landsat-missions/landsat-collection-2-level-2-science-products"
+          g["metadata"]["catalog_license_label"]="proprietary; USGS underlying Landsat products public domain"
+          out=Path("frontend/public/data/satellite")
+          out.mkdir(parents=True,exist_ok=True)
+          (out/"temperature_grid.geojson").write_text(json.dumps(g,separators=(",",":"),allow_nan=False))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/data/satellite/temperature_grid.geojson
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish attributed Landsat heat research grid"
+            git push origin HEAD:phase11-satellite-foundation
+          fi
