@@ -9,3 +9,7 @@ Initial solar scenario: explicitly hypothetical horizontal PV array, user-select
 Demand: no verified city utility load dataset currently established. Use normalized synthetic residential/commercial profiles and explicit assumptions; never claim measured Nagpur load, grid capacity, outage risk or actual emissions savings. Seek public utility data separately.
 
 Integration: align timestamps and provenance, keep weather modeled data distinct from historical CAMS replay and SUMO simulation. No causal pollution claims. Use bounded cached requests, source labels and unavailable states. Release only after unit, API, frontend and container regression checks.
+
+## Verification (2026-12-04)
+Official terms: https://open-meteo.com/en/terms . Free hosted API is non-commercial only, under 10,000 calls/day, 5,000/hour and 600/minute; shared Render IPs may be limited earlier. Data attribution under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ . Intended deployment is a non-commercial educational research demo, not a commercial service. No paid plan authorized.
+Source audit run https://github.com/samyak1hub/UrbanTwinAI/actions/runs/47296710542 succeeded: 24 hourly timestamps, 48 valid weather values, radiation 0–701 W/m², grid 21.124779, 79.11585. Radiation is a preceding-hour mean; temperature is sampled at interval end. Synthetic demand is not measured utility load.
