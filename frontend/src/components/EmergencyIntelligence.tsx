@@ -95,7 +95,7 @@ export default function EmergencyIntelligence(){
    setRoutingData(data)
    const frame=data.frames[frameIndex]
    if(!frame)throw Error('Replay frame unavailable')
-   const edges=adaptRoads(data.network,frame.roads)
+   const edges=adaptRoads(data.network,frame.roads,data.topology)
    const starts=nearbyNodes(edges,point)
    if(!starts.length)throw Error('No road endpoint within 500 m of selected location')
    const byId=new Map(edges.map(e=>[e.id,e]))
