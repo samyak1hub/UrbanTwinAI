@@ -1,6 +1,8 @@
+import {adaptRoads,nearestNode,loadRoutingData} from './emergencyRoadAdapter'
+import {shortestPath} from './emergencyRouting'
 import {facilityCandidates} from './emergencyCandidates'
 import {useState,useEffect} from 'react'
-import {MapContainer,TileLayer,CircleMarker,Popup,useMapEvents} from 'react-leaflet'
+import {MapContainer,TileLayer,CircleMarker,Popup,Polyline,useMapEvents} from 'react-leaflet'
 type Facility={id:string;name:string;kind:string;lat:number;lon:number}
 type Incident={id:number;kind:string;severity:string;lat:number;lon:number;status:'Open'|'Resolved'}
 const CACHE='urbantwin-emergency-facilities-v1'
@@ -80,6 +82,38 @@ export default function EmergencyIntelligence(){
  const [storageOk,setStorageOk]=useState(true)
  useEffect(()=>{setStorageOk(save(INCIDENTS,localIncidents))},[localIncidents])
  const candidates=facilityCandidates(point,kind,facilities)
+ const [routingData,setRoutingData]=useState<Awaited<ReturnType<typeof loadRoutingData>>|null>(null)
+ const [frameIndex,setFrameIndex]=useState(0)
+ const [routingStatus,setRoutingStatus]=useState('')
+ const [routingBusy,setRoutingBusy]=useState(false)
+ const [route,setRoute]=useState<{lines:[number,number][][];name:string;km:number;minutes:number;observed:number;count:number}|null>(null)
+ useEffect(()=>{setRoute(null);setRoutingStatus('')},[point,kind,frameIndex,facilities])
+ async function calculateRoute(){
+  setRoutingBusy(true);setRoute(null);setRoutingStatus('Calculating simulation route...')
+  try{
+   const data=routingData??await loadRoutingData(AbortSignal.timeout(30000))
+   setRoutingData(data)
+   const frame=data.frames[frameIndex]
+   if(!frame)throw Error('Replay frame unavailable')
+   const edges=adaptRoads(data.network,frame.roads)
+   const start=nearestNode(edges,point)
+   if(!start)throw Error('No road endpoint within 500 m of selected location')
+   const byId=new Map(edges.map(e=>[e.id,e]))
+   let best:typeof route=null
+   for(const f of candidates){
+    const end=nearestNode(edges,[f.lat,f.lon])
+    if(!end||end.id===start.id)continue
+    const result=shortestPath(edges,start.id,end.id,'time')
+    if(!result||!result.edges.length)continue
+    const selected=result.edges.map(e=>byId.get(e.id)!)
+    const option={lines:selected.map(e=>e.geometry),name:f.name,km:result.distanceKm,minutes:result.minutes,observed:selected.filter(e=>e.observed).length,count:selected.length}
+    if(!best||option.minutes<best.minutes)best=option
+   }
+   if(!best)throw Error('No connected route to the shortlisted facilities')
+   setRoute(best);setRoutingStatus('Simulation route calculated')
+  }catch(e){setRoutingStatus(String(e))}
+  finally{setRoutingBusy(false)}
+ }
  return <section id="emergency" className="panel">
  <div className="panel-heading"><div><h2>Emergency intelligence</h2><p>Simulated incident management · Research prototype only</p></div></div>
  <p>No live dispatch, emergency monitoring or verified response times. For real emergencies in India call 112.</p>
@@ -91,8 +125,8 @@ export default function EmergencyIntelligence(){
  <p>Click the map to choose an incident location. Local mode stores simulated records in this browser; connected mode uses the research database. Do not enter personal or real emergency details.</p>
  <p>{!storageOk?'Browser storage unavailable; incidents may be lost on refresh.':''}</p><button type="button" disabled={connected||busy} onClick={()=>{setLocalIncidents([]);setNext(1)}}>Clear local simulated incidents</button><div><label>Research operator token <input type="password" autoComplete="off" value={token} disabled={connected||busy} onChange={e=>setToken(e.target.value)}/></label> {connected?<button disabled={busy} onClick={()=>{setConnected(false);setToken('');setRemoteIncidents([]);setApiStatus('Disconnected')}}>Disconnect</button>:<button disabled={busy||!token.trim()} onClick={connect}>Connect research database</button>} <span role="status">{apiStatus}</span></div><div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}><button type="button" disabled={facilityStatus.startsWith('Loading')} onClick={loadFacilities}>Load OSM emergency facilities</button><label>Facility type <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','hospital','police','fire_station'].map(k=><option key={k} value={k}>{k.replace('_',' ')}</option>)}</select></label><span role="status">{facilityStatus}</span></div>
  <p>OSM mapped locations in the provisional Nagpur study rectangle. Completeness, duplicates, access, operating hours and response capacity are not verified. Loading contacts the public Overpass service.</p>
- <MapContainer center={[21.1458,79.0882]} zoom={12} style={{height:420,width:'100%'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><Pick onPick={(lat,lon)=>setPoint([lat,lon])}/><CircleMarker center={point} radius={7} pathOptions={{color:'#2563eb'}}/>{incidents.map(i=><CircleMarker key={i.id} center={[i.lat,i.lon]} radius={9} pathOptions={{color:i.status==='Resolved'?'#64748b':i.severity==='Critical'?'#b91c1c':'#ea580c',fillOpacity:.8}}><Popup>Scenario {i.id}: {i.kind} · {i.severity} · {i.status}</Popup></CircleMarker>)}{facilities.filter(f=>filter==='All'||f.kind===filter).map(f=><CircleMarker key={f.id} center={[f.lat,f.lon]} radius={6} pathOptions={{color:f.kind==='hospital'?'#15803d':f.kind==='police'?'#4338ca':'#dc2626',fillOpacity:.8}}><Popup>{f.name} · {f.kind.replace('_',' ')} · OSM location, unverified availability</Popup></CircleMarker>)}</MapContainer><p>Facilities: green hospitals · indigo police · red fire stations. OSM contributors, ODbL.</p>
- <h3>Nearby scenario facility candidates</h3><p>Ranked by straight-line distance from the selected map point. Not road routes, travel times, dispatch recommendations or verified availability.</p>{candidates.length?<table><thead><tr><th>Mapped facility</th><th>Type</th><th>Air distance (km)</th></tr></thead><tbody>{candidates.map(f=><tr key={f.id}><td>{f.name}</td><td>{f.kind.replace('_',' ')}</td><td>{f.distanceKm.toFixed(2)}</td></tr>)}</tbody></table>:<p>No matching mapped facilities loaded.</p>}
+ <MapContainer center={[21.1458,79.0882]} zoom={12} style={{height:420,width:'100%'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><Pick onPick={(lat,lon)=>setPoint([lat,lon])}/><CircleMarker center={point} radius={7} pathOptions={{color:'#2563eb'}}/>{incidents.map(i=><CircleMarker key={i.id} center={[i.lat,i.lon]} radius={9} pathOptions={{color:i.status==='Resolved'?'#64748b':i.severity==='Critical'?'#b91c1c':'#ea580c',fillOpacity:.8}}><Popup>Scenario {i.id}: {i.kind} · {i.severity} · {i.status}</Popup></CircleMarker>)}{facilities.filter(f=>filter==='All'||f.kind===filter).map(f=><CircleMarker key={f.id} center={[f.lat,f.lon]} radius={6} pathOptions={{color:f.kind==='hospital'?'#15803d':f.kind==='police'?'#4338ca':'#dc2626',fillOpacity:.8}}><Popup>{f.name} · {f.kind.replace('_',' ')} · OSM location, unverified availability</Popup></CircleMarker>)}{route?.lines.map((line,i)=><Polyline key={'route-'+i} positions={line} pathOptions={{color:'#2563eb',weight:5}}/>)}</MapContainer><p>Facilities: green hospitals · indigo police · red fire stations. OSM contributors, ODbL.</p>
+ <h3>Traffic-aware scenario routing</h3><label>Replay frame <select disabled={routingBusy||!routingData} value={frameIndex} onChange={e=>setFrameIndex(Number(e.target.value))}>{(routingData?.frames??[{begin:0,end:0}]).map((f,i)=><option key={i} value={i}>Frame {i+1} · {Math.floor(f.begin/60)} min</option>)}</select></label> <button disabled={routingBusy||!candidates.length} onClick={calculateRoute}>Calculate simulated route</button><p role="status">{routingStatus}</p>{route&&<p>{route.name} · {route.km.toFixed(2)} km · {route.minutes.toFixed(1)} simulated minutes · {route.observed}/{route.count} edges with replay speeds</p>}<p>Research only. Uses endpoint-inferred connectivity, five shortlisted facilities and speed-limit fallback. Excludes access legs, turn restrictions and verified emergency response times.</p><h3>Nearby scenario facility candidates</h3><p>Ranked by straight-line distance from the selected map point. Not road routes, travel times, dispatch recommendations or verified availability.</p>{candidates.length?<table><thead><tr><th>Mapped facility</th><th>Type</th><th>Air distance (km)</th></tr></thead><tbody>{candidates.map(f=><tr key={f.id}><td>{f.name}</td><td>{f.kind.replace('_',' ')}</td><td>{f.distanceKm.toFixed(2)}</td></tr>)}</tbody></table>:<p>No matching mapped facilities loaded.</p>}
  <div style={{overflowX:'auto'}}><table><thead><tr><th>ID</th><th>Incident</th><th>Severity</th><th>Status</th><th>Action</th></tr></thead><tbody>{incidents.map(i=><tr key={i.id}><td>{i.id}</td><td>{i.kind}</td><td>{i.severity}</td><td>{i.status}</td><td><button type="button" disabled={busy||i.status==='Resolved'} onClick={()=>resolve(i.id)}>Resolve scenario</button></td></tr>)}</tbody></table></div>
  </section>
 }
