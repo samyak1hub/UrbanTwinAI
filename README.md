@@ -38,7 +38,7 @@ using simulated traffic observations.
 - Automated regression testing
 - Containerized cloud deployment
 
-## Engineering Highlights
+## Engineering Highlights (Traffic Module)
 
 | Metric | Result |
 |---|---:|
@@ -54,7 +54,7 @@ using simulated traffic observations.
 | Independent test Macro F1 | 70.46% |
 | Automated regression tests | 53/53 |
 
-## Performance Benchmarks
+## Historical Traffic Performance Benchmarks
 
 Controlled local Docker environment:
 
@@ -160,18 +160,24 @@ Final remote CI validation:
 - [Deployment Guide](docs/DEPLOYMENT.md)
 - [Benchmark Evidence](docs/benchmarks/)
 
-## Development Roadmap
+## Implemented Modules and Validation Scope
 
 | Module | Status |
 |---|---|
 | Urban digital twin foundation | Implemented |
 | Traffic AI intelligence | Implemented |
-| Environmental AI intelligence | Planned |
-| Flood risk prediction | Planned |
-| Energy intelligence | Planned |
-| Satellite intelligence | Planned |
-| Emergency response intelligence | Planned |
-| Agentic AI assistant | Planned |
+| Environmental AI intelligence | Implemented: modeled air quality |
+| Flood susceptibility intelligence | Implemented: heuristic scenarios |
+| Energy intelligence | Implemented: hypothetical demand and PV balance |
+| Satellite intelligence | Implemented: vegetation change analysis |
+| Emergency response intelligence | Implemented: simulated incidents and routing |
+| Agentic intelligence | Implemented: deterministic research coordinator |
+
+## Cross-module Research
+
+The agentic command centre combines traffic, flood, environmental and energy evidence with explicit provenance and availability. Private emergency records are excluded from the public scenario endpoint. Recommendations are deterministic research experiments, not autonomous actions. Historical replay, modeled air quality and heuristic flood scores are not verified current conditions.
+
+The traffic benchmark and regression counts above describe earlier traffic validation milestones, not the entire expanded system. Phase 13 adds dedicated evidence, API and production integration checks.
 
 ## Research and Validation
 
