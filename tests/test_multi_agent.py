@@ -40,3 +40,20 @@ def test_graph_available_pair():
     edge = next(e for e in graph["edges"] if e["source"] == "flood" and e["target"] == "traffic")
     assert edge["both_available"]
     assert edge["kind"] == "research_hypothesis"
+
+
+def test_cascade():
+    from ai_engine.agentic.cascade import simulate_cascade
+    result = simulate_cascade("flood", 0.8, 0.5)
+    assert result["scores"]["traffic"] == pytest.approx(0.4)
+    assert result["scores"]["emergency"] == pytest.approx(0.2)
+    assert result["scores"]["energy"] == pytest.approx(0.4)
+    assert not result["real_world_validated"]
+
+def test_cascade_zero_and_invalid():
+    from ai_engine.agentic.cascade import simulate_cascade
+    assert all(v == 0 for v in simulate_cascade("flood", 0)["scores"].values())
+    assert simulate_cascade("flood", 1, 0)["paths"] == []
+    for value in (-1, 2, float("nan")):
+        with pytest.raises(ValueError):
+            simulate_cascade("flood", value)
