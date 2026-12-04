@@ -1,0 +1,28 @@
+from datetime import datetime, timezone
+import pytest
+from ai_engine.agentic.agents import SpecialistAgent, run_agents
+from ai_engine.agentic.contracts import Observation
+
+def observation(module="traffic", availability="available"):
+    return Observation(module, "predicted_severe_roads", 12 if availability=="available" else None,
+                       "roads", "SUMO", "simulation", datetime.now(timezone.utc),
+                       "Replay network", availability)
+
+def test_exchange():
+    result = run_agents([observation()])
+    assert result["coverage"]["available"] == 1
+    assert result["agent_trace"][0]["sender"] == "traffic"
+    assert result["human_review_required"] is True
+
+def test_missing():
+    result = run_agents([observation(availability="missing")])
+    assert result["coverage"]["available"] == 0
+    assert result["experiments"] == []
+
+def test_wrong_specialist():
+    with pytest.raises(ValueError):
+        SpecialistAgent("flood").publish(observation())
+
+def test_duplicate():
+    with pytest.raises(ValueError):
+        run_agents([observation(), observation()])
