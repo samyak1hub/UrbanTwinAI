@@ -47,25 +47,49 @@ export default function EmergencyIntelligence(){
    setFacilities(unique);const stored=save(CACHE,{rows:unique,at});setFacilityStatus('Loaded '+unique.length+' OSM features at '+at+(stored?' · cached locally':' · cache unavailable'))
   }catch{setFacilityStatus('Facility source unavailable. Retry later; previously loaded records, if any, are retained. Cached snapshot: '+(cachedFacilities().at||'none')+'')}
  }
- const [incidents,setIncidents]=useState<Incident[]>(cachedIncidents)
+ const [localIncidents,setLocalIncidents]=useState<Incident[]>(cachedIncidents)
+ const [remoteIncidents,setRemoteIncidents]=useState<Incident[]>([])
+ const [token,setToken]=useState('')
+ const [connected,setConnected]=useState(false)
+ const [busy,setBusy]=useState(false)
+ const [apiStatus,setApiStatus]=useState('')
+ const incidents=connected?remoteIncidents:localIncidents
+ async function request(path:string,body?:unknown){
+  const r=await fetch('/api/v1/emergency/incidents'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)})
+  if(!r.ok)throw Error('Backend request failed ('+r.status+')')
+  return r.json()
+ }
+ async function connect(){
+  setBusy(true)
+  try{const data=await request('');setRemoteIncidents(data.incidents);setConnected(true);setApiStatus('Connected to research database')}
+  catch(e){setApiStatus(String(e))}
+  finally{setBusy(false)}
+ }
+ async function resolve(id:number){
+  if(!connected){setLocalIncidents(old=>old.map(x=>x.id===id?{...x,status:'Resolved'}:x));return}
+  setBusy(true)
+  try{const row=await request('/'+id+'/resolve',{});setRemoteIncidents(old=>old.map(x=>x.id===id?row:x));setApiStatus('Scenario resolved')}
+  catch(e){setApiStatus(String(e))}
+  finally{setBusy(false)}
+ }
  const [kind,setKind]=useState('Medical')
  const [severity,setSeverity]=useState('High')
  const [point,setPoint]=useState<[number,number]>([21.1458,79.0882])
  const [next,setNext]=useState(()=>Math.max(0,...cachedIncidents().map(i=>i.id))+1)
  const [storageOk,setStorageOk]=useState(true)
- useEffect(()=>{setStorageOk(save(INCIDENTS,incidents))},[incidents])
+ useEffect(()=>{setStorageOk(save(INCIDENTS,localIncidents))},[localIncidents])
  return <section id="emergency" className="panel">
  <div className="panel-heading"><div><h2>Emergency intelligence</h2><p>Simulated incident management · Research prototype only</p></div></div>
  <p>No live dispatch, emergency monitoring or verified response times. For real emergencies in India call 112.</p>
  <div className="metrics"><article><p>Scenario incidents</p><h2>{incidents.length}</h2></article><article><p>Open</p><h2>{incidents.filter(i=>i.status==='Open').length}</h2></article><article><p>Resolved</p><h2>{incidents.filter(i=>i.status==='Resolved').length}</h2></article></div>
- <form onSubmit={e=>{e.preventDefault();setIncidents(old=>[...old,{id:next,kind,severity,lat:point[0],lon:point[1],status:'Open'}]);setNext(n=>n+1)}} style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'16px 0'}}>
+ <form onSubmit={async e=>{e.preventDefault();if(busy)return;const item={kind,severity,lat:point[0],lon:point[1]};if(!connected){setLocalIncidents(old=>[...old,{...item,id:next,status:'Open'}]);setNext(n=>n+1);return}setBusy(true);try{const row=await request('',item);setRemoteIncidents(old=>[row,...old]);setApiStatus('Scenario saved')}catch(e){setApiStatus(String(e))}finally{setBusy(false)}}} style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'16px 0'}}>
  <label>Incident <select value={kind} onChange={e=>setKind(e.target.value)}>{['Medical','Fire','Flood','Road accident'].map(k=><option key={k}>{k}</option>)}</select></label>
  <label>Scenario severity <select value={severity} onChange={e=>setSeverity(e.target.value)}>{['Low','Moderate','High','Critical'].map(k=><option key={k}>{k}</option>)}</select></label>
- <span>Selected: {point[0].toFixed(5)}, {point[1].toFixed(5)}</span><button type="submit">Add simulated incident</button></form>
- <p>Click the map to choose an incident location. Simulated records are stored in this browser only. Do not enter personal or real emergency details.</p>
- <p>{!storageOk?'Browser storage unavailable; incidents may be lost on refresh.':''}</p><button type="button" onClick={()=>{setIncidents([]);setNext(1)}}>Clear simulated incidents</button><div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}><button type="button" disabled={facilityStatus.startsWith('Loading')} onClick={loadFacilities}>Load OSM emergency facilities</button><label>Facility type <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','hospital','police','fire_station'].map(k=><option key={k} value={k}>{k.replace('_',' ')}</option>)}</select></label><span role="status">{facilityStatus}</span></div>
+ <span>Selected: {point[0].toFixed(5)}, {point[1].toFixed(5)}</span><button type="submit" disabled={busy}>Add simulated incident</button></form>
+ <p>Click the map to choose an incident location. Local mode stores simulated records in this browser; connected mode uses the research database. Do not enter personal or real emergency details.</p>
+ <p>{!storageOk?'Browser storage unavailable; incidents may be lost on refresh.':''}</p><button type="button" disabled={connected||busy} onClick={()=>{setLocalIncidents([]);setNext(1)}}>Clear local simulated incidents</button><div><label>Research operator token <input type="password" autoComplete="off" value={token} disabled={connected||busy} onChange={e=>setToken(e.target.value)}/></label> {connected?<button disabled={busy} onClick={()=>{setConnected(false);setToken('');setRemoteIncidents([]);setApiStatus('Disconnected')}}>Disconnect</button>:<button disabled={busy||!token.trim()} onClick={connect}>Connect research database</button>} <span role="status">{apiStatus}</span></div><div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}><button type="button" disabled={facilityStatus.startsWith('Loading')} onClick={loadFacilities}>Load OSM emergency facilities</button><label>Facility type <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','hospital','police','fire_station'].map(k=><option key={k} value={k}>{k.replace('_',' ')}</option>)}</select></label><span role="status">{facilityStatus}</span></div>
  <p>OSM mapped locations in the provisional Nagpur study rectangle. Completeness, duplicates, access, operating hours and response capacity are not verified. Loading contacts the public Overpass service.</p>
  <MapContainer center={[21.1458,79.0882]} zoom={12} style={{height:420,width:'100%'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><Pick onPick={(lat,lon)=>setPoint([lat,lon])}/><CircleMarker center={point} radius={7} pathOptions={{color:'#2563eb'}}/>{incidents.map(i=><CircleMarker key={i.id} center={[i.lat,i.lon]} radius={9} pathOptions={{color:i.status==='Resolved'?'#64748b':i.severity==='Critical'?'#b91c1c':'#ea580c',fillOpacity:.8}}><Popup>Scenario {i.id}: {i.kind} · {i.severity} · {i.status}</Popup></CircleMarker>)}{facilities.filter(f=>filter==='All'||f.kind===filter).map(f=><CircleMarker key={f.id} center={[f.lat,f.lon]} radius={6} pathOptions={{color:f.kind==='hospital'?'#15803d':f.kind==='police'?'#4338ca':'#dc2626',fillOpacity:.8}}><Popup>{f.name} · {f.kind.replace('_',' ')} · OSM location, unverified availability</Popup></CircleMarker>)}</MapContainer><p>Facilities: green hospitals · indigo police · red fire stations. OSM contributors, ODbL.</p>
- <div style={{overflowX:'auto'}}><table><thead><tr><th>ID</th><th>Incident</th><th>Severity</th><th>Status</th><th>Action</th></tr></thead><tbody>{incidents.map(i=><tr key={i.id}><td>{i.id}</td><td>{i.kind}</td><td>{i.severity}</td><td>{i.status}</td><td><button type="button" disabled={i.status==='Resolved'} onClick={()=>setIncidents(old=>old.map(x=>x.id===i.id?{...x,status:'Resolved'}:x))}>Resolve scenario</button></td></tr>)}</tbody></table></div>
+ <div style={{overflowX:'auto'}}><table><thead><tr><th>ID</th><th>Incident</th><th>Severity</th><th>Status</th><th>Action</th></tr></thead><tbody>{incidents.map(i=><tr key={i.id}><td>{i.id}</td><td>{i.kind}</td><td>{i.severity}</td><td>{i.status}</td><td><button type="button" disabled={busy||i.status==='Resolved'} onClick={()=>resolve(i.id)}>Resolve scenario</button></td></tr>)}</tbody></table></div>
  </section>
 }
