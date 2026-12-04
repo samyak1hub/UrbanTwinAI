@@ -1,0 +1,40 @@
+name: Satellite Publish Land Cover
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-publish-landcover.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio pystac-client planetary-computer
+      - run: python -m scripts.generate_satellite_landcover
+      - run: |
+          python - <<'PY'
+          import json
+          g=json.load(open("satellite-landcover-output/landcover_grid.geojson"))
+          assert len(g["features"])==600
+          assert sum(f["properties"]["valid_pixels"] for f in g["features"])==g["metadata"]["valid_pixels"]
+          for f in g["features"]:
+              p=f["properties"]
+              assert abs(sum(d["fraction"] for d in p["distribution"])-1)<1e-8
+              assert f["geometry"]["coordinates"][0][0]==f["geometry"]["coordinates"][0][-1]
+          PY
+      - run: |
+          mkdir -p frontend/public/data/satellite
+          cp satellite-landcover-output/landcover_grid.geojson frontend/public/data/satellite/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/data/satellite/landcover_grid.geojson
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish attributed ESA WorldCover GIS grid"
+            git push origin HEAD:phase11-satellite-foundation
+          fi
