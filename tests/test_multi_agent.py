@@ -57,3 +57,18 @@ def test_cascade_zero_and_invalid():
     for value in (-1, 2, float("nan")):
         with pytest.raises(ValueError):
             simulate_cascade("flood", value)
+
+
+def test_cascade_api():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from backend.app.routers.agentic import router
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    response = client.get("/api/v1/agentic/cascade?origin=flood&stress=0.8&transfer=0.5")
+    assert response.status_code == 200
+    assert response.json()["scores"]["emergency"] == pytest.approx(0.2)
+    assert response.headers["cache-control"] == "no-store"
+    for query in ("origin=unknown", "stress=2", "transfer=-1"):
+        assert client.get("/api/v1/agentic/cascade?" + query).status_code == 422
