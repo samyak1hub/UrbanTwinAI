@@ -1,0 +1,24 @@
+{
+  "valid_pixels": 262144,
+  "total_pixels": 262144,
+  "valid_fraction": 1.0,
+  "mean_ndvi": 0.3151806295653922,
+  "median_ndvi": 0.2675455736910989,
+  "ndvi_above_0_3_fraction": 0.4567527770996094,
+  "scene": "S2C_MSIL2A_20261203T051201_R019_T44QKJ_20261203T081407",
+  "acquisition_utc": "2026-12-03T05:12:01.024000Z",
+  "source": "Copernicus Sentinel-2 via Microsoft Planetary Computer",
+  "resolution_m": 10,
+  "bounds_wgs84": [
+    79.06320824654387,
+    21.122410784695226,
+    79.11308667986897,
+    21.16920338766027
+  ],
+  "calibration": {
+    "quantification": 10000,
+    "offset": -1000,
+    "encoding_independently_verified": false
+  },
+  "scope": "5.12 km square central Nagpur sample; not citywide"
+}
