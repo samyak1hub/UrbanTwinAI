@@ -9,6 +9,7 @@ on:
       - phase7k-production-candidate
       - phase8-flood-foundation
       - phase9-environmental-foundation
+      - phase10-energy-foundation
   pull_request:
     branches:
       - main
