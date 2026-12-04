@@ -1,0 +1,26 @@
+name: Satellite Coverage Audit
+on:
+  push:
+    branches: [phase11-1-advanced-satellite]
+    paths: ['.github/workflows/satellite-coverage-audit.yml']
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          python - <<'PY'
+          import json, urllib.request
+          bbox=[78.95,21.02,79.23,21.28]
+          endpoint='https://planetarycomputer.microsoft.com/api/stac/v1/search'
+          for collection,dates in [('sentinel-2-l2a','2026-11-01/2026-12-04'),('sentinel-2-l2a','2025-11-01/2025-12-04'),('landsat-c2-l2','2026-10-01/2026-12-04'),('esa-worldcover',None)]:
+              body={'collections':[collection],'bbox':bbox,'limit':50}
+              if dates: body['datetime']=dates; body['query']={'eo:cloud_cover':{'lt':20}}
+              req=urllib.request.Request(endpoint,data=json.dumps(body).encode(),headers={'Content-Type':'application/json'})
+              with urllib.request.urlopen(req,timeout=60) as response: data=json.load(response)
+              print(collection,dates,len(data['features']))
+              for f in data['features'][:15]:
+                  print(f['id'],f['bbox'],f['properties'].get('datetime'),f['properties'].get('eo:cloud_cover'))
+              assert data['features'], 'No matching scenes'
+          PY
