@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import SatelliteHeat from './SatelliteHeat'
+import SatelliteLandcover from './SatelliteLandcover'
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet'
 import type { FeatureCollection } from 'geojson'
 
@@ -19,7 +20,7 @@ export default function SatelliteIntelligence() {
     return () => controller.abort()
   }, [])
   return <section id="satellite" className="panel">
-    <div className="panel-heading"><div><h2>Satellite intelligence</h2><p>Sentinel-2 vegetation index · dated research prototype</p></div></div>
+    <div className="panel-heading"><div><h2>Satellite intelligence</h2><p>Vegetation, surface temperature and historical land cover · research prototype</p></div></div>
     {error && <p role="alert">Satellite dataset unavailable.</p>}
     {!grid && !error && <p>Loading satellite observations...</p>}
     {grid && <>
@@ -38,5 +39,6 @@ export default function SatelliteIntelligence() {
       <p>200 m nominal aggregated cells. Provisional calibration; original raster encoding not independently verified. NDVI threshold is not a land-cover classification.</p>
     </>}
     <SatelliteHeat />
+    <SatelliteLandcover />
   </section>
 }
