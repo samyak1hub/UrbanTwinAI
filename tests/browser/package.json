@@ -5,12 +5,13 @@
   "description": "Automated browser regression tests for UrbanTwinAI",
   "type": "commonjs",
   "scripts": {
-    "test": "npm run test:smoke && npm run test:interaction && npm run test:map && npm run test:responsive && npm run test:flood",
+    "test": "npm run test:smoke && npm run test:interaction && npm run test:map && npm run test:responsive && npm run test:flood && npm run test:energy",
     "test:smoke": "node smoke-test.cjs",
     "test:interaction": "node interaction-test.cjs",
     "test:map": "node map-test.cjs",
     "test:responsive": "node responsive-test.cjs",
-    "test:flood": "node flood-test.cjs"
+    "test:flood": "node flood-test.cjs",
+    "test:energy": "node energy-test.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.2"
