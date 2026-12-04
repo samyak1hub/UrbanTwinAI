@@ -1,0 +1,3432 @@
+{
+  "rows": [
+    {
+      "id": "node:297648562",
+      "kind": "hospital",
+      "lat": 21.1295149,
+      "lon": 79.0974689,
+      "name": "Govt. Medical College"
+    },
+    {
+      "id": "node:299190531",
+      "kind": "hospital",
+      "lat": 21.1541868,
+      "lon": 79.0936492,
+      "name": "Indira Gandhi Medical College & Hospital"
+    },
+    {
+      "id": "node:1834257603",
+      "kind": "hospital",
+      "lat": 21.126903,
+      "lon": 79.1141613,
+      "name": "Inpatient Department"
+    },
+    {
+      "id": "node:1834257604",
+      "kind": "hospital",
+      "lat": 21.127343,
+      "lon": 79.1136038,
+      "name": "Outpatient Department"
+    },
+    {
+      "id": "node:1836790305",
+      "kind": "hospital",
+      "lat": 21.1331511,
+      "lon": 79.0998847,
+      "name": "Sanjivani Hospital"
+    },
+    {
+      "id": "node:1966830165",
+      "kind": "hospital",
+      "lat": 21.129156,
+      "lon": 79.1138731,
+      "name": "Matoshri Nursing Home"
+    },
+    {
+      "id": "node:1966830219",
+      "kind": "police",
+      "lat": 21.1294212,
+      "lon": 79.1140716,
+      "name": "Sakkardara Police Station"
+    },
+    {
+      "id": "node:2536741976",
+      "kind": "hospital",
+      "lat": 21.1438599,
+      "lon": 79.1076243,
+      "name": "Matru Sewa Sangh (Maternity)"
+    },
+    {
+      "id": "node:2593300353",
+      "kind": "hospital",
+      "lat": 21.1241779,
+      "lon": 79.1026344,
+      "name": "Nagpur Super Speciality Hospital"
+    },
+    {
+      "id": "node:2593300379",
+      "kind": "hospital",
+      "lat": 21.1239077,
+      "lon": 79.1043456,
+      "name": "Rashtrasant Tukdoji Maharaj Cancer Hospital"
+    },
+    {
+      "id": "node:2593305380",
+      "kind": "hospital",
+      "lat": 21.1115524,
+      "lon": 79.1040801,
+      "name": "Asha General Hospital"
+    },
+    {
+      "id": "node:2593305386",
+      "kind": "hospital",
+      "lat": 21.1117,
+      "lon": 79.1040881,
+      "name": "Apulki Vairagade Hospital"
+    },
+    {
+      "id": "node:2683203421",
+      "kind": "hospital",
+      "lat": 21.1130302,
+      "lon": 79.0485919,
+      "name": "G. T. Padole Hospital"
+    },
+    {
+      "id": "node:2857626554",
+      "kind": "hospital",
+      "lat": 21.1350759,
+      "lon": 79.0745814,
+      "name": "Arneja Heart and Multispeciality Hospital"
+    },
+    {
+      "id": "node:2902128981",
+      "kind": "police",
+      "lat": 21.1617741,
+      "lon": 79.0714018,
+      "name": "Sadar Solan Police Station"
+    },
+    {
+      "id": "node:3062460422",
+      "kind": "hospital",
+      "lat": 21.1127672,
+      "lon": 79.0654015,
+      "name": "Orange City Hospital and Research Institute"
+    },
+    {
+      "id": "node:3062461407",
+      "kind": "hospital",
+      "lat": 21.1139182,
+      "lon": 79.066174,
+      "name": "Chest Care Clinic"
+    },
+    {
+      "id": "node:3062461484",
+      "kind": "hospital",
+      "lat": 21.1243628,
+      "lon": 79.0643947,
+      "name": "Dhruv Pathology & Molecular"
+    },
+    {
+      "id": "node:3073148507",
+      "kind": "police",
+      "lat": 21.1545937,
+      "lon": 79.0725174,
+      "name": "Police Control Room Nagpur City"
+    },
+    {
+      "id": "node:3141259553",
+      "kind": "police",
+      "lat": 21.173675,
+      "lon": 79.0609179,
+      "name": "Gittikhadan Police Station"
+    },
+    {
+      "id": "node:3141270006",
+      "kind": "hospital",
+      "lat": 21.1808237,
+      "lon": 79.0699559,
+      "name": "Oasis Nursing Home"
+    },
+    {
+      "id": "node:3143169967",
+      "kind": "hospital",
+      "lat": 21.1450006,
+      "lon": 79.0779338,
+      "name": "Mure Memorial Hospital"
+    },
+    {
+      "id": "node:3143194649",
+      "kind": "police",
+      "lat": 21.1485857,
+      "lon": 79.0553787,
+      "name": "Ambazari Police Station"
+    },
+    {
+      "id": "node:3143414657",
+      "kind": "hospital",
+      "lat": 21.1416151,
+      "lon": 79.0558122,
+      "name": "Indus Health Care & Checkup Centre"
+    },
+    {
+      "id": "node:3151963990",
+      "kind": "police",
+      "lat": 21.1233991,
+      "lon": 79.0854254,
+      "name": "Police Station-Ajni"
+    },
+    {
+      "id": "node:3151964482",
+      "kind": "hospital",
+      "lat": 21.1202606,
+      "lon": 79.0841004,
+      "name": "Railway Hospital"
+    },
+    {
+      "id": "node:3259492034",
+      "kind": "police",
+      "lat": 21.0905381,
+      "lon": 79.0643585,
+      "name": "Sonegao Police Station"
+    },
+    {
+      "id": "node:3259500254",
+      "kind": "police",
+      "lat": 21.1304545,
+      "lon": 79.1221017,
+      "name": "Nandanvan Police Station"
+    },
+    {
+      "id": "node:3259514169",
+      "kind": "police",
+      "lat": 21.147774,
+      "lon": 79.1128324,
+      "name": "Lakdapul Police Station"
+    },
+    {
+      "id": "node:3259514751",
+      "kind": "police",
+      "lat": 21.1427057,
+      "lon": 79.1007956,
+      "name": "Ganeshpeth Police Station"
+    },
+    {
+      "id": "node:3259517632",
+      "kind": "police",
+      "lat": 21.1373887,
+      "lon": 79.0853548,
+      "name": "Police Station Dhantoli"
+    },
+    {
+      "id": "node:3259519221",
+      "kind": "police",
+      "lat": 21.144064,
+      "lon": 79.0835593,
+      "name": "Police Station"
+    },
+    {
+      "id": "node:3259520861",
+      "kind": "police",
+      "lat": 21.1442992,
+      "lon": 79.0803378,
+      "name": "Sitabuldi Police Station"
+    },
+    {
+      "id": "node:3259541624",
+      "kind": "police",
+      "lat": 21.1632235,
+      "lon": 79.0766871,
+      "name": "Golchha Marg Police Chowky"
+    },
+    {
+      "id": "node:3259546111",
+      "kind": "police",
+      "lat": 21.164244,
+      "lon": 79.1027926,
+      "name": "Police Station Pachpaoli"
+    },
+    {
+      "id": "node:3259548870",
+      "kind": "police",
+      "lat": 21.1886888,
+      "lon": 79.0918769,
+      "name": "Jaripatka Police Station"
+    },
+    {
+      "id": "node:3259551325",
+      "kind": "police",
+      "lat": 21.1473628,
+      "lon": 78.9914947,
+      "name": "Wadi Police Station"
+    },
+    {
+      "id": "node:3259570374",
+      "kind": "hospital",
+      "lat": 21.1115807,
+      "lon": 79.0706405,
+      "name": "Advance Dental Clinic"
+    },
+    {
+      "id": "node:3259587452",
+      "kind": "hospital",
+      "lat": 21.1321946,
+      "lon": 79.0594119,
+      "name": "Narcaood Hospital"
+    },
+    {
+      "id": "node:3259594419",
+      "kind": "hospital",
+      "lat": 21.1364104,
+      "lon": 79.0650417,
+      "name": "Wockhardt Super Speciality Hospital"
+    },
+    {
+      "id": "node:3259599209",
+      "kind": "hospital",
+      "lat": 21.1320113,
+      "lon": 79.068042,
+      "name": "Dr Baraskar Jaiprakash"
+    },
+    {
+      "id": "node:3259601587",
+      "kind": "hospital",
+      "lat": 21.1340474,
+      "lon": 79.0741784,
+      "name": "Avantika Hospital"
+    },
+    {
+      "id": "node:3259604661",
+      "kind": "hospital",
+      "lat": 21.1342574,
+      "lon": 79.07486,
+      "name": "Sushrut Hospital, Nagpur"
+    },
+    {
+      "id": "node:3259608832",
+      "kind": "hospital",
+      "lat": 21.1350314,
+      "lon": 79.080249,
+      "name": "Evista Eye Care Centre- Dr.sanjay Jaiswal-m.b.b.s., M.s., in [ophthalmology]"
+    },
+    {
+      "id": "node:3259609584",
+      "kind": "hospital",
+      "lat": 21.1360724,
+      "lon": 79.0796029,
+      "name": "Getwell Hospital and Research Institute"
+    },
+    {
+      "id": "node:3259617378",
+      "kind": "hospital",
+      "lat": 21.1359274,
+      "lon": 79.0813129,
+      "name": "Mulik Hospital"
+    },
+    {
+      "id": "node:3259633595",
+      "kind": "hospital",
+      "lat": 21.136975,
+      "lon": 79.079917,
+      "name": "Ketki Urological Hospital"
+    },
+    {
+      "id": "node:3259633886",
+      "kind": "hospital",
+      "lat": 21.1385444,
+      "lon": 79.079175,
+      "name": "Care Hospital, Nagpur"
+    },
+    {
+      "id": "node:3259651470",
+      "kind": "hospital",
+      "lat": 21.1312485,
+      "lon": 79.0799527,
+      "name": "Crescent Hospital & Heart Centre"
+    },
+    {
+      "id": "node:3259653612",
+      "kind": "hospital",
+      "lat": 21.1331154,
+      "lon": 79.0832586,
+      "name": "Retina Eye Care Hospital"
+    },
+    {
+      "id": "node:3259653717",
+      "kind": "hospital",
+      "lat": 21.1310422,
+      "lon": 79.0821048,
+      "name": "Shri Krishna Hrudayalaya and Critical Care Centre"
+    },
+    {
+      "id": "node:3259657598",
+      "kind": "hospital",
+      "lat": 21.132525,
+      "lon": 79.0830226,
+      "name": "Vasan Eye Care"
+    },
+    {
+      "id": "node:3259661617",
+      "kind": "hospital",
+      "lat": 21.1406244,
+      "lon": 79.0853499,
+      "name": "Baheti (Dr) Mukund"
+    },
+    {
+      "id": "node:3259677841",
+      "kind": "hospital",
+      "lat": 21.1411757,
+      "lon": 79.0852841,
+      "name": "Dr B K Murali, Hope Hospitals"
+    },
+    {
+      "id": "node:3259678924",
+      "kind": "hospital",
+      "lat": 21.1412495,
+      "lon": 79.0857315,
+      "name": "Surelife Hospital"
+    },
+    {
+      "id": "node:3261054160",
+      "kind": "hospital",
+      "lat": 21.1311745,
+      "lon": 79.0968017,
+      "name": "Cph Centre Point Hospital and Medical Research Institute Pvt. Ltd."
+    },
+    {
+      "id": "node:3261056793",
+      "kind": "hospital",
+      "lat": 21.1491099,
+      "lon": 79.1159505,
+      "name": "Indira Gandhi Medical College"
+    },
+    {
+      "id": "node:3261057938",
+      "kind": "hospital",
+      "lat": 21.1487104,
+      "lon": 79.1413039,
+      "name": "Shri Radhakrishna Hospital and Research Institute"
+    },
+    {
+      "id": "node:3261058612",
+      "kind": "hospital",
+      "lat": 21.2189104,
+      "lon": 79.1771603,
+      "name": "Asha Hospital"
+    },
+    {
+      "id": "node:3261058954",
+      "kind": "hospital",
+      "lat": 21.1703616,
+      "lon": 79.064192,
+      "name": "Central Govt Heath Scheme(CGHS) Clinic"
+    },
+    {
+      "id": "node:3261063016",
+      "kind": "hospital",
+      "lat": 21.1691007,
+      "lon": 79.0835882,
+      "name": "Suraj Eye Institute Om Drishti Trust"
+    },
+    {
+      "id": "node:3261065664",
+      "kind": "hospital",
+      "lat": 21.1572734,
+      "lon": 79.083511,
+      "name": "Dr S P Naidu"
+    },
+    {
+      "id": "node:3261070276",
+      "kind": "hospital",
+      "lat": 21.1224065,
+      "lon": 79.0648229,
+      "name": "Sanjeevani Orthopaedic And Paediatric Ho"
+    },
+    {
+      "id": "node:3261071404",
+      "kind": "hospital",
+      "lat": 21.1530884,
+      "lon": 79.1035724,
+      "name": "Daga Hospital"
+    },
+    {
+      "id": "node:3261284228",
+      "kind": "police",
+      "lat": 21.1155372,
+      "lon": 79.0398337,
+      "name": "RanaPratapnagar Police Station"
+    },
+    {
+      "id": "node:3261287758",
+      "kind": "police",
+      "lat": 21.1247647,
+      "lon": 79.011034,
+      "name": "MIDC Police Station"
+    },
+    {
+      "id": "node:3261307992",
+      "kind": "police",
+      "lat": 21.1813328,
+      "lon": 79.1255862,
+      "name": "Yashodhara Nagar Police Station"
+    },
+    {
+      "id": "node:3261311871",
+      "kind": "police",
+      "lat": 21.1627994,
+      "lon": 79.1455904,
+      "name": "Kalamana Police Station"
+    },
+    {
+      "id": "node:3261314468",
+      "kind": "police",
+      "lat": 21.105796,
+      "lon": 79.1171854,
+      "name": "Hudkeshwar Police Station"
+    },
+    {
+      "id": "node:3264660573",
+      "kind": "hospital",
+      "lat": 21.1327178,
+      "lon": 79.0783876,
+      "name": "Spandan Heart Institute & Research Centre"
+    },
+    {
+      "id": "node:3264661241",
+      "kind": "hospital",
+      "lat": 21.1351842,
+      "lon": 79.0787811,
+      "name": "Cancer Care Clinic & Hospital"
+    },
+    {
+      "id": "node:3264668500",
+      "kind": "hospital",
+      "lat": 21.1475579,
+      "lon": 79.1377417,
+      "name": "Dr. Somani Accident Hospital"
+    },
+    {
+      "id": "node:3264677746",
+      "kind": "hospital",
+      "lat": 21.147648,
+      "lon": 79.1383532,
+      "name": "East End Hospital"
+    },
+    {
+      "id": "node:3264727866",
+      "kind": "hospital",
+      "lat": 21.1417766,
+      "lon": 79.1037462,
+      "name": "Shri Ram Jeevan Chaudhari Memorial Hospital & Research Center"
+    },
+    {
+      "id": "node:3273376463",
+      "kind": "hospital",
+      "lat": 21.1154411,
+      "lon": 79.0705365,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:3274043280",
+      "kind": "hospital",
+      "lat": 21.1478084,
+      "lon": 79.0558595,
+      "name": "Sengupta Hospital and Research Institute"
+    },
+    {
+      "id": "node:3274043761",
+      "kind": "hospital",
+      "lat": 21.1464626,
+      "lon": 79.0560338,
+      "name": "Dr. Dande Hospital"
+    },
+    {
+      "id": "node:3274043856",
+      "kind": "hospital",
+      "lat": 21.14615,
+      "lon": 79.0637996,
+      "name": "Paldiwal Hospital And Polyclinic"
+    },
+    {
+      "id": "node:3274045649",
+      "kind": "hospital",
+      "lat": 21.1451583,
+      "lon": 79.0820907,
+      "name": "Mangala Ketkar's"
+    },
+    {
+      "id": "node:3274046986",
+      "kind": "hospital",
+      "lat": 21.1444649,
+      "lon": 79.0833343,
+      "name": "Bhiwapurkar Eye Hospital"
+    },
+    {
+      "id": "node:3274047045",
+      "kind": "hospital",
+      "lat": 21.1418047,
+      "lon": 79.0842602,
+      "name": "suretech hospital"
+    },
+    {
+      "id": "node:3274047298",
+      "kind": "hospital",
+      "lat": 21.1424351,
+      "lon": 79.0845779,
+      "name": "Adil Homeo Heart Care Centre"
+    },
+    {
+      "id": "node:3274052433",
+      "kind": "hospital",
+      "lat": 21.1508876,
+      "lon": 79.1026519,
+      "name": "VINAYAK NETRALAYA"
+    },
+    {
+      "id": "node:3274053358",
+      "kind": "hospital",
+      "lat": 21.1496244,
+      "lon": 79.1084506,
+      "name": "Puniyani Hospital for Child and Women Care"
+    },
+    {
+      "id": "node:3274053671",
+      "kind": "hospital",
+      "lat": 21.1520709,
+      "lon": 79.1037674,
+      "name": "Sahu Hospital"
+    },
+    {
+      "id": "node:3274054979",
+      "kind": "hospital",
+      "lat": 21.1495333,
+      "lon": 79.1128642,
+      "name": "Chandak Critical Care Hospital & ICCU"
+    },
+    {
+      "id": "node:3274057374",
+      "kind": "hospital",
+      "lat": 21.1486438,
+      "lon": 79.1168452,
+      "name": "Ace Womens' Hospital"
+    },
+    {
+      "id": "node:3274058370",
+      "kind": "hospital",
+      "lat": 21.1473515,
+      "lon": 79.1214913,
+      "name": "Dr. Dalvi Memorial Hospital and Research Centre"
+    },
+    {
+      "id": "node:3274073584",
+      "kind": "hospital",
+      "lat": 21.1472112,
+      "lon": 79.1390246,
+      "name": "Arjun Hospital"
+    },
+    {
+      "id": "node:3274074762",
+      "kind": "hospital",
+      "lat": 21.1482671,
+      "lon": 79.1348921,
+      "name": "Shyam Medicals"
+    },
+    {
+      "id": "node:3274074828",
+      "kind": "hospital",
+      "lat": 21.1455439,
+      "lon": 79.1329861,
+      "name": "Sawarkar Hospital"
+    },
+    {
+      "id": "node:3274081091",
+      "kind": "hospital",
+      "lat": 21.1477429,
+      "lon": 79.1444081,
+      "name": "East End Hospital"
+    },
+    {
+      "id": "node:3274089461",
+      "kind": "hospital",
+      "lat": 21.0917212,
+      "lon": 79.0770014,
+      "name": "Sanjeevani Hospital, Nagpur"
+    },
+    {
+      "id": "node:3274090662",
+      "kind": "hospital",
+      "lat": 21.1002572,
+      "lon": 79.0669266,
+      "name": "Roy Nursing Home"
+    },
+    {
+      "id": "node:3274090950",
+      "kind": "hospital",
+      "lat": 21.1145482,
+      "lon": 79.0721111,
+      "name": "Dharmadhikari Hospital"
+    },
+    {
+      "id": "node:3274091465",
+      "kind": "hospital",
+      "lat": 21.1113508,
+      "lon": 79.0689893,
+      "name": "Mahatma Eye Bank and Hospital"
+    },
+    {
+      "id": "node:3276017197",
+      "kind": "hospital",
+      "lat": 21.1355692,
+      "lon": 79.0781259,
+      "name": "Galaxy Vidarbha Diagnostics Pvt. Ltd."
+    },
+    {
+      "id": "node:3276019764",
+      "kind": "hospital",
+      "lat": 21.1349883,
+      "lon": 79.0771381,
+      "name": "Anjani Eye Hospital"
+    },
+    {
+      "id": "node:3276030036",
+      "kind": "hospital",
+      "lat": 21.1348631,
+      "lon": 79.0764497,
+      "name": "Dr Sushil Rathi (Anika Clinic)"
+    },
+    {
+      "id": "node:3276032529",
+      "kind": "hospital",
+      "lat": 21.1343966,
+      "lon": 79.0769499,
+      "name": "Subramaniam Hospital"
+    },
+    {
+      "id": "node:3276034689",
+      "kind": "hospital",
+      "lat": 21.1340373,
+      "lon": 79.0755846,
+      "name": "Ganju Haematology Clinic and Hospital"
+    },
+    {
+      "id": "node:3276037226",
+      "kind": "hospital",
+      "lat": 21.1345668,
+      "lon": 79.0756928,
+      "name": "GI , Endoscopy and Liver clinic.SMP Hospital Dr Samir Patil"
+    },
+    {
+      "id": "node:3276045262",
+      "kind": "hospital",
+      "lat": 21.1336905,
+      "lon": 79.0745505,
+      "name": "Aditya Hospital Critical Care and Emergency Center"
+    },
+    {
+      "id": "node:3276055621",
+      "kind": "hospital",
+      "lat": 21.1337221,
+      "lon": 79.073388,
+      "name": "Netranjali Centre For Advanced Eye Care"
+    },
+    {
+      "id": "node:3276063023",
+      "kind": "hospital",
+      "lat": 21.132906,
+      "lon": 79.0708446,
+      "name": "Baraskar Multispeciality Hospital and Dialysis"
+    },
+    {
+      "id": "node:3276074105",
+      "kind": "hospital",
+      "lat": 21.1341811,
+      "lon": 79.078904,
+      "name": "Crescent Nursing Home and Iccu"
+    },
+    {
+      "id": "node:3276075300",
+      "kind": "hospital",
+      "lat": 21.1331799,
+      "lon": 79.0717727,
+      "name": "KRIMS Hospital"
+    },
+    {
+      "id": "node:3276081461",
+      "kind": "hospital",
+      "lat": 21.1328773,
+      "lon": 79.0707792,
+      "name": "Meditrina Institute Of Medical Sciences"
+    },
+    {
+      "id": "node:3276084622",
+      "kind": "hospital",
+      "lat": 21.1363446,
+      "lon": 79.0790181,
+      "name": "Deshmane Hospital"
+    },
+    {
+      "id": "node:3276089266",
+      "kind": "hospital",
+      "lat": 21.1336653,
+      "lon": 79.0784165,
+      "name": "Nagpur Chest Center"
+    },
+    {
+      "id": "node:3276100493",
+      "kind": "hospital",
+      "lat": 21.1363635,
+      "lon": 79.0799981,
+      "name": "Shree Child Clinic"
+    },
+    {
+      "id": "node:3276100561",
+      "kind": "hospital",
+      "lat": 21.1359978,
+      "lon": 79.0798764,
+      "name": "Navjeevan Nursing Home"
+    },
+    {
+      "id": "node:3276101774",
+      "kind": "hospital",
+      "lat": 21.1380687,
+      "lon": 79.0796792,
+      "name": "Jasleen Eye Hospital - Nagpur"
+    },
+    {
+      "id": "node:3276105912",
+      "kind": "hospital",
+      "lat": 21.1343817,
+      "lon": 79.0822989,
+      "name": "Pande Memorial Hospital"
+    },
+    {
+      "id": "node:3276107113",
+      "kind": "hospital",
+      "lat": 21.1385209,
+      "lon": 79.0833269,
+      "name": "WE PLUS OPTICALS"
+    },
+    {
+      "id": "node:3276113957",
+      "kind": "hospital",
+      "lat": 21.1368385,
+      "lon": 79.0693717,
+      "name": "Dr. Anand Pangarkar's Eye Hospital"
+    },
+    {
+      "id": "node:3276115991",
+      "kind": "hospital",
+      "lat": 21.1368952,
+      "lon": 79.0669225,
+      "name": "Wockhardt Super Speciality Hospital"
+    },
+    {
+      "id": "node:3276128104",
+      "kind": "hospital",
+      "lat": 21.112629,
+      "lon": 79.1296817,
+      "name": "Cure It Hospital Pvt.Ltd"
+    },
+    {
+      "id": "node:3900779783",
+      "kind": "hospital",
+      "lat": 21.1178889,
+      "lon": 79.1134088,
+      "name": "Kherde Hospital"
+    },
+    {
+      "id": "node:3963888182",
+      "kind": "hospital",
+      "lat": 21.1176102,
+      "lon": 79.1061774,
+      "name": "Kamble Hospital"
+    },
+    {
+      "id": "node:3972885657",
+      "kind": "hospital",
+      "lat": 21.1220676,
+      "lon": 79.1051559,
+      "name": "Sahu Hospital"
+    },
+    {
+      "id": "node:3972929460",
+      "kind": "hospital",
+      "lat": 21.125901,
+      "lon": 79.0902296,
+      "name": "Health Unit Ajni"
+    },
+    {
+      "id": "node:3978219970",
+      "kind": "hospital",
+      "lat": 21.1078896,
+      "lon": 79.1034883,
+      "name": "Asha Homeopathic Hospital"
+    },
+    {
+      "id": "node:3978219978",
+      "kind": "hospital",
+      "lat": 21.1081135,
+      "lon": 79.1035441,
+      "name": "Sarita Homeopathic Hospital"
+    },
+    {
+      "id": "node:3979328316",
+      "kind": "hospital",
+      "lat": 21.1155098,
+      "lon": 79.1041162,
+      "name": "Belsare Children's Hospital"
+    },
+    {
+      "id": "node:3979328318",
+      "kind": "hospital",
+      "lat": 21.1150264,
+      "lon": 79.1039294,
+      "name": "Chikhle Multi Speciality and Cancer Hospital"
+    },
+    {
+      "id": "node:3979328319",
+      "kind": "hospital",
+      "lat": 21.1119271,
+      "lon": 79.1037492,
+      "name": "Deerghayu Ayurved Panchakarma Chikitsalaya"
+    },
+    {
+      "id": "node:3979328341",
+      "kind": "hospital",
+      "lat": 21.1123494,
+      "lon": 79.1041366,
+      "name": "Prasuti ani Stree Rog Clinic"
+    },
+    {
+      "id": "node:3979328347",
+      "kind": "hospital",
+      "lat": 21.115007,
+      "lon": 79.1045225,
+      "name": "Sangam Orthopedic and General Hospital"
+    },
+    {
+      "id": "node:3979328350",
+      "kind": "hospital",
+      "lat": 21.1094225,
+      "lon": 79.1037401,
+      "name": "Shambharkar Hospital"
+    },
+    {
+      "id": "node:3979328354",
+      "kind": "hospital",
+      "lat": 21.1087631,
+      "lon": 79.1036843,
+      "name": "Shree Sai Homeopathic Hospital"
+    },
+    {
+      "id": "node:3979328355",
+      "kind": "hospital",
+      "lat": 21.115658,
+      "lon": 79.1044239,
+      "name": "Singare Eye Hospital"
+    },
+    {
+      "id": "node:3979329563",
+      "kind": "hospital",
+      "lat": 21.1137614,
+      "lon": 79.1040123,
+      "name": "Vivekananda Health Care and Yoga Centre"
+    },
+    {
+      "id": "node:3993331268",
+      "kind": "police",
+      "lat": 21.2255075,
+      "lon": 79.2338855,
+      "name": "Police Station Kanhan"
+    },
+    {
+      "id": "node:4352782205",
+      "kind": "hospital",
+      "lat": 21.1244349,
+      "lon": 79.1175873,
+      "name": "Mukherjee Multispeciality Hospital"
+    },
+    {
+      "id": "node:4421880347",
+      "kind": "hospital",
+      "lat": 21.1689967,
+      "lon": 79.0790495,
+      "name": "Prestige Hospitals Pvt Ltd"
+    },
+    {
+      "id": "node:4435465746",
+      "kind": "police",
+      "lat": 21.1230263,
+      "lon": 79.0974758,
+      "name": "Ajni Police Station"
+    },
+    {
+      "id": "node:4435892105",
+      "kind": "hospital",
+      "lat": 21.1300097,
+      "lon": 79.1133196,
+      "name": "Kurvey Hospital"
+    },
+    {
+      "id": "node:4494249433",
+      "kind": "hospital",
+      "lat": 21.2139113,
+      "lon": 79.2020305,
+      "name": "Choudhary Hospital"
+    },
+    {
+      "id": "node:4534460691",
+      "kind": "hospital",
+      "lat": 21.1291174,
+      "lon": 79.0957023,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:4539123693",
+      "kind": "hospital",
+      "lat": 21.1496662,
+      "lon": 79.1215,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:4574596092",
+      "kind": "hospital",
+      "lat": 21.1322555,
+      "lon": 79.1155909,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:4977256995",
+      "kind": "hospital",
+      "lat": 21.1480127,
+      "lon": 79.0789312,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:4984615984",
+      "kind": "fire_station",
+      "lat": 21.107275,
+      "lon": 79.0803362,
+      "name": "Fire station"
+    },
+    {
+      "id": "node:5042266733",
+      "kind": "hospital",
+      "lat": 21.134479,
+      "lon": 79.0802081,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:5042266734",
+      "kind": "hospital",
+      "lat": 21.1345925,
+      "lon": 79.0802644,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:5112209478",
+      "kind": "hospital",
+      "lat": 21.133975,
+      "lon": 79.0614898,
+      "name": "Happy Pharmacy"
+    },
+    {
+      "id": "node:6225367304",
+      "kind": "hospital",
+      "lat": 21.2101981,
+      "lon": 79.1872296,
+      "name": "Lifeline Hospital"
+    },
+    {
+      "id": "node:6225367308",
+      "kind": "hospital",
+      "lat": 21.2086202,
+      "lon": 79.1833377,
+      "name": "H H Nagani Hospital"
+    },
+    {
+      "id": "node:6227566300",
+      "kind": "hospital",
+      "lat": 21.1960576,
+      "lon": 79.143993,
+      "name": "Bhilgaon's Multispeciality Clinic"
+    },
+    {
+      "id": "node:6249168311",
+      "kind": "hospital",
+      "lat": 21.1697967,
+      "lon": 79.1162235,
+      "name": "Samarpan Hospital and Research Institute"
+    },
+    {
+      "id": "node:6249232217",
+      "kind": "hospital",
+      "lat": 21.1326243,
+      "lon": 79.0992759,
+      "name": "Balwaik Multi Speciality Hospital"
+    },
+    {
+      "id": "node:6249232326",
+      "kind": "hospital",
+      "lat": 21.1340305,
+      "lon": 79.1008675,
+      "name": "Niramaya Hospital"
+    },
+    {
+      "id": "node:6873133686",
+      "kind": "hospital",
+      "lat": 21.1271894,
+      "lon": 79.1061206,
+      "name": "ESIS Hospital"
+    },
+    {
+      "id": "node:6930648689",
+      "kind": "hospital",
+      "lat": 21.1353798,
+      "lon": 79.0770473,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:6983064785",
+      "kind": "fire_station",
+      "lat": 21.1071167,
+      "lon": 79.0806817,
+      "name": "Narendra Nagar Fire Station"
+    },
+    {
+      "id": "node:7041042243",
+      "kind": "hospital",
+      "lat": 21.1304764,
+      "lon": 79.110918,
+      "name": "Khalatkar Hospital"
+    },
+    {
+      "id": "node:7041049135",
+      "kind": "hospital",
+      "lat": 21.185117,
+      "lon": 79.0792572,
+      "name": "Medicare Multi Speciality Hospital"
+    },
+    {
+      "id": "node:7042936001",
+      "kind": "hospital",
+      "lat": 21.1300825,
+      "lon": 79.1156621,
+      "name": "Sawarbandhe Multispeciality Hospital"
+    },
+    {
+      "id": "node:7042981401",
+      "kind": "hospital",
+      "lat": 21.2145602,
+      "lon": 79.198059,
+      "name": "Roy Hospital"
+    },
+    {
+      "id": "node:7043041319",
+      "kind": "hospital",
+      "lat": 21.1519006,
+      "lon": 79.1493216,
+      "name": "Tikhile Maternity and Nursing Home"
+    },
+    {
+      "id": "node:7043098839",
+      "kind": "hospital",
+      "lat": 21.136316,
+      "lon": 79.0718201,
+      "name": "Diabetes Care and Research Centre"
+    },
+    {
+      "id": "node:7043098844",
+      "kind": "hospital",
+      "lat": 21.1351361,
+      "lon": 79.0623151,
+      "name": "Central Neurological Institute"
+    },
+    {
+      "id": "node:7043117206",
+      "kind": "hospital",
+      "lat": 21.1126679,
+      "lon": 79.0641685,
+      "name": "Karandikar Maternity and Nursing Home"
+    },
+    {
+      "id": "node:7043117223",
+      "kind": "hospital",
+      "lat": 21.1355715,
+      "lon": 79.0682983,
+      "name": "Kamal Institute Of andro-Urology"
+    },
+    {
+      "id": "node:7043117228",
+      "kind": "hospital",
+      "lat": 21.1357586,
+      "lon": 79.0574365,
+      "name": "Zenith Hospital, Nagpur"
+    },
+    {
+      "id": "node:7043117233",
+      "kind": "hospital",
+      "lat": 21.1406274,
+      "lon": 79.0569913,
+      "name": "Dr Kg Deshpande Memorial Centre"
+    },
+    {
+      "id": "node:7043230041",
+      "kind": "hospital",
+      "lat": 21.1337488,
+      "lon": 79.073463,
+      "name": "Laser Vision Centre"
+    },
+    {
+      "id": "node:7043284028",
+      "kind": "hospital",
+      "lat": 21.1350623,
+      "lon": 79.0757865,
+      "name": "Ganeshrao Kanphade Memorial Hospital"
+    },
+    {
+      "id": "node:7043349115",
+      "kind": "hospital",
+      "lat": 21.1126846,
+      "lon": 79.114299,
+      "name": "Ganeriwal Hospital"
+    },
+    {
+      "id": "node:7043394544",
+      "kind": "hospital",
+      "lat": 21.1487614,
+      "lon": 79.1156012,
+      "name": "ACE Women's Hospital"
+    },
+    {
+      "id": "node:7043397907",
+      "kind": "hospital",
+      "lat": 21.1497276,
+      "lon": 79.1152176,
+      "name": "Radiance Hospital"
+    },
+    {
+      "id": "node:7043526061",
+      "kind": "hospital",
+      "lat": 21.1167525,
+      "lon": 79.0694518,
+      "name": "Desai Children and Surgical Hospital"
+    },
+    {
+      "id": "node:7043578011",
+      "kind": "hospital",
+      "lat": 21.1395091,
+      "lon": 79.0626004,
+      "name": "Sawali Ortho Hospital"
+    },
+    {
+      "id": "node:7043757655",
+      "kind": "hospital",
+      "lat": 21.1387117,
+      "lon": 79.0600681,
+      "name": "Chaitanya Maternity Home and Endoscopy Center"
+    },
+    {
+      "id": "node:7044273943",
+      "kind": "hospital",
+      "lat": 21.1339827,
+      "lon": 79.0754941,
+      "name": "Mother Care Nursing Home"
+    },
+    {
+      "id": "node:7044392681",
+      "kind": "hospital",
+      "lat": 21.1309161,
+      "lon": 79.0803355,
+      "name": "Shrikhande Hospital and Research Center Pvt. Ltd."
+    },
+    {
+      "id": "node:7044508385",
+      "kind": "hospital",
+      "lat": 21.1143604,
+      "lon": 79.0714782,
+      "name": "Kothari Hospital, Nagpur"
+    },
+    {
+      "id": "node:7044542301",
+      "kind": "hospital",
+      "lat": 21.1699581,
+      "lon": 79.1010797,
+      "name": "Prestos Madan Multispeciality Hospital"
+    },
+    {
+      "id": "node:7044561554",
+      "kind": "hospital",
+      "lat": 21.1397243,
+      "lon": 79.0601619,
+      "name": "Rathi Hospital, Nagpur"
+    },
+    {
+      "id": "node:7044993481",
+      "kind": "hospital",
+      "lat": 21.1517482,
+      "lon": 79.1000685,
+      "name": "Upcharya Institute Of Orthopaedic Surgery and Trauma Care Center"
+    },
+    {
+      "id": "node:7045292104",
+      "kind": "hospital",
+      "lat": 21.1115774,
+      "lon": 79.0570016,
+      "name": "Badjates Hospital"
+    },
+    {
+      "id": "node:7045516010",
+      "kind": "hospital",
+      "lat": 21.1330665,
+      "lon": 79.0619201,
+      "name": "Central India Cancer Research Institute"
+    },
+    {
+      "id": "node:7045681877",
+      "kind": "hospital",
+      "lat": 21.1732827,
+      "lon": 79.1174519,
+      "name": "Aharnish Hospital"
+    },
+    {
+      "id": "node:7045705317",
+      "kind": "hospital",
+      "lat": 21.1382257,
+      "lon": 79.0810543,
+      "name": "Brijmohan Taori Memorial Hospital"
+    },
+    {
+      "id": "node:7045823782",
+      "kind": "hospital",
+      "lat": 21.1146763,
+      "lon": 79.0715928,
+      "name": "Dr V E Tambe Critical Care Unit"
+    },
+    {
+      "id": "node:7045980528",
+      "kind": "hospital",
+      "lat": 21.1336181,
+      "lon": 79.0743354,
+      "name": "Chaturvedi Surgical Hospital"
+    },
+    {
+      "id": "node:7046706669",
+      "kind": "hospital",
+      "lat": 21.1309643,
+      "lon": 79.0799238,
+      "name": "Ortho Relief Hospital and Research Centre"
+    },
+    {
+      "id": "node:7047616718",
+      "kind": "hospital",
+      "lat": 21.1679533,
+      "lon": 79.078694,
+      "name": "Green City Hospital, Nagpur"
+    },
+    {
+      "id": "node:7047889343",
+      "kind": "hospital",
+      "lat": 21.171999,
+      "lon": 79.0985531,
+      "name": "Gurunanak Eye Hospital"
+    },
+    {
+      "id": "node:7047910819",
+      "kind": "hospital",
+      "lat": 21.1803051,
+      "lon": 79.0922177,
+      "name": "Janta Maternity Home and Hospital"
+    },
+    {
+      "id": "node:7047912851",
+      "kind": "hospital",
+      "lat": 21.1876042,
+      "lon": 79.0887107,
+      "name": "G Kumar Arogyadham Ayurved Panchkarm Hospital and Research Institute"
+    },
+    {
+      "id": "node:7047919804",
+      "kind": "hospital",
+      "lat": 21.1831475,
+      "lon": 79.0631036,
+      "name": "Avadh Clinic and Nursing Home"
+    },
+    {
+      "id": "node:7047927397",
+      "kind": "hospital",
+      "lat": 21.1597766,
+      "lon": 79.0830566,
+      "name": "Naidu Hospital"
+    },
+    {
+      "id": "node:7047927498",
+      "kind": "hospital",
+      "lat": 21.1463587,
+      "lon": 79.1018361,
+      "name": "Sawarkar Multi Speciality Hospital"
+    },
+    {
+      "id": "node:7047933913",
+      "kind": "hospital",
+      "lat": 21.1436607,
+      "lon": 79.1065662,
+      "name": "Dr Sawarkars Multi Speciality Clinical Care Hospital"
+    },
+    {
+      "id": "node:7047934011",
+      "kind": "hospital",
+      "lat": 21.1388574,
+      "lon": 79.1035044,
+      "name": "Patil Hospital"
+    },
+    {
+      "id": "node:7047961785",
+      "kind": "hospital",
+      "lat": 21.1301912,
+      "lon": 79.1113257,
+      "name": "Dr Gaikwad Critical Care Center Private Limited"
+    },
+    {
+      "id": "node:7047962801",
+      "kind": "hospital",
+      "lat": 21.1338409,
+      "lon": 79.1175111,
+      "name": "Samadhan Hospital(Ayurved Panchakarma Hospital and Research Centre)"
+    },
+    {
+      "id": "node:7048433641",
+      "kind": "hospital",
+      "lat": 21.106927,
+      "lon": 79.0685955,
+      "name": "Dhawale Hospital"
+    },
+    {
+      "id": "node:7048433657",
+      "kind": "hospital",
+      "lat": 21.1334311,
+      "lon": 79.0830888,
+      "name": "RNH Hospital"
+    },
+    {
+      "id": "node:7048433663",
+      "kind": "hospital",
+      "lat": 21.1065861,
+      "lon": 79.0821091,
+      "name": "Maxcare Hospital"
+    },
+    {
+      "id": "node:7048918102",
+      "kind": "hospital",
+      "lat": 21.1681359,
+      "lon": 79.1010616,
+      "name": "Abhinav Multispeciality Hospital"
+    },
+    {
+      "id": "node:7048992419",
+      "kind": "hospital",
+      "lat": 21.1113791,
+      "lon": 79.0488826,
+      "name": "Gandhi Maternity and Nursing Home"
+    },
+    {
+      "id": "node:7049021444",
+      "kind": "hospital",
+      "lat": 21.1351992,
+      "lon": 79.0786155,
+      "name": "Genesis Hospital & Research Centre"
+    },
+    {
+      "id": "node:7049213696",
+      "kind": "hospital",
+      "lat": 21.1340553,
+      "lon": 79.0810074,
+      "name": "Mulik Hospital"
+    },
+    {
+      "id": "node:7049228374",
+      "kind": "hospital",
+      "lat": 21.1340928,
+      "lon": 79.082099,
+      "name": "Sparsh Urology and Kidney Hospital"
+    },
+    {
+      "id": "node:7049832752",
+      "kind": "hospital",
+      "lat": 21.159599,
+      "lon": 79.0778571,
+      "name": "Shanti Mohan Hospital"
+    },
+    {
+      "id": "node:7049843692",
+      "kind": "hospital",
+      "lat": 21.1324529,
+      "lon": 79.0516412,
+      "name": "Gb Multicare Hospital"
+    },
+    {
+      "id": "node:7050410353",
+      "kind": "hospital",
+      "lat": 21.1344568,
+      "lon": 79.0770029,
+      "name": "Sood Eye Hospital"
+    },
+    {
+      "id": "node:7050450788",
+      "kind": "hospital",
+      "lat": 21.1336675,
+      "lon": 79.0743783,
+      "name": "Soni Hospital"
+    },
+    {
+      "id": "node:7050485736",
+      "kind": "hospital",
+      "lat": 21.1162977,
+      "lon": 79.0738526,
+      "name": "Waghralkar Ayurved Hospital"
+    },
+    {
+      "id": "node:7050614316",
+      "kind": "hospital",
+      "lat": 21.1341579,
+      "lon": 79.0741114,
+      "name": "Shanta Spine Institute"
+    },
+    {
+      "id": "node:7050785156",
+      "kind": "hospital",
+      "lat": 21.1257386,
+      "lon": 79.1159594,
+      "name": "Mogre Hospital"
+    },
+    {
+      "id": "node:7051342877",
+      "kind": "hospital",
+      "lat": 21.1503124,
+      "lon": 79.1502111,
+      "name": "Kubde Children Hospital and Premature Baby Unit"
+    },
+    {
+      "id": "node:7052034502",
+      "kind": "hospital",
+      "lat": 21.1538101,
+      "lon": 79.1042038,
+      "name": "Jeswani Multispeciality Hospital"
+    },
+    {
+      "id": "node:7052143993",
+      "kind": "hospital",
+      "lat": 21.1351079,
+      "lon": 79.0771229,
+      "name": "Late Dr Anjani Mokadam Memorial Charitable Trust Anjani Eye Hospital"
+    },
+    {
+      "id": "node:7052735609",
+      "kind": "hospital",
+      "lat": 21.1342054,
+      "lon": 79.0819046,
+      "name": "Mahajan Ortho and Surgical Hospital"
+    },
+    {
+      "id": "node:7052963440",
+      "kind": "hospital",
+      "lat": 21.134029,
+      "lon": 79.0755089,
+      "name": "Midas Institute Of Gastroenterology"
+    },
+    {
+      "id": "node:7052963452",
+      "kind": "hospital",
+      "lat": 21.1454099,
+      "lon": 79.0818463,
+      "name": "Dr. Mangala Ketkar"
+    },
+    {
+      "id": "node:7053870879",
+      "kind": "hospital",
+      "lat": 21.1497345,
+      "lon": 79.1119628,
+      "name": "Central Avenue Critical Care Hospital and Icu"
+    },
+    {
+      "id": "node:7053882311",
+      "kind": "hospital",
+      "lat": 21.1685836,
+      "lon": 79.079036,
+      "name": "Mauli Hospital, Nagpur"
+    },
+    {
+      "id": "node:7054236297",
+      "kind": "hospital",
+      "lat": 21.1731014,
+      "lon": 79.0409955,
+      "name": "Shubham Diabetic and Medical Centre"
+    },
+    {
+      "id": "node:7054404979",
+      "kind": "hospital",
+      "lat": 21.1335731,
+      "lon": 79.0823948,
+      "name": "Columbia Hospital and Research Centre - Nagpur"
+    },
+    {
+      "id": "node:7054956599",
+      "kind": "hospital",
+      "lat": 21.1430847,
+      "lon": 79.0612985,
+      "name": "Dr Gadge's-Om Surgical Hospital and Trauma Centre"
+    },
+    {
+      "id": "node:7054989466",
+      "kind": "hospital",
+      "lat": 21.17286,
+      "lon": 79.1000739,
+      "name": "Littles Care Children Hospital"
+    },
+    {
+      "id": "node:7055008167",
+      "kind": "hospital",
+      "lat": 21.0961331,
+      "lon": 79.1050782,
+      "name": "Chikhale Multispeciality and Cancer Hospital"
+    },
+    {
+      "id": "node:7055502667",
+      "kind": "hospital",
+      "lat": 21.0937883,
+      "lon": 79.0652119,
+      "name": "Mamta Hospital, Nagpur"
+    },
+    {
+      "id": "node:7062356500",
+      "kind": "hospital",
+      "lat": 21.1018355,
+      "lon": 79.0650755,
+      "name": "Mahatme Eye Bank Eye Hospital"
+    },
+    {
+      "id": "node:7062497097",
+      "kind": "hospital",
+      "lat": 21.1151441,
+      "lon": 79.0566264,
+      "name": "Shri Vyankatesh Multispeciality Hospital"
+    },
+    {
+      "id": "node:7062712068",
+      "kind": "hospital",
+      "lat": 21.1348474,
+      "lon": 79.0692241,
+      "name": "Golhar Spine Care and Trauma Reaserch Institute"
+    },
+    {
+      "id": "node:7063808900",
+      "kind": "hospital",
+      "lat": 21.1250135,
+      "lon": 79.1167586,
+      "name": "Dhokey Hospital"
+    },
+    {
+      "id": "node:7063899547",
+      "kind": "hospital",
+      "lat": 21.1292993,
+      "lon": 79.1125435,
+      "name": "Kothalkar Ent, Maternity and Surgical Nursing Home"
+    },
+    {
+      "id": "node:7063899558",
+      "kind": "hospital",
+      "lat": 21.1315222,
+      "lon": 79.1096624,
+      "name": "Gillurkar Multispeciality Hospital"
+    },
+    {
+      "id": "node:7063909930",
+      "kind": "hospital",
+      "lat": 21.1372887,
+      "lon": 79.0800371,
+      "name": "Suretech Hospital and Research Centre"
+    },
+    {
+      "id": "node:7064155893",
+      "kind": "hospital",
+      "lat": 21.1389312,
+      "lon": 79.0604992,
+      "name": "Meher Nursing and Maternity Home"
+    },
+    {
+      "id": "node:7064657537",
+      "kind": "hospital",
+      "lat": 21.1796663,
+      "lon": 79.0426748,
+      "name": "Tajkrupa Hospital"
+    },
+    {
+      "id": "node:7064893613",
+      "kind": "hospital",
+      "lat": 21.1350222,
+      "lon": 79.0771571,
+      "name": "Ashwini Kidney and Dialysis Centre"
+    },
+    {
+      "id": "node:7064941920",
+      "kind": "hospital",
+      "lat": 21.1353612,
+      "lon": 79.0551938,
+      "name": "Dr. V.M. Deo Memorial Hospital"
+    },
+    {
+      "id": "node:7065561579",
+      "kind": "hospital",
+      "lat": 21.1346645,
+      "lon": 79.0794256,
+      "name": "Baheti Hospital"
+    },
+    {
+      "id": "node:7065865225",
+      "kind": "hospital",
+      "lat": 21.1083245,
+      "lon": 79.0616861,
+      "name": "G.T. Memorial Hospital and Icu"
+    },
+    {
+      "id": "node:7065899068",
+      "kind": "hospital",
+      "lat": 21.1191,
+      "lon": 79.0727676,
+      "name": "Shushrusha Ortho and Spine Care Hospital"
+    },
+    {
+      "id": "node:7066374671",
+      "kind": "hospital",
+      "lat": 21.1529621,
+      "lon": 79.1042722,
+      "name": "Arihant Surgical and Maternity Hospital"
+    },
+    {
+      "id": "node:7066374737",
+      "kind": "hospital",
+      "lat": 21.140486,
+      "lon": 79.0854666,
+      "name": "Platina Heart Hospital"
+    },
+    {
+      "id": "node:7066374808",
+      "kind": "hospital",
+      "lat": 21.2183208,
+      "lon": 79.1980241,
+      "name": "Prabhat Hospital, Nagpur"
+    },
+    {
+      "id": "node:7066374813",
+      "kind": "hospital",
+      "lat": 21.149186,
+      "lon": 79.1163482,
+      "name": "Rahate Surgical Hospital"
+    },
+    {
+      "id": "node:7066505718",
+      "kind": "hospital",
+      "lat": 21.1142128,
+      "lon": 79.0542973,
+      "name": "Sreeprabha Othopaedic and Trauma Hospital / Shreeprabha Ortho and Accident Hospital"
+    },
+    {
+      "id": "node:7066505742",
+      "kind": "hospital",
+      "lat": 21.1387549,
+      "lon": 79.0600781,
+      "name": "Venkateswara Netralaya and Research Inst."
+    },
+    {
+      "id": "node:7067113578",
+      "kind": "hospital",
+      "lat": 21.1403119,
+      "lon": 79.1022438,
+      "name": "Shree Ramjiwan Choudhary Memorial Hospital and Research Centre"
+    },
+    {
+      "id": "node:7067113595",
+      "kind": "hospital",
+      "lat": 21.1389631,
+      "lon": 79.0605737,
+      "name": "Harsha Childrens Hospital and Maternity Home"
+    },
+    {
+      "id": "node:7068429394",
+      "kind": "hospital",
+      "lat": 21.1377492,
+      "lon": 79.0789005,
+      "name": "Kalamkar Multi Speciality Hospital and Research Institute Pvt Ltd"
+    },
+    {
+      "id": "node:7069790977",
+      "kind": "hospital",
+      "lat": 21.1824485,
+      "lon": 79.0931793,
+      "name": "Rughwani Child Care Centre and Hospital"
+    },
+    {
+      "id": "node:7069814016",
+      "kind": "hospital",
+      "lat": 21.1140033,
+      "lon": 79.0721387,
+      "name": "Dharmadhikari Hospital"
+    },
+    {
+      "id": "node:7069927138",
+      "kind": "hospital",
+      "lat": 21.2185295,
+      "lon": 79.1772041,
+      "name": "Asha Hospital (Asha Institute Of Medical Sciences and Research Centre)"
+    },
+    {
+      "id": "node:7070250997",
+      "kind": "hospital",
+      "lat": 21.1343905,
+      "lon": 79.0789475,
+      "name": "Shiv Ganga Hospital and Critical Care Centre"
+    },
+    {
+      "id": "node:7072544602",
+      "kind": "hospital",
+      "lat": 21.1420996,
+      "lon": 79.0625967,
+      "name": "Dr. Uddanwadikar Maternity and Eye Hospital"
+    },
+    {
+      "id": "node:7072544669",
+      "kind": "hospital",
+      "lat": 21.1594502,
+      "lon": 79.1216214,
+      "name": "Khidmat Charitable Hospital and Research Centre"
+    },
+    {
+      "id": "node:7072999696",
+      "kind": "hospital",
+      "lat": 21.1492842,
+      "lon": 79.1125066,
+      "name": "Saboo Hospital"
+    },
+    {
+      "id": "node:7073765591",
+      "kind": "hospital",
+      "lat": 21.1457408,
+      "lon": 79.0611362,
+      "name": "Sparsh Clinics"
+    },
+    {
+      "id": "node:7073879402",
+      "kind": "hospital",
+      "lat": 21.1889909,
+      "lon": 79.1028795,
+      "name": "Anantwar Eye Hospital"
+    },
+    {
+      "id": "node:7073949839",
+      "kind": "hospital",
+      "lat": 21.1331934,
+      "lon": 79.0780275,
+      "name": "Shat Ayu Critical Care Polytrauma Centre and Multispeciality Hospital"
+    },
+    {
+      "id": "node:7073949851",
+      "kind": "hospital",
+      "lat": 21.170971,
+      "lon": 79.0842837,
+      "name": "Suraj Eye Institute - Nagpur"
+    },
+    {
+      "id": "node:7073949857",
+      "kind": "hospital",
+      "lat": 21.1029083,
+      "lon": 79.0676889,
+      "name": "Sarakshi Netralaya"
+    },
+    {
+      "id": "node:7073961688",
+      "kind": "hospital",
+      "lat": 21.13199,
+      "lon": 79.0806694,
+      "name": "Avanti Institute Of Cardiology"
+    },
+    {
+      "id": "node:7074541552",
+      "kind": "hospital",
+      "lat": 21.1300424,
+      "lon": 79.1156374,
+      "name": "Lotus Hospitaland Research Centre and Maternity Home"
+    },
+    {
+      "id": "node:7074541565",
+      "kind": "hospital",
+      "lat": 21.1398562,
+      "lon": 79.0635395,
+      "name": "Sankalp Maternity Hospital, Nagpur"
+    },
+    {
+      "id": "node:7076374565",
+      "kind": "hospital",
+      "lat": 21.1378492,
+      "lon": 79.0784231,
+      "name": "Gandhi Hospital"
+    },
+    {
+      "id": "node:7076529368",
+      "kind": "hospital",
+      "lat": 21.2171518,
+      "lon": 79.2027609,
+      "name": "Hope Multispeciality Hospital and Research Centre"
+    },
+    {
+      "id": "node:7076557568",
+      "kind": "hospital",
+      "lat": 21.1732546,
+      "lon": 79.100786,
+      "name": "Mukerji Nursing Home and Research Centre"
+    },
+    {
+      "id": "node:7076566995",
+      "kind": "hospital",
+      "lat": 21.1731771,
+      "lon": 79.1008303,
+      "name": "Ambade Eye Hospital"
+    },
+    {
+      "id": "node:7077739387",
+      "kind": "hospital",
+      "lat": 21.1306606,
+      "lon": 79.1180256,
+      "name": "Rajgire Hospital"
+    },
+    {
+      "id": "node:7079640584",
+      "kind": "hospital",
+      "lat": 21.1356908,
+      "lon": 79.0765931,
+      "name": "Rajan Neonatal Care Unit"
+    },
+    {
+      "id": "node:7079665735",
+      "kind": "hospital",
+      "lat": 21.1543273,
+      "lon": 79.1058527,
+      "name": "Vyas Hospital, Gandhibagh"
+    },
+    {
+      "id": "node:7080141270",
+      "kind": "hospital",
+      "lat": 21.1307648,
+      "lon": 79.0983157,
+      "name": "Deoghare Hospital"
+    },
+    {
+      "id": "node:7080205253",
+      "kind": "hospital",
+      "lat": 21.1386285,
+      "lon": 79.0799533,
+      "name": "Suprathet Hospital"
+    },
+    {
+      "id": "node:7080269629",
+      "kind": "hospital",
+      "lat": 21.1487226,
+      "lon": 79.1242875,
+      "name": "Anuradha Back Pain and Endoscopic Spinal Surgery Centre"
+    },
+    {
+      "id": "node:7081227376",
+      "kind": "hospital",
+      "lat": 21.1328507,
+      "lon": 79.0704462,
+      "name": "Krims Apollo Hospital"
+    },
+    {
+      "id": "node:7082370191",
+      "kind": "hospital",
+      "lat": 21.1340716,
+      "lon": 79.0741584,
+      "name": "Gananam Surgical and Maternity Home"
+    },
+    {
+      "id": "node:7082370261",
+      "kind": "hospital",
+      "lat": 21.1367904,
+      "lon": 79.0632968,
+      "name": "Matru Sewa Sangh"
+    },
+    {
+      "id": "node:7082738947",
+      "kind": "hospital",
+      "lat": 21.1258567,
+      "lon": 79.1167384,
+      "name": "Shree Hospitals and Critical Care Centre"
+    },
+    {
+      "id": "node:7083272480",
+      "kind": "hospital",
+      "lat": 21.132947,
+      "lon": 79.070752,
+      "name": "Marathe Child Care Hospital"
+    },
+    {
+      "id": "node:7085731336",
+      "kind": "hospital",
+      "lat": 21.1296767,
+      "lon": 79.1145059,
+      "name": "Green City Multispeciality Hospital"
+    },
+    {
+      "id": "node:7085742099",
+      "kind": "hospital",
+      "lat": 21.1048151,
+      "lon": 79.1034655,
+      "name": "Keshav Hospital, Nagpur"
+    },
+    {
+      "id": "node:7085742171",
+      "kind": "hospital",
+      "lat": 21.1182656,
+      "lon": 79.0329489,
+      "name": "Akruti Hospital"
+    },
+    {
+      "id": "node:7085878697",
+      "kind": "hospital",
+      "lat": 21.1502736,
+      "lon": 78.9947489,
+      "name": "Asha Maternity Children's Hospital"
+    },
+    {
+      "id": "node:7086532338",
+      "kind": "hospital",
+      "lat": 21.1566605,
+      "lon": 79.097733,
+      "name": "Hadi Children Hospital"
+    },
+    {
+      "id": "node:7086532371",
+      "kind": "hospital",
+      "lat": 21.1252581,
+      "lon": 79.1174231,
+      "name": "Mother and Child Care Hospital"
+    },
+    {
+      "id": "node:7086558492",
+      "kind": "hospital",
+      "lat": 21.1362178,
+      "lon": 79.0686049,
+      "name": "Sunflower Hospitals"
+    },
+    {
+      "id": "node:7087131453",
+      "kind": "hospital",
+      "lat": 21.1291592,
+      "lon": 79.1144277,
+      "name": "Dashputra Hospital"
+    },
+    {
+      "id": "node:7210907275",
+      "kind": "hospital",
+      "lat": 21.1375455,
+      "lon": 79.0804095,
+      "name": "Mahajan Children Hospital"
+    },
+    {
+      "id": "node:7210920507",
+      "kind": "hospital",
+      "lat": 21.1566836,
+      "lon": 79.1032447,
+      "name": "Dorlikar Orthopaedic bone Hospital"
+    },
+    {
+      "id": "node:7210920512",
+      "kind": "hospital",
+      "lat": 21.1565637,
+      "lon": 79.1013995,
+      "name": "Faheem Qureshi Hospital"
+    },
+    {
+      "id": "node:7210920517",
+      "kind": "hospital",
+      "lat": 21.1345018,
+      "lon": 79.0755145,
+      "name": "Dr. Alankar A Ramteke, Arthritis & Joint Replacement Clinic"
+    },
+    {
+      "id": "node:7210920522",
+      "kind": "hospital",
+      "lat": 21.1337848,
+      "lon": 79.0747858,
+      "name": "Bodhankar Childrens Hospital"
+    },
+    {
+      "id": "node:7210950205",
+      "kind": "hospital",
+      "lat": 21.1259103,
+      "lon": 79.0634899,
+      "name": "Torney Maternity And Laparoscopy Hospital"
+    },
+    {
+      "id": "node:7226796627",
+      "kind": "hospital",
+      "lat": 21.074906,
+      "lon": 78.95416,
+      "name": "Rural Hospital Hingana"
+    },
+    {
+      "id": "node:7226796631",
+      "kind": "hospital",
+      "lat": 21.15405,
+      "lon": 79.094649,
+      "name": "Indira Gandhi Government Medical College and Hospital"
+    },
+    {
+      "id": "node:7226796638",
+      "kind": "hospital",
+      "lat": 21.119365,
+      "lon": 79.129212,
+      "name": "Super speciality Hospital"
+    },
+    {
+      "id": "node:7226796683",
+      "kind": "hospital",
+      "lat": 21.13521,
+      "lon": 79.090839,
+      "name": "Isolation Hospital Imamwada, Nagpur"
+    },
+    {
+      "id": "node:7226989681",
+      "kind": "hospital",
+      "lat": 21.2139197,
+      "lon": 79.1990031,
+      "name": "SDH, Kamptee"
+    },
+    {
+      "id": "node:7226989739",
+      "kind": "hospital",
+      "lat": 21.1755377,
+      "lon": 79.1024618,
+      "name": "Dr. Babasaheb Ambedkar Hospital and Research Centre, Nagpur"
+    },
+    {
+      "id": "node:7628156061",
+      "kind": "hospital",
+      "lat": 21.2146505,
+      "lon": 79.1978246,
+      "name": "Rathi Hospital"
+    },
+    {
+      "id": "node:7628156063",
+      "kind": "hospital",
+      "lat": 21.2087879,
+      "lon": 79.0657403,
+      "name": "Barade Nursing Home"
+    },
+    {
+      "id": "node:7628156070",
+      "kind": "hospital",
+      "lat": 21.23745,
+      "lon": 79.0835488,
+      "name": "Mahagenco Hospital"
+    },
+    {
+      "id": "node:7628156072",
+      "kind": "hospital",
+      "lat": 21.2165973,
+      "lon": 79.1933812,
+      "name": "Kazmi Nursing Home"
+    },
+    {
+      "id": "node:7628156078",
+      "kind": "hospital",
+      "lat": 21.211403,
+      "lon": 79.0644769,
+      "name": "Sanjeevani Multispeciality Hospital"
+    },
+    {
+      "id": "node:7628156084",
+      "kind": "hospital",
+      "lat": 21.2158795,
+      "lon": 79.1907628,
+      "name": "Mehta Hospital"
+    },
+    {
+      "id": "node:7628156112",
+      "kind": "hospital",
+      "lat": 21.231689,
+      "lon": 79.0863977,
+      "name": "Titarmare Hospital"
+    },
+    {
+      "id": "node:7628156113",
+      "kind": "hospital",
+      "lat": 21.2765575,
+      "lon": 79.1088665,
+      "name": "Uma Memorial Hospital"
+    },
+    {
+      "id": "node:7628156114",
+      "kind": "hospital",
+      "lat": 21.2496605,
+      "lon": 79.2384427,
+      "name": "Jawaharlal Nehru Hospital"
+    },
+    {
+      "id": "node:7628156116",
+      "kind": "hospital",
+      "lat": 21.2146906,
+      "lon": 79.2017327,
+      "name": "Mahure Hospital"
+    },
+    {
+      "id": "node:7628156117",
+      "kind": "hospital",
+      "lat": 21.2902492,
+      "lon": 79.1024954,
+      "name": "Chankapur Hospital"
+    },
+    {
+      "id": "node:7628156124",
+      "kind": "hospital",
+      "lat": 21.278085,
+      "lon": 79.1098235,
+      "name": "Dr. Gudadhe Hospital"
+    },
+    {
+      "id": "node:7628156132",
+      "kind": "hospital",
+      "lat": 21.2182705,
+      "lon": 79.1900692,
+      "name": "Relief Hospital"
+    },
+    {
+      "id": "node:7628156133",
+      "kind": "hospital",
+      "lat": 21.223652,
+      "lon": 79.196447,
+      "name": "Cantonment Board Hospital"
+    },
+    {
+      "id": "node:7628156138",
+      "kind": "hospital",
+      "lat": 21.2726342,
+      "lon": 79.1196065,
+      "name": "MSEB Hospital"
+    },
+    {
+      "id": "node:7628156139",
+      "kind": "hospital",
+      "lat": 21.2084852,
+      "lon": 79.1832714,
+      "name": "Life Line Hospital"
+    },
+    {
+      "id": "node:7629203212",
+      "kind": "hospital",
+      "lat": 21.1855423,
+      "lon": 79.0699354,
+      "name": "Mujawar Nursing Home"
+    },
+    {
+      "id": "node:7629203213",
+      "kind": "hospital",
+      "lat": 21.1727983,
+      "lon": 79.0914599,
+      "name": "Jamshed Ji Tata Municipal Hospital"
+    },
+    {
+      "id": "node:7629203214",
+      "kind": "hospital",
+      "lat": 21.172099,
+      "lon": 79.1010707,
+      "name": "Parlewar Hospital"
+    },
+    {
+      "id": "node:7629203215",
+      "kind": "hospital",
+      "lat": 21.144979,
+      "lon": 79.083428,
+      "name": "Dik Hospital"
+    },
+    {
+      "id": "node:7629203216",
+      "kind": "hospital",
+      "lat": 21.154584,
+      "lon": 79.0848019,
+      "name": "Kingsway Hospitals"
+    },
+    {
+      "id": "node:7629203218",
+      "kind": "hospital",
+      "lat": 21.152421,
+      "lon": 79.096272,
+      "name": "Yadav Multispeciality Hospital"
+    },
+    {
+      "id": "node:7629203219",
+      "kind": "hospital",
+      "lat": 21.164788,
+      "lon": 79.096779,
+      "name": "Dr. Wahane Nursing Home"
+    },
+    {
+      "id": "node:7629203220",
+      "kind": "hospital",
+      "lat": 21.1311587,
+      "lon": 79.0814864,
+      "name": "Heart Hospital"
+    },
+    {
+      "id": "node:7629203222",
+      "kind": "hospital",
+      "lat": 21.169052,
+      "lon": 79.0790331,
+      "name": "Metro Multi Speciality Hospital"
+    },
+    {
+      "id": "node:7629203223",
+      "kind": "hospital",
+      "lat": 21.1734185,
+      "lon": 79.0940751,
+      "name": "Nalin Hospital"
+    },
+    {
+      "id": "node:7629203225",
+      "kind": "hospital",
+      "lat": 21.183289,
+      "lon": 79.0623556,
+      "name": "Osmania Nursing Home"
+    },
+    {
+      "id": "node:7629203227",
+      "kind": "hospital",
+      "lat": 21.137428,
+      "lon": 79.084511,
+      "name": "Green City Hospital"
+    },
+    {
+      "id": "node:7629203228",
+      "kind": "hospital",
+      "lat": 21.1576155,
+      "lon": 79.0824063,
+      "name": "VIMS Hospital"
+    },
+    {
+      "id": "node:7629203230",
+      "kind": "hospital",
+      "lat": 21.164649,
+      "lon": 79.0972288,
+      "name": "Life Line Hospital"
+    },
+    {
+      "id": "node:7629203232",
+      "kind": "hospital",
+      "lat": 21.172195,
+      "lon": 79.097981,
+      "name": "Dapke Children Hospital"
+    },
+    {
+      "id": "node:7629203233",
+      "kind": "hospital",
+      "lat": 21.158751,
+      "lon": 79.101871,
+      "name": "Multani Hospital"
+    },
+    {
+      "id": "node:7629203236",
+      "kind": "hospital",
+      "lat": 21.146752,
+      "lon": 79.0537139,
+      "name": "Dr. B.R. Shukla Hospital"
+    },
+    {
+      "id": "node:7629203239",
+      "kind": "hospital",
+      "lat": 21.1807407,
+      "lon": 79.1129537,
+      "name": "Best Orthopaedic Surgeon"
+    },
+    {
+      "id": "node:7629203240",
+      "kind": "hospital",
+      "lat": 21.1718675,
+      "lon": 79.1002384,
+      "name": "Nitnavare Hospital"
+    },
+    {
+      "id": "node:7629203241",
+      "kind": "hospital",
+      "lat": 21.1588822,
+      "lon": 79.0970395,
+      "name": "Central Hospital"
+    },
+    {
+      "id": "node:7629203242",
+      "kind": "hospital",
+      "lat": 21.1389067,
+      "lon": 79.0617659,
+      "name": "Sai Eye Hospital"
+    },
+    {
+      "id": "node:7629203243",
+      "kind": "hospital",
+      "lat": 21.146746,
+      "lon": 79.052967,
+      "name": "Dr. Vasalti Raut General Hospital"
+    },
+    {
+      "id": "node:7629203245",
+      "kind": "hospital",
+      "lat": 21.133639,
+      "lon": 79.0834775,
+      "name": "Dr. Pandit Hospital"
+    },
+    {
+      "id": "node:7629203246",
+      "kind": "hospital",
+      "lat": 21.1329749,
+      "lon": 79.0839237,
+      "name": "Super Hospital"
+    },
+    {
+      "id": "node:7629203247",
+      "kind": "hospital",
+      "lat": 21.1297589,
+      "lon": 79.0829058,
+      "name": "Safal Hospital"
+    },
+    {
+      "id": "node:7629203248",
+      "kind": "hospital",
+      "lat": 21.137766,
+      "lon": 79.078871,
+      "name": "Arora Hospital"
+    },
+    {
+      "id": "node:7629203249",
+      "kind": "hospital",
+      "lat": 21.1371222,
+      "lon": 79.0845415,
+      "name": "Dr. Yogesh Waikar Child Gastroenterologist, Hepatologist & Endoscopist"
+    },
+    {
+      "id": "node:7629203250",
+      "kind": "hospital",
+      "lat": 21.1732144,
+      "lon": 79.0912115,
+      "name": "Bocardo Hospital"
+    },
+    {
+      "id": "node:7629203251",
+      "kind": "hospital",
+      "lat": 21.19086,
+      "lon": 79.0778128,
+      "name": "Madnani Hospital"
+    },
+    {
+      "id": "node:7629203252",
+      "kind": "hospital",
+      "lat": 21.1836122,
+      "lon": 79.079189,
+      "name": "Kunal Hospital"
+    },
+    {
+      "id": "node:7629203253",
+      "kind": "hospital",
+      "lat": 21.1772445,
+      "lon": 79.055454,
+      "name": "Welkin Multispeciality Hospital"
+    },
+    {
+      "id": "node:7629203254",
+      "kind": "hospital",
+      "lat": 21.1498,
+      "lon": 79.041272,
+      "name": "Royal Hospital"
+    },
+    {
+      "id": "node:7629203256",
+      "kind": "hospital",
+      "lat": 21.1836297,
+      "lon": 79.0647607,
+      "name": "Kalbande Hospital"
+    },
+    {
+      "id": "node:7629203261",
+      "kind": "hospital",
+      "lat": 21.1483782,
+      "lon": 79.0501856,
+      "name": "Icon Hospital - Super speciality Hospital"
+    },
+    {
+      "id": "node:7629203262",
+      "kind": "hospital",
+      "lat": 21.1380696,
+      "lon": 79.079879,
+      "name": "Colours Children Hospital"
+    },
+    {
+      "id": "node:7629203263",
+      "kind": "hospital",
+      "lat": 21.1822365,
+      "lon": 79.0606076,
+      "name": "Meher Nursing Home"
+    },
+    {
+      "id": "node:7629203265",
+      "kind": "hospital",
+      "lat": 21.1868133,
+      "lon": 79.0796389,
+      "name": "Usha Memorial Hospital"
+    },
+    {
+      "id": "node:7629203266",
+      "kind": "hospital",
+      "lat": 21.1832222,
+      "lon": 79.0858336,
+      "name": "Apex Hospital"
+    },
+    {
+      "id": "node:7629203267",
+      "kind": "hospital",
+      "lat": 21.1405412,
+      "lon": 79.0853012,
+      "name": "Criticare Hospital & Research Institute"
+    },
+    {
+      "id": "node:7629203268",
+      "kind": "hospital",
+      "lat": 21.134379,
+      "lon": 79.075048,
+      "name": "Nectar Hospital"
+    },
+    {
+      "id": "node:7629203269",
+      "kind": "hospital",
+      "lat": 21.136587,
+      "lon": 79.0796834,
+      "name": "Columbia Hospital"
+    },
+    {
+      "id": "node:7629203271",
+      "kind": "hospital",
+      "lat": 21.190002,
+      "lon": 79.071641,
+      "name": "Arogyam Superspeciality Hospital"
+    },
+    {
+      "id": "node:7629203275",
+      "kind": "hospital",
+      "lat": 21.1447187,
+      "lon": 79.0567217,
+      "name": "Dande Hospital"
+    },
+    {
+      "id": "node:7629203276",
+      "kind": "hospital",
+      "lat": 21.175561,
+      "lon": 79.1085787,
+      "name": "Dr. M Hospital"
+    },
+    {
+      "id": "node:7629203277",
+      "kind": "hospital",
+      "lat": 21.1524244,
+      "lon": 79.1036542,
+      "name": "Orthonova Hospital"
+    },
+    {
+      "id": "node:7629203278",
+      "kind": "hospital",
+      "lat": 21.1741447,
+      "lon": 79.0766306,
+      "name": "Dr. Mohammad Zakir"
+    },
+    {
+      "id": "node:7629203279",
+      "kind": "hospital",
+      "lat": 21.1380677,
+      "lon": 79.0852427,
+      "name": "Neuron Hospital"
+    },
+    {
+      "id": "node:7629203280",
+      "kind": "hospital",
+      "lat": 21.1324857,
+      "lon": 79.0782776,
+      "name": "Nelson Mother and Child Care Hospital"
+    },
+    {
+      "id": "node:7629203282",
+      "kind": "hospital",
+      "lat": 21.1409282,
+      "lon": 79.058237,
+      "name": "Chinmaya Children & Surgical Hospital"
+    },
+    {
+      "id": "node:7629203286",
+      "kind": "hospital",
+      "lat": 21.1770142,
+      "lon": 79.103885,
+      "name": "Tirpude Hospital"
+    },
+    {
+      "id": "node:7629203287",
+      "kind": "hospital",
+      "lat": 21.1340647,
+      "lon": 79.0821294,
+      "name": "Wockartd Hospital"
+    },
+    {
+      "id": "node:7629203290",
+      "kind": "hospital",
+      "lat": 21.172552,
+      "lon": 79.098436,
+      "name": "Godani Multi Speciality Hospital"
+    },
+    {
+      "id": "node:7629203291",
+      "kind": "hospital",
+      "lat": 21.1757579,
+      "lon": 79.0512447,
+      "name": "R. R. Nursing Home"
+    },
+    {
+      "id": "node:7629203294",
+      "kind": "hospital",
+      "lat": 21.1833863,
+      "lon": 79.0919452,
+      "name": "Gurbani Hospital"
+    },
+    {
+      "id": "node:7629203295",
+      "kind": "hospital",
+      "lat": 21.1719022,
+      "lon": 79.0998343,
+      "name": "Shashwat Hospital"
+    },
+    {
+      "id": "node:7629203298",
+      "kind": "hospital",
+      "lat": 21.1701724,
+      "lon": 79.0962576,
+      "name": "Venus Critical Care Hospital"
+    },
+    {
+      "id": "node:7629203300",
+      "kind": "hospital",
+      "lat": 21.1327063,
+      "lon": 79.0830804,
+      "name": "Pandit Maternity & Nursing Home"
+    },
+    {
+      "id": "node:7629203301",
+      "kind": "hospital",
+      "lat": 21.1348675,
+      "lon": 79.0785363,
+      "name": "Healthcity Children Hospital"
+    },
+    {
+      "id": "node:7631501022",
+      "kind": "hospital",
+      "lat": 21.1490972,
+      "lon": 79.1176121,
+      "name": "Manorama Hospital"
+    },
+    {
+      "id": "node:7631501023",
+      "kind": "hospital",
+      "lat": 21.1240082,
+      "lon": 79.1180338,
+      "name": "Wanjari Hospital"
+    },
+    {
+      "id": "node:7631501024",
+      "kind": "hospital",
+      "lat": 21.0947765,
+      "lon": 79.0797539,
+      "name": "Iris Eye Hospital"
+    },
+    {
+      "id": "node:7631501025",
+      "kind": "hospital",
+      "lat": 21.1240692,
+      "lon": 79.1170231,
+      "name": "Suryodaya Multispeciality Hospital"
+    },
+    {
+      "id": "node:7631501026",
+      "kind": "hospital",
+      "lat": 21.127863,
+      "lon": 79.1142545,
+      "name": "Anmol Maternity & Nursing Home"
+    },
+    {
+      "id": "node:7631501027",
+      "kind": "hospital",
+      "lat": 21.1456602,
+      "lon": 78.9744567,
+      "name": "City Line Multispeciality Hospital"
+    },
+    {
+      "id": "node:7631501028",
+      "kind": "hospital",
+      "lat": 21.0932935,
+      "lon": 79.0777707,
+      "name": "Child Hospital"
+    },
+    {
+      "id": "node:7631501029",
+      "kind": "hospital",
+      "lat": 21.1537193,
+      "lon": 79.0043565,
+      "name": "Pandagare Hospital"
+    },
+    {
+      "id": "node:7631501030",
+      "kind": "hospital",
+      "lat": 21.1003517,
+      "lon": 79.073112,
+      "name": "Puri Hospital and Maternity Home"
+    },
+    {
+      "id": "node:7631501031",
+      "kind": "hospital",
+      "lat": 21.086449,
+      "lon": 79.090388,
+      "name": "NewLife Hospital"
+    },
+    {
+      "id": "node:7631501033",
+      "kind": "hospital",
+      "lat": 21.145237,
+      "lon": 79.12203,
+      "name": "Somani Hospital"
+    },
+    {
+      "id": "node:7631501037",
+      "kind": "hospital",
+      "lat": 21.1203707,
+      "lon": 79.1049421,
+      "name": "Shree Vighnaharta Hospital"
+    },
+    {
+      "id": "node:7631501038",
+      "kind": "hospital",
+      "lat": 21.147794,
+      "lon": 79.13432,
+      "name": "Biranjan Hospital"
+    },
+    {
+      "id": "node:7631501040",
+      "kind": "hospital",
+      "lat": 21.097166,
+      "lon": 79.1021542,
+      "name": "Yashoda Hospital"
+    },
+    {
+      "id": "node:7631501041",
+      "kind": "hospital",
+      "lat": 21.1259157,
+      "lon": 79.1046481,
+      "name": "Panacea Multi Speciality Hospital"
+    },
+    {
+      "id": "node:7631501043",
+      "kind": "hospital",
+      "lat": 21.15098,
+      "lon": 79.160277,
+      "name": "Shri Bhawani Multispeciality Hospital and Research Institute"
+    },
+    {
+      "id": "node:7631501045",
+      "kind": "hospital",
+      "lat": 21.1008055,
+      "lon": 79.0666607,
+      "name": "Kherde Maternity & Nursing Home"
+    },
+    {
+      "id": "node:7631501046",
+      "kind": "hospital",
+      "lat": 21.1634485,
+      "lon": 78.9946994,
+      "name": "P.D. Hospital"
+    },
+    {
+      "id": "node:7631501047",
+      "kind": "hospital",
+      "lat": 21.157358,
+      "lon": 79.001041,
+      "name": "Bharadwaj Hospital"
+    },
+    {
+      "id": "node:7631501048",
+      "kind": "hospital",
+      "lat": 21.1064785,
+      "lon": 79.119803,
+      "name": "Pushpachakra Hospital"
+    },
+    {
+      "id": "node:7631501049",
+      "kind": "hospital",
+      "lat": 21.115819,
+      "lon": 79.057005,
+      "name": "Kalpataru Hospital"
+    },
+    {
+      "id": "node:7631501050",
+      "kind": "hospital",
+      "lat": 21.1075867,
+      "lon": 79.1171192,
+      "name": "Indira Hospital"
+    },
+    {
+      "id": "node:7631501051",
+      "kind": "hospital",
+      "lat": 21.1484275,
+      "lon": 79.1202037,
+      "name": "Shri Ameya Hospital"
+    },
+    {
+      "id": "node:7631501052",
+      "kind": "hospital",
+      "lat": 21.137334,
+      "lon": 79.116817,
+      "name": "Narmada Ratan Taori Hospital"
+    },
+    {
+      "id": "node:7631501053",
+      "kind": "hospital",
+      "lat": 21.1781655,
+      "lon": 79.1233803,
+      "name": "HCG NCHRI Cancer Centre"
+    },
+    {
+      "id": "node:7631501054",
+      "kind": "hospital",
+      "lat": 21.122916,
+      "lon": 79.1025949,
+      "name": "Sure care Multispeciality Hospital"
+    },
+    {
+      "id": "node:7631501055",
+      "kind": "hospital",
+      "lat": 21.1474812,
+      "lon": 79.1336117,
+      "name": "Auro Critical Care Hospital"
+    },
+    {
+      "id": "node:7631501056",
+      "kind": "hospital",
+      "lat": 21.131135,
+      "lon": 79.1172712,
+      "name": "Adishakti Hospital"
+    },
+    {
+      "id": "node:7631501057",
+      "kind": "hospital",
+      "lat": 21.1165322,
+      "lon": 79.0375271,
+      "name": "Life Springs Hospital"
+    },
+    {
+      "id": "node:7631501059",
+      "kind": "hospital",
+      "lat": 21.1052967,
+      "lon": 79.1096776,
+      "name": "Omkar Nursing Home"
+    },
+    {
+      "id": "node:7631501062",
+      "kind": "hospital",
+      "lat": 21.1518648,
+      "lon": 78.9982591,
+      "name": "Hadole Hospital"
+    },
+    {
+      "id": "node:7631501063",
+      "kind": "hospital",
+      "lat": 21.148474,
+      "lon": 79.131429,
+      "name": "Radiance Hospital"
+    },
+    {
+      "id": "node:7631501064",
+      "kind": "hospital",
+      "lat": 21.132872,
+      "lon": 79.11968,
+      "name": "Gananam Hospital"
+    },
+    {
+      "id": "node:7631501066",
+      "kind": "hospital",
+      "lat": 21.118341,
+      "lon": 79.064347,
+      "name": "Aparajit Orthopaedic & Maternity Nursing Home"
+    },
+    {
+      "id": "node:7631501068",
+      "kind": "hospital",
+      "lat": 21.0895132,
+      "lon": 79.0784084,
+      "name": "KRIMS Hospitals"
+    },
+    {
+      "id": "node:7631501069",
+      "kind": "hospital",
+      "lat": 21.1480333,
+      "lon": 79.1204414,
+      "name": "Safe Hands Hospitals"
+    },
+    {
+      "id": "node:7631501070",
+      "kind": "hospital",
+      "lat": 21.1254292,
+      "lon": 79.0593904,
+      "name": "Renuka Maternity & ENT Hospital"
+    },
+    {
+      "id": "node:7631501071",
+      "kind": "hospital",
+      "lat": 21.1066567,
+      "lon": 79.1197293,
+      "name": "Shri Krupa Hospital"
+    },
+    {
+      "id": "node:7631501072",
+      "kind": "hospital",
+      "lat": 21.147904,
+      "lon": 79.123308,
+      "name": "Kimmatkar Orthopaedic Hospital"
+    },
+    {
+      "id": "node:7631501074",
+      "kind": "hospital",
+      "lat": 21.118874,
+      "lon": 79.0649341,
+      "name": "Deshmukh Hospital"
+    },
+    {
+      "id": "node:7631501075",
+      "kind": "hospital",
+      "lat": 21.1169542,
+      "lon": 79.0564945,
+      "name": "Ear Nose & Throat Hospital"
+    },
+    {
+      "id": "node:7631501076",
+      "kind": "hospital",
+      "lat": 21.1108614,
+      "lon": 79.0683627,
+      "name": "Naik Hospital"
+    },
+    {
+      "id": "node:7631501078",
+      "kind": "hospital",
+      "lat": 21.131205,
+      "lon": 79.110519,
+      "name": "Shreemayi Hospital"
+    },
+    {
+      "id": "node:7631501079",
+      "kind": "hospital",
+      "lat": 21.128076,
+      "lon": 79.1140436,
+      "name": "Barad Hospital"
+    },
+    {
+      "id": "node:7631501080",
+      "kind": "hospital",
+      "lat": 21.1154272,
+      "lon": 79.0508885,
+      "name": "Dr. Arvind Kinge General Hospital"
+    },
+    {
+      "id": "node:7631501082",
+      "kind": "hospital",
+      "lat": 21.110765,
+      "lon": 79.0718571,
+      "name": "Kalpavruksha Hospital"
+    },
+    {
+      "id": "node:7631501083",
+      "kind": "hospital",
+      "lat": 21.15414,
+      "lon": 78.9987487,
+      "name": "ESI Hospital"
+    },
+    {
+      "id": "node:7631501085",
+      "kind": "hospital",
+      "lat": 21.1437162,
+      "lon": 79.122457,
+      "name": "Chakole Government Hospital"
+    },
+    {
+      "id": "node:7631501086",
+      "kind": "hospital",
+      "lat": 21.129294,
+      "lon": 79.113319,
+      "name": "Shahu Hospital"
+    },
+    {
+      "id": "node:7631501087",
+      "kind": "hospital",
+      "lat": 21.1200212,
+      "lon": 79.1230947,
+      "name": "Jafri Hospital and Research Centre"
+    },
+    {
+      "id": "node:7631501088",
+      "kind": "hospital",
+      "lat": 21.124545,
+      "lon": 79.138924,
+      "name": "Anurag Multi Specialty Hospital"
+    },
+    {
+      "id": "node:7631501091",
+      "kind": "hospital",
+      "lat": 21.15403,
+      "lon": 79.010109,
+      "name": "Well Treat Multispeciality Hospital"
+    },
+    {
+      "id": "node:7631501092",
+      "kind": "hospital",
+      "lat": 21.1145409,
+      "lon": 79.0426266,
+      "name": "Shri Swami Samarth Hospital"
+    },
+    {
+      "id": "node:7631501093",
+      "kind": "hospital",
+      "lat": 21.0909407,
+      "lon": 79.07665,
+      "name": "Utkarsha Nursing Home"
+    },
+    {
+      "id": "node:7631501094",
+      "kind": "hospital",
+      "lat": 21.1491465,
+      "lon": 79.1129312,
+      "name": "Gandhi Nursing Home and Cocoon Test Tube Baby Centre"
+    },
+    {
+      "id": "node:7631501095",
+      "kind": "hospital",
+      "lat": 21.1390503,
+      "lon": 79.1207165,
+      "name": "Santaji Hospital"
+    },
+    {
+      "id": "node:7631501096",
+      "kind": "hospital",
+      "lat": 21.117059,
+      "lon": 79.1268798,
+      "name": "Samarpan Nursing Home"
+    },
+    {
+      "id": "node:7631501097",
+      "kind": "hospital",
+      "lat": 21.1705617,
+      "lon": 79.1292917,
+      "name": "Sartaj Hospital"
+    },
+    {
+      "id": "node:7631501098",
+      "kind": "hospital",
+      "lat": 21.138248,
+      "lon": 79.1164206,
+      "name": "S D Hospital"
+    },
+    {
+      "id": "node:7631501100",
+      "kind": "hospital",
+      "lat": 21.1537663,
+      "lon": 79.0085423,
+      "name": "Welltreat Hospital"
+    },
+    {
+      "id": "node:7631501101",
+      "kind": "hospital",
+      "lat": 21.1511647,
+      "lon": 78.9963283,
+      "name": "Navjeevan Hospital"
+    },
+    {
+      "id": "node:7631501102",
+      "kind": "hospital",
+      "lat": 21.152789,
+      "lon": 79.1191913,
+      "name": "Om Multispeciality Hospital"
+    },
+    {
+      "id": "node:7631501105",
+      "kind": "hospital",
+      "lat": 21.12538,
+      "lon": 79.117298,
+      "name": "Bhelonde Child Hospital & Multispeciality Hospital"
+    },
+    {
+      "id": "node:7631501107",
+      "kind": "hospital",
+      "lat": 21.1182417,
+      "lon": 79.0648616,
+      "name": "Vedansha Hospital"
+    },
+    {
+      "id": "node:7631501108",
+      "kind": "hospital",
+      "lat": 21.116194,
+      "lon": 79.038361,
+      "name": "Mrutyunjai Hospital"
+    },
+    {
+      "id": "node:7631501109",
+      "kind": "hospital",
+      "lat": 21.1306712,
+      "lon": 79.1178421,
+      "name": "Abhiyog Hospital"
+    },
+    {
+      "id": "node:7631501111",
+      "kind": "hospital",
+      "lat": 21.1436586,
+      "lon": 78.987331,
+      "name": "Ordinance Factory Hospital"
+    },
+    {
+      "id": "node:7908231910",
+      "kind": "police",
+      "lat": 21.136913,
+      "lon": 79.1220575,
+      "name": "Nandanvan Police Station"
+    },
+    {
+      "id": "node:8805734866",
+      "kind": "hospital",
+      "lat": 21.0356706,
+      "lon": 79.0264124,
+      "name": "All India Institute of Medical Sciences , Nagpur"
+    },
+    {
+      "id": "node:8805764599",
+      "kind": "hospital",
+      "lat": 21.1280221,
+      "lon": 79.1140026,
+      "name": "Mogre Children Hospital"
+    },
+    {
+      "id": "node:8805781144",
+      "kind": "hospital",
+      "lat": 21.189091,
+      "lon": 79.105162,
+      "name": "Hope Hospital"
+    },
+    {
+      "id": "node:8806023876",
+      "kind": "hospital",
+      "lat": 21.1460772,
+      "lon": 79.0660212,
+      "name": "Ganga Care Hospital Limited"
+    },
+    {
+      "id": "node:8806074452",
+      "kind": "hospital",
+      "lat": 21.1515056,
+      "lon": 79.1218843,
+      "name": "NewEra Hospital"
+    },
+    {
+      "id": "node:8806102893",
+      "kind": "hospital",
+      "lat": 21.1204386,
+      "lon": 79.0427671,
+      "name": "Viveka Hospital"
+    },
+    {
+      "id": "node:8806123945",
+      "kind": "hospital",
+      "lat": 21.190499,
+      "lon": 79.0913554,
+      "name": "Lifeline hospital"
+    },
+    {
+      "id": "node:8913989969",
+      "kind": "hospital",
+      "lat": 21.1142819,
+      "lon": 79.0564727,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:10285002109",
+      "kind": "hospital",
+      "lat": 21.1281645,
+      "lon": 79.0938826,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "node:10561643054",
+      "kind": "hospital",
+      "lat": 21.1081278,
+      "lon": 79.0811599,
+      "name": "Suyog Hospital"
+    },
+    {
+      "id": "node:10632883389",
+      "kind": "hospital",
+      "lat": 21.0753125,
+      "lon": 79.0626595,
+      "name": "PROPOSED SITE"
+    },
+    {
+      "id": "node:11012353292",
+      "kind": "hospital",
+      "lat": 21.1965069,
+      "lon": 79.0786109,
+      "name": "Remedia Hospital"
+    },
+    {
+      "id": "node:11019832297",
+      "kind": "fire_station",
+      "lat": 21.2495332,
+      "lon": 79.0817629,
+      "name": "Mahadula Fire Station"
+    },
+    {
+      "id": "node:11351141869",
+      "kind": "hospital",
+      "lat": 21.1048001,
+      "lon": 79.1131296,
+      "name": "Tambe Hospital"
+    },
+    {
+      "id": "node:11351141870",
+      "kind": "hospital",
+      "lat": 21.1235966,
+      "lon": 79.1111558,
+      "name": "Dr. Sunil V. Bajaj"
+    },
+    {
+      "id": "node:11387104749",
+      "kind": "hospital",
+      "lat": 21.1545986,
+      "lon": 79.0848229,
+      "name": "Kingsway Hospital"
+    },
+    {
+      "id": "node:12539173416",
+      "kind": "hospital",
+      "lat": 21.1014632,
+      "lon": 79.1019221,
+      "name": "Medinine Hospital"
+    },
+    {
+      "id": "node:12593350543",
+      "kind": "hospital",
+      "lat": 21.1033595,
+      "lon": 79.0655119,
+      "name": "Arogyam Superspeciality Hospital"
+    },
+    {
+      "id": "node:13921081502",
+      "kind": "police",
+      "lat": 21.2154877,
+      "lon": 79.1917985,
+      "name": "Kamptee Police Station"
+    },
+    {
+      "id": "node:14099205099",
+      "kind": "hospital",
+      "lat": 21.2835757,
+      "lon": 79.102294,
+      "name": "Shantidevi Orthopedic And Multi Care Hospital"
+    },
+    {
+      "id": "way:250080497",
+      "kind": "police",
+      "lat": 21.1186348,
+      "lon": 79.0605649,
+      "name": "Regional Police Training School"
+    },
+    {
+      "id": "way:253403396",
+      "kind": "hospital",
+      "lat": 21.1278882,
+      "lon": 79.097146,
+      "name": "Nagpur Government Hospital"
+    },
+    {
+      "id": "way:387319559",
+      "kind": "police",
+      "lat": 21.1284745,
+      "lon": 79.0679656,
+      "name": "Unnamed police"
+    },
+    {
+      "id": "way:387788295",
+      "kind": "fire_station",
+      "lat": 21.1197367,
+      "lon": 79.1144003,
+      "name": "Fire Brigade and Emergency Services, Sakkardara"
+    },
+    {
+      "id": "way:388171913",
+      "kind": "hospital",
+      "lat": 21.1198767,
+      "lon": 79.1044322,
+      "name": "KMG Hospital"
+    },
+    {
+      "id": "way:390612803",
+      "kind": "hospital",
+      "lat": 21.122712,
+      "lon": 79.1046923,
+      "name": "Niyakshi Hospital"
+    },
+    {
+      "id": "way:444726451",
+      "kind": "hospital",
+      "lat": 21.1856964,
+      "lon": 79.0795105,
+      "name": "ALEXIS MULTISPECIALITY HOSPITAL PVT. LTD."
+    },
+    {
+      "id": "way:463130898",
+      "kind": "hospital",
+      "lat": 21.1755759,
+      "lon": 79.0785295,
+      "name": "Mental Hospital"
+    },
+    {
+      "id": "way:463386324",
+      "kind": "fire_station",
+      "lat": 21.09551,
+      "lon": 79.0481961,
+      "name": "Unnamed fire station"
+    },
+    {
+      "id": "way:463386325",
+      "kind": "fire_station",
+      "lat": 21.0954831,
+      "lon": 79.0481338,
+      "name": "Unnamed fire station"
+    },
+    {
+      "id": "way:658048548",
+      "kind": "hospital",
+      "lat": 21.1394594,
+      "lon": 79.119997,
+      "name": "SevenStar Hospital"
+    },
+    {
+      "id": "way:743687195",
+      "kind": "police",
+      "lat": 21.1258682,
+      "lon": 79.0687693,
+      "name": "Bajajnagar Police Station"
+    },
+    {
+      "id": "way:756311320",
+      "kind": "hospital",
+      "lat": 21.1322239,
+      "lon": 79.0541473,
+      "name": "Wockhardt Heart Hospital"
+    },
+    {
+      "id": "way:758158865",
+      "kind": "hospital",
+      "lat": 21.1286297,
+      "lon": 79.0613924,
+      "name": "Central India Institute Of Medical Sciences"
+    },
+    {
+      "id": "way:848874344",
+      "kind": "hospital",
+      "lat": 21.0276568,
+      "lon": 79.0329731,
+      "name": "National Cancer Institute"
+    },
+    {
+      "id": "way:958733124",
+      "kind": "hospital",
+      "lat": 21.1263384,
+      "lon": 79.0970532,
+      "name": "GMC building"
+    },
+    {
+      "id": "way:1141413826",
+      "kind": "hospital",
+      "lat": 21.0753987,
+      "lon": 79.0627458,
+      "name": "PROPOSED SITE"
+    },
+    {
+      "id": "way:1160425716",
+      "kind": "hospital",
+      "lat": 21.1345765,
+      "lon": 79.07737,
+      "name": "Darda Hospital & Maternity Home"
+    },
+    {
+      "id": "way:1196751922",
+      "kind": "hospital",
+      "lat": 21.0916787,
+      "lon": 78.9729223,
+      "name": "Shanta Hospital"
+    },
+    {
+      "id": "way:1241317281",
+      "kind": "hospital",
+      "lat": 21.1497135,
+      "lon": 79.0993242,
+      "name": "Harishchandra Healthcare Pvt Ltd"
+    },
+    {
+      "id": "way:1272267466",
+      "kind": "hospital",
+      "lat": 21.1273876,
+      "lon": 79.1136373,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "way:1272268373",
+      "kind": "hospital",
+      "lat": 21.1267376,
+      "lon": 79.1137382,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "way:1274052830",
+      "kind": "hospital",
+      "lat": 21.1360939,
+      "lon": 79.1081718,
+      "name": "Shree Multispecialtiy Hospital"
+    },
+    {
+      "id": "way:1274055024",
+      "kind": "hospital",
+      "lat": 21.1339698,
+      "lon": 79.1007236,
+      "name": "Unnamed hospital"
+    },
+    {
+      "id": "way:1274055965",
+      "kind": "hospital",
+      "lat": 21.1359553,
+      "lon": 79.1081766,
+      "name": "Gastrologist and Liver Diseases"
+    },
+    {
+      "id": "way:1274057540",
+      "kind": "police",
+      "lat": 21.1294512,
+      "lon": 79.1140883,
+      "name": "Unnamed police"
+    }
+  ],
+  "at": "2026-12-04T13:40:01.459306+00:00",
+  "source": "OpenStreetMap contributors via Overpass",
+  "license": "ODbL",
+  "attribution": "https://www.openstreetmap.org/copyright",
+  "operational_availability_verified": false
+}

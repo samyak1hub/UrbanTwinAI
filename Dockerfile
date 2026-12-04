@@ -1,3 +1,10 @@
+FROM python:3.12-slim-bookworm AS emergency-topology
+WORKDIR /build
+COPY scripts/export_emergency_topology.py ./scripts/
+COPY simulation/traffic/network/nagpur.net.xml ./simulation/traffic/network/
+COPY frontend/public/data/traffic_roads.geojson ./frontend/public/data/
+RUN python scripts/export_emergency_topology.py
+
 # Stage 1: Build React frontend
 FROM node:24-bookworm-slim AS frontend-builder
 
@@ -8,6 +15,8 @@ COPY frontend/package*.json ./
 RUN npm ci
 
 COPY frontend/ ./
+
+COPY --from=emergency-topology /build/frontend/public/data/emergency/topology.json ./public/data/emergency/topology.json
 
 RUN npm run build
 
