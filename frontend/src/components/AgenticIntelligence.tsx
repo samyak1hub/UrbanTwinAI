@@ -1,3 +1,4 @@
+import ScenarioLab from './ScenarioLab'
 import { useState } from 'react'
 import { Brain, Activity, Droplets, Wind, Zap, Shield, ArrowRight, Database } from 'lucide-react'
 import './AgenticIntelligence.css'
@@ -49,6 +50,7 @@ export default function AgenticIntelligence() {
       {result.experiments.map(e=><article key={e.id} className="agent-experiment"><Brain size={24}/><div><h4>{e.proposal}</h4><p>Evidence: {e.evidence.join(' + ')}</p><p>{e.limitation}</p></div></article>)}
       <details className="agent-audit"><summary>Evaluation metadata and limitations</summary><p>Evaluated: {result.evaluated_at}</p>{result.limitations.map(l=><p key={l}>{l}</p>)}</details>
     </div>}
+    <ScenarioLab/>
     <p className="agent-notice"><Shield size={16}/> Simulation and modeled evidence only. Human review required. No autonomous dispatch or infrastructure control.</p>
   </section>
 }
