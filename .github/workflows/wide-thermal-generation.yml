@@ -1,0 +1,23 @@
+name: Wide Thermal Generation
+on:
+  push:
+    branches: [phase11-1-advanced-satellite]
+    paths: ['scripts/generate_wide_temperature.py', '.github/workflows/wide-thermal-generation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio planetary-computer pystac-client
+      - run: python -m scripts.generate_wide_temperature
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wide-thermal
+          path: wide-heat-output/
