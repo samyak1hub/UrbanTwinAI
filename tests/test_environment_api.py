@@ -34,3 +34,18 @@ class EnvironmentApiTests(unittest.TestCase):
             for key in ('prediction','reference','persistence'):
                 self.assertTrue(0 <= row[key] < float('inf'))
         self.assertIn('No live inference', payload['limitations'])
+
+    def test_replay_dates(self):
+        client = TestClient(app)
+        url = '/api/v1/environment/forecast/replay'
+        dates = client.get(url).json()['available_dates']
+        self.assertEqual(len(dates), 7)
+        self.assertEqual(dates, sorted(set(dates)))
+        for date in dates:
+            response = client.get(url, params={'date': date})
+            self.assertEqual(response.status_code, 200)
+            payload = response.json()
+            self.assertTrue(payload['issue_time_utc'].startswith(date+'T'))
+            self.assertEqual(len(payload['predictions']), 4)
+            self.assertFalse(payload['operational_validated'])
+        self.assertEqual(client.get(url, params={'date':'2025-01-01'}).status_code, 404)
