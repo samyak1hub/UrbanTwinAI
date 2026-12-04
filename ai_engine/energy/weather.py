@@ -1,11 +1,14 @@
 """Modeled weather source for hypothetical energy scenarios."""
 import json
+import logging
 import math
 import time
 from datetime import datetime, timedelta, timezone
 from threading import Lock
 from urllib.parse import urlencode
 from urllib.request import urlopen
+
+logger = logging.getLogger(__name__)
 
 class WeatherUnavailable(RuntimeError):
     pass
@@ -54,5 +57,6 @@ class SolarWeatherService:
                 self.retry_at = 0
                 return self.cached
             except (OSError, ValueError, KeyError, TypeError, OverflowError) as exc:
+                logger.warning("Energy weather retrieval failed: %s: %s", type(exc).__name__, str(exc)[:300])
                 self.retry_at = self.clock()+60
                 raise WeatherUnavailable("Weather source temporarily unavailable") from exc
