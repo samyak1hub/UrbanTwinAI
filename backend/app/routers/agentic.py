@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import logging
 from fastapi import APIRouter, Query, Response
 from ai_engine.agentic import adapters
-from ai_engine.agentic.coordinator import coordinate
+from ai_engine.agentic.agents import run_agents
 
 router = APIRouter(prefix="/api/v1/agentic", tags=["Research Agentic Intelligence"])
 log = logging.getLogger(__name__)
@@ -30,7 +30,7 @@ def scenario(response: Response,
         collect(lambda: energy.scenario(Response(), 5, .8, 5, "residential", .02), adapters.energy),
         adapters.emergency({}, now),
     ]
-    result = coordinate(observations)
+    result = run_agents(observations)
     result["scenario"] = {"traffic": traffic_scenario, "minute": minute, "rainfall_mm_h": rainfall}
     result["evaluated_at"] = now.isoformat()
     return result
