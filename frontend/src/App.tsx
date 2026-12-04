@@ -198,7 +198,7 @@ function App() {
               title={item.label}
               aria-current={active === item.id ? 'page' : undefined}
               className={active === item.id ? 'active' : ''}
-              onClick={event => { event.preventDefault(); if (active !== item.id) { window.history.pushState(null, '', '#' + item.id); setActive(item.id) } }}
+              onClick={event => { event.preventDefault(); if (window.location.hash !== '#' + item.id) window.history.pushState(null, '', '#' + item.id); setActive(item.id) }}
             >
               <item.icon size={19}/>
               {!collapsed && <span>{item.label}</span>}
