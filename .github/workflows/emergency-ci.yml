@@ -33,3 +33,19 @@ jobs:
       - run: npm ci
       - run: node --experimental-strip-types --test tests/emergencyRouting.test.ts tests/emergencyDataset.test.ts
       - run: npm run build
+  production-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t urbantwin-emergency-ci .
+      - run: |
+          docker run -d --name emergency-ci -p 8000:8000 urbantwin-emergency-ci
+          trap 'docker logs emergency-ci; docker rm -f emergency-ci' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/api/v1/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:8000/api/v1/health
+          curl -fsS http://localhost:8000/data/emergency/topology.json -o /tmp/topology.json
+          python3 -c 'import json; assert len(json.load(open("/tmp/topology.json"))) > 0'
