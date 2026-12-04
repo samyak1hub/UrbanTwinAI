@@ -25,3 +25,23 @@ test('Nagpur directed road geometry and replay data support connected routes',()
  const route=shortestPath(edges,pair.from,next.to)
  assert.ok(route&&route.distanceKm>0&&route.minutes>0)
 })
+
+test('mapped facilities have reachable nearby road endpoints',()=>{
+ const network=read('traffic_roads.geojson')
+ const facilities=read('emergency/facilities.json').rows
+ const key=(p:number[])=>[p[1],p[0]].map(v=>v.toFixed(6)).join(',')
+ const edges=network.features.filter((f:any)=>f.properties.passenger_access&&f.geometry.coordinates.length>=2).map((f:any)=>{
+ const p=f.properties,c=f.geometry.coordinates
+ return {id:p.edge_id,from:key(c[0]),to:key(c[c.length-1]),km:p.length_m/1000,speedKmh:p.speed_limit_kmh}
+ }).filter((e:any)=>e.from!==e.to&&e.km>0&&e.speedKmh>0&&Number.isFinite(e.km)&&Number.isFinite(e.speedKmh))
+ const nodes=[...new Set<string>(edges.flatMap((e:any)=>[e.from,e.to]))]
+ function nearest(lat:number,lon:number){
+ let best='',distance=0.5
+ for(const node of nodes){const [a,b]=node.split(',').map(Number);const d=111.2*Math.hypot(a-lat,(b-lon)*Math.cos(lat*Math.PI/180));if(d<distance){best=node;distance=d}}
+ return best
+ }
+ const start=nearest(21.1458,79.0882)
+ assert.ok(start,'City centre must snap to road network')
+ const hospitals=facilities.filter((f:any)=>f.kind==='hospital').sort((a:any,b:any)=>Math.hypot(a.lat-21.1458,a.lon-79.0882)-Math.hypot(b.lat-21.1458,b.lon-79.0882)).slice(0,5)
+ assert.ok(hospitals.some((f:any)=>{const end=nearest(f.lat,f.lon);return end&&end!==start&&shortestPath(edges,start,end,'time')!==null}),'Expected at least one reachable shortlisted hospital')
+})
