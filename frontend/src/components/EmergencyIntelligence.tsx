@@ -96,7 +96,7 @@ export default function EmergencyIntelligence(){
  const [point,setPoint]=useState<[number,number]>([21.1458,79.0882])
  const [next,setNext]=useState(()=>Math.max(0,...cachedIncidents().map(i=>i.id))+1)
  const [storageOk,setStorageOk]=useState(true)
- useEffect(()=>{setStorageOk(save(INCIDENTS,localIncidents))},[localIncidents])
+ useEffect(()=>{const ok=save(INCIDENTS,localIncidents);const timer=setTimeout(()=>setStorageOk(ok),0);return ()=>clearTimeout(timer)},[localIncidents])
  const candidates=facilityCandidates(point,kind,facilities)
  const [routingData,setRoutingData]=useState<Awaited<ReturnType<typeof loadRoutingData>>|null>(null)
  const [frameIndex,setFrameIndex]=useState(0)
@@ -106,7 +106,7 @@ export default function EmergencyIntelligence(){
  const routeGeneration=useRef(0)
  const [routingBusy,setRoutingBusy]=useState(false)
  const [route,setRoute]=useState<{lines:[number,number][][];name:string;km:number;minutes:number;observed:number;count:number;floodKnown:number;baselineMinutes:number}|null>(null)
- useEffect(()=>{routeGeneration.current++;setRoute(null);setRoutingStatus('')},[point,kind,frameIndex,facilities,floodEnabled,rain])
+ useEffect(()=>{routeGeneration.current++;const timer=setTimeout(()=>{setRoute(null);setRoutingStatus('')},0);return ()=>clearTimeout(timer)},[point,kind,frameIndex,facilities,floodEnabled,rain])
  async function calculateRoute(){
   const generation=++routeGeneration.current
   setRoutingBusy(true);setRoute(null);setRoutingStatus('Calculating simulation route...')
