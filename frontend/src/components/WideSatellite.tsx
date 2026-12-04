@@ -76,6 +76,23 @@ function WardAnalytics({pairs}:{pairs:{x:number;y:number;v:number;t:number}[]}){
  {wards&&<div style={{overflowX:'auto'}}><table><thead><tr><th>Boundary ID</th><th>Matched cells</th><th>Mean NDVI</th><th>Mean surface °C</th><th>Screening cells</th></tr></thead><tbody>{rows.map((r,i)=><tr key={i}><td>{r.id}</td><td>{r.n}</td><td>{r.ndvi?.toFixed(3)??'No coverage'}</td><td>{r.temp?.toFixed(2)??'No coverage'}</td><td>{r.candidates}</td></tr>)}</tbody></table></div>}</section>
 }
 
+
+function printSatelliteReport(lines:string[]){
+ const frame=document.createElement('iframe')
+ frame.title='Satellite intelligence printable report'
+ frame.style.cssText='position:fixed;width:0;height:0;border:0'
+ document.body.appendChild(frame)
+ const doc=frame.contentDocument,win=frame.contentWindow
+ if(!doc||!win){frame.remove();return}
+ doc.open()
+ doc.write('<!doctype html><html><head><title>UrbanTwinAI Satellite Intelligence Report</title><style>@page{size:A4;margin:18mm}body{font:12pt Arial,sans-serif;color:#172b36;line-height:1.5}h1{font-size:23pt}p{margin:8px 0}pre{white-space:pre-wrap;font:10pt monospace}</style></head><body></body></html>')
+ doc.close()
+ const title=doc.createElement('h1');title.textContent='UrbanTwinAI | Satellite intelligence';doc.body.appendChild(title)
+ for(const line of lines){const p=doc.createElement('p');p.textContent=line;doc.body.appendChild(p)}
+ win.addEventListener('afterprint',()=>frame.remove(),{once:true})
+ win.focus();win.print()
+}
+
 export default function WideSatellite(){
  const [grid,setGrid]=useState<Grid|null>(null)
  const [heat,setHeat]=useState<FeatureCollection|null>(null)
@@ -104,7 +121,23 @@ export default function WideSatellite(){
  <div style={{display:'flex',gap:16,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}><label>Layer <select value={mode} onChange={e=>setMode(e.target.value as Mode)}><option value="change">NDVI change</option><option value="ndvi_2025">2025 vegetation</option><option value="ndvi_2026">2026 vegetation</option><option value="mean_c" disabled={!heat}>Surface temperature</option><option value="landcover" disabled={!land}>Land cover (2021)</option></select></label><label>Opacity {Math.round(opacity*100)}% <input type="range" min="0.1" max="1" step=".05" value={opacity} onChange={e=>setOpacity(Number(e.target.value))}/></label><a href={mode==='landcover'?'/data/satellite/wide_landcover_grid.geojson':mode==='mean_c'?'/data/satellite/wide_temperature_grid.geojson':'/data/satellite/wide_grid.geojson'} download>Download GeoJSON</a></div>
  <MapContainer center={[21.15,79.09]} zoom={11} scrollWheelZoom={false} style={{height:560,width:'100%'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><GeoJSON key={mode} data={mode==='landcover'&&land?land:mode==='mean_c'&&heat?heat:grid} style={f=>({color:color(Number(mode==='landcover'?(f?.properties?.dominant_codes?.length===1?f.properties.dominant_codes[0]:0):f?.properties?.[mode])),weight:.3,fillOpacity:opacity})} onEachFeature={(f,l)=>{const p=f.properties;l.bindPopup(mode==='landcover'?'Dominant land-cover codes: '+(p.dominant_codes??[]).map(Number).join(', '):mode==='mean_c'?'Surface temperature: '+Number(p.mean_c).toFixed(2)+' °C':'2025: '+Number(p.ndvi_2025).toFixed(3)+' · 2026: '+Number(p.ndvi_2026).toFixed(3)+' · Change: '+Number(p.change).toFixed(3))}}/>{showCandidates&&analysis?.candidates.map(p=><CircleMarker key={p.x+':'+p.y} center={[p.y,p.x]} radius={4} pathOptions={{color:'#7c3aed',fillOpacity:.8,weight:1}}><Popup>Screening score: {p.score}/100 · NDVI: {p.v.toFixed(3)} · Surface temperature: {p.t.toFixed(2)} °C</Popup></CircleMarker>)}</MapContainer>
  <p>{mode==='landcover'?'2021 ESA WorldCover: green trees and grass, yellow cropland, red built-up, blue water, grey ties. Historical classification, not zoning. CC BY 4.0; contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.':mode==='mean_c'?'Blue: below 25 °C; yellow: 25–30 °C; orange: 30–35 °C; red: 35 °C and above. Landsat 9, November 19, 2026; surface temperature, not air temperature.':mode==='change'?'Red: below −0.1; orange: −0.1 to −0.03; grey: −0.03 to 0.03; light green: 0.03 to 0.1; dark green: above 0.1.':'Tan: below 0.2; light green: 0.2–0.4; green: 0.4–0.6; dark green: above 0.6.'}</p><p>Copernicus Sentinel-2 via Microsoft Planetary Computer. Nearest-neighbor 40 m samples; provisional calibration. NDVI change is not proof of vegetation loss or gain.</p></>}
- {analysis&&<section><h3>Environmental correlation</h3><p>Matched vegetation cells: {analysis.n} · Pearson r: {analysis.r===null?'Unavailable':analysis.r.toFixed(3)}</p><p>Exploratory greening screening cells: {analysis.candidates.length}</p><label><input type="checkbox" checked={showCandidates} onChange={e=>setShowCandidates(e.target.checked)}/> Show screening hotspots on map</label> <button type="button" onClick={downloadCandidates}>Export screening CSV</button><h4>Highest priority screening cells</h4><p>Heuristic score (0–100): 60% heat excess above 35 °C, capped at 10 °C; 40% vegetation deficit below NDVI 0.3, capped at 0.3. Not a validated risk or planting suitability score.</p><div style={{overflowX:'auto'}}><table><thead><tr><th>Latitude</th><th>Longitude</th><th>NDVI</th><th>Surface °C</th><th>Score</th></tr></thead><tbody>{analysis.candidates.slice(0,10).map(p=><tr key={p.x+':'+p.y}><td>{p.y.toFixed(5)}</td><td>{p.x.toFixed(5)}</td><td>{p.v.toFixed(3)}</td><td>{p.t.toFixed(2)}</td><td>{p.score}</td></tr>)}</tbody></table></div>{!analysis.candidates.length&&<p>No matched cells meet the screening thresholds.</p>}<p>Nearest thermal cell centre within 300 m; both layers require at least 80% valid samples. Screening thresholds: NDVI below 0.3 and surface temperature at least 35 °C. Different observation dates; association is not causation. Candidate cells require land-use and field verification.</p></section>}
+ {analysis&&<section><h3>Environmental correlation</h3><p>Matched vegetation cells: {analysis.n} · Pearson r: {analysis.r===null?'Unavailable':analysis.r.toFixed(3)}</p><p>Exploratory greening screening cells: {analysis.candidates.length}</p><label><input type="checkbox" checked={showCandidates} onChange={e=>setShowCandidates(e.target.checked)}/> Show screening hotspots on map</label> <button type="button" onClick={downloadCandidates}>Export screening CSV</button> <button type="button" onClick={()=>printSatelliteReport([
+ 'Nagpur provisional study rectangle | Research prototype',
+ 'Generated: '+new Date().toISOString(),
+ 'Vegetation: Sentinel-2, 3 December 2025 and 3 December 2026; provisional calibration.',
+ 'Temperature: Landsat 9, 19 November 2026; land surface temperature, not air temperature.',
+ 'Historical land cover: ESA WorldCover 2021, CC BY 4.0; contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.',
+ 'Vegetation grid cells: '+(grid?.metadata.cell_count??'Unavailable'),
+ 'Mean NDVI change: '+(grid?.metadata.mean_change.toFixed(4)??'Unavailable'),
+ 'Matched cells: '+analysis.n,
+ 'Pearson correlation: '+(analysis.r?.toFixed(3)??'Unavailable'),
+ 'Screening candidates: '+analysis.candidates.length,
+ 'Top 10 screening locations (latitude, longitude, NDVI, surface temperature C, score):',
+ ...analysis.candidates.slice(0,10).map((p,i)=>[i+1,p.y.toFixed(5),p.x.toFixed(5),p.v.toFixed(3),p.t.toFixed(2),p.score].join(' | ')),
+ 'Method: nearest thermal centre within 300 m; minimum 80% valid samples. NDVI below 0.3 and temperature at least 35 C.',
+ 'Heuristic score: 60% normalized heat excess and 40% normalized vegetation deficit.',
+ 'Limitations: noncontemporaneous observations; association is not causation; not a validated planting suitability assessment. Field and land-use verification required. Imported ward statistics are not included in this report.'
+ ])}>Print / Save PDF report</button><h4>Highest priority screening cells</h4><p>Heuristic score (0–100): 60% heat excess above 35 °C, capped at 10 °C; 40% vegetation deficit below NDVI 0.3, capped at 0.3. Not a validated risk or planting suitability score.</p><div style={{overflowX:'auto'}}><table><thead><tr><th>Latitude</th><th>Longitude</th><th>NDVI</th><th>Surface °C</th><th>Score</th></tr></thead><tbody>{analysis.candidates.slice(0,10).map(p=><tr key={p.x+':'+p.y}><td>{p.y.toFixed(5)}</td><td>{p.x.toFixed(5)}</td><td>{p.v.toFixed(3)}</td><td>{p.t.toFixed(2)}</td><td>{p.score}</td></tr>)}</tbody></table></div>{!analysis.candidates.length&&<p>No matched cells meet the screening thresholds.</p>}<p>Nearest thermal cell centre within 300 m; both layers require at least 80% valid samples. Screening thresholds: NDVI below 0.3 and surface temperature at least 35 °C. Different observation dates; association is not causation. Candidate cells require land-use and field verification.</p></section>}
  {analysis&&<WardAnalytics pairs={analysis.pairs}/>}
  </section>
 }
