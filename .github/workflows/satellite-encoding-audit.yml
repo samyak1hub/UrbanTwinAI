@@ -1,0 +1,43 @@
+name: Satellite Encoding Audit
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-encoding-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  encoding:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pip install rasterio planetary-computer pystac
+      - name: Inspect original asset provenance
+        run: |
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+          from urllib.parse import urlsplit
+          import planetary_computer as pc
+          import pystac
+          import rasterio
+          endpoint = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/"
+          scene = "S2C_MSIL2A_20261203T051201_R019_T44QKJ_20261203T081407"
+          with urlopen(endpoint + scene, timeout=30) as response:
+              item = pystac.Item.from_dict(json.load(response))
+          for band in ("B04","B08"):
+              asset = item.assets[band]
+              print("ASSET", band, json.dumps(asset.to_dict()))
+              with rasterio.open(pc.sign(asset.href)) as ds:
+                  print("ENCODING", band, ds.dtypes, ds.tags(), ds.tags(1), ds.scales, ds.offsets)
+          manifest = item.assets["safe-manifest"]
+          with urlopen(pc.sign(manifest.href), timeout=30) as response:
+              raw = response.read(2000001)
+          assert len(raw) <= 2000000
+          import xml.etree.ElementTree as ET
+          root = ET.fromstring(raw)
+          for node in root.iter():
+              href = node.attrib.get("href","")
+              if href.endswith(("_B04_10m.jp2","_B08_10m.jp2")):
+                  print("ORIGINAL_PRODUCT_PATH", href)
+          PY
