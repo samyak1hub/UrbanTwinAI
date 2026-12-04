@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SatelliteHeat from './SatelliteHeat'
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet'
 import type { FeatureCollection } from 'geojson'
 
@@ -36,5 +37,6 @@ export default function SatelliteIntelligence() {
       <p>Acquired {grid.metadata.acquisition_utc.slice(0,10)} · {grid.metadata.source} · {grid.metadata.scope}.</p>
       <p>200 m nominal aggregated cells. Provisional calibration; original raster encoding not independently verified. NDVI threshold is not a land-cover classification.</p>
     </>}
+    <SatelliteHeat />
   </section>
 }
