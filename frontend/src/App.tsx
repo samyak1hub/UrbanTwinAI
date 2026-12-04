@@ -49,7 +49,10 @@ const FloodMap = lazy(() => import('./components/FloodMap'))
 
 const EnvironmentalIntelligence = lazy(() => import('./components/EnvironmentalIntelligence'))
 
+const EnergyIntelligence = lazy(() => import('./components/EnergyIntelligence'))
+
 const navigation = [
+  { id: 'energy', label: 'Energy intelligence', icon: Zap },
   { id: 'environment', label: 'Environmental intelligence', icon: Leaf },
   { id: 'flood', label: 'Flood intelligence', icon: Droplets },
   { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
@@ -388,6 +391,10 @@ function App() {
 
         <DeferredSection sectionId="environment" label="Environmental intelligence" active={active === 'environment'} minHeight={420}>
           <Suspense fallback={<section id="environment" className="panel">Loading environmental intelligence...</section>}><EnvironmentalIntelligence /></Suspense>
+        </DeferredSection>
+
+        <DeferredSection sectionId="energy" label="Energy intelligence" active={active === 'energy'} minHeight={420}>
+          <Suspense fallback={<section id="energy" className="panel">Loading energy intelligence...</section>}><EnergyIntelligence /></Suspense>
         </DeferredSection>
 
         <section id="modules" className="panel">

@@ -76,6 +76,9 @@ from backend.app.routers.environment import router as environment_router
 app.include_router(environment_router)
 
 
+from backend.app.routers.energy import router as energy_router
+app.include_router(energy_router, prefix="/api/v1")
+
 # Serve the production React frontend.
 FRONTEND_DIST = (
     Path(__file__).resolve().parents[2]
