@@ -1,6 +1,7 @@
 """Generate an attributed OSM facility snapshot; never replace it on failed retrieval."""
 import json
 import math
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -11,13 +12,23 @@ KINDS = {"hospital", "police", "fire_station"}
 TARGET = Path(__file__).resolve().parents[1] / "frontend/public/data/emergency/facilities.json"
 
 def main():
-    request = Request("https://overpass-api.de/api/interpreter",
-                      data=urlencode({"data": QUERY}).encode(),
-                      headers={"User-Agent": "UrbanTwinAI research snapshot generator"})
-    with urlopen(request, timeout=90) as response:
-        data = json.load(response)
-    if data.get("remark"):
-        raise RuntimeError("Overpass returned an incomplete response")
+    data = None
+    for endpoint in ("https://overpass-api.de/api/interpreter",
+                     "https://overpass.kumi.systems/api/interpreter"):
+        try:
+            request = Request(endpoint + "?" + urlencode({"data": QUERY}),
+                              headers={"User-Agent": "UrbanTwinAI research snapshot generator"})
+            with urlopen(request, timeout=60) as response:
+                candidate = json.load(response)
+            if candidate.get("remark") or not isinstance(candidate.get("elements"), list):
+                raise RuntimeError("Incomplete Overpass response")
+            data = candidate
+            break
+        except (OSError, ValueError, RuntimeError) as exc:
+            print(f"Source failed: {endpoint}: {exc}", flush=True)
+            time.sleep(5)
+    if data is None:
+        raise RuntimeError("All facility sources failed; existing snapshot retained")
     rows = {}
     for e in data["elements"]:
         kind = e.get("tags", {}).get("amenity")
