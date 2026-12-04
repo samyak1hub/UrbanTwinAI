@@ -54,3 +54,16 @@ def energy(payload):
                   "simulation", at, "Hypothetical 24-hour system",
                   ("Timestamp is interval end, not measurement.", "Mode: "+str(payload.get("mode", "unknown")),
                    "Not measured utility demand or outage risk."), payload.get("mode") == "historical_forecast_replay")
+
+def emergency(payload, evaluated_at):
+    rows = payload.get("incidents")
+    valid = payload.get("simulation_only") is True and isinstance(rows, list) and all(
+        isinstance(row, dict) and row.get("status") in ("Open", "Resolved")
+        and row.get("severity") in ("Low", "Moderate", "High", "Critical")
+        for row in rows)
+    value = sum(row["status"] == "Open" and row["severity"] == "Critical" for row in rows) if valid else None
+    return metric("emergency", "critical_open_scenarios", value, "scenarios",
+                  "UrbanTwin research incident store", "simulation", evaluated_at,
+                  "Authorized research scenario records",
+                  ("Not real incidents or medical triage.", "Timestamp is evaluation time.",
+                   "Count applies only to supplied records, not citywide incidents."))
