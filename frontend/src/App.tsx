@@ -55,7 +55,10 @@ const SatelliteIntelligence = lazy(() => import('./components/SatelliteIntellige
 
 const EmergencyIntelligence = lazy(() => import('./components/EmergencyIntelligence'))
 
+const AgenticIntelligence = lazy(() => import('./components/AgenticIntelligence'))
+
 const navigation = [
+  { id: 'agentic', label: 'Agentic intelligence', icon: Brain },
   { id: 'emergency', label: 'Emergency intelligence', icon: Shield },
   { id: 'satellite', label: 'Satellite intelligence', icon: Satellite },
   { id: 'energy', label: 'Energy intelligence', icon: Zap },
@@ -409,6 +412,10 @@ function App() {
 
         <DeferredSection sectionId="emergency" label="Emergency intelligence" active={active === 'emergency'} minHeight={620}>
           <Suspense fallback={<section id="emergency" className="panel">Loading emergency intelligence...</section>}><EmergencyIntelligence /></Suspense>
+        </DeferredSection>
+
+        <DeferredSection sectionId="agentic" label="Agentic intelligence" active={active === 'agentic'} minHeight={420}>
+          <Suspense fallback={<section id="agentic" className="panel">Loading agentic intelligence...</section>}><AgenticIntelligence /></Suspense>
         </DeferredSection>
 
         <section id="modules" className="panel">
