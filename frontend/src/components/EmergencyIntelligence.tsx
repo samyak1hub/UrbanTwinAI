@@ -2,7 +2,7 @@ import {adaptRoads,nearbyNodes,loadRoutingData} from './emergencyRoadAdapter'
 import {applyFloodStress,fetchFloodScores} from './emergencyFlood'
 import {shortestPath} from './emergencyRouting'
 import {facilityCandidates} from './emergencyCandidates'
-import {useState,useEffect} from 'react'
+import {useState,useEffect,useRef} from 'react'
 import {MapContainer,TileLayer,CircleMarker,Popup,Polyline,useMapEvents} from 'react-leaflet'
 type Facility={id:string;name:string;kind:string;lat:number;lon:number}
 type Incident={id:number;kind:string;severity:string;lat:number;lon:number;status:'Open'|'Resolved'}
@@ -103,10 +103,12 @@ export default function EmergencyIntelligence(){
  const [routingStatus,setRoutingStatus]=useState('')
  const [floodEnabled,setFloodEnabled]=useState(false)
  const [rain,setRain]=useState(50)
+ const routeGeneration=useRef(0)
  const [routingBusy,setRoutingBusy]=useState(false)
  const [route,setRoute]=useState<{lines:[number,number][][];name:string;km:number;minutes:number;observed:number;count:number;floodKnown:number;baselineMinutes:number}|null>(null)
- useEffect(()=>{setRoute(null);setRoutingStatus('')},[point,kind,frameIndex,facilities,floodEnabled,rain])
+ useEffect(()=>{routeGeneration.current++;setRoute(null);setRoutingStatus('')},[point,kind,frameIndex,facilities,floodEnabled,rain])
  async function calculateRoute(){
+  const generation=++routeGeneration.current
   setRoutingBusy(true);setRoute(null);setRoutingStatus('Calculating simulation route...')
   try{
    const data=routingData??await loadRoutingData(AbortSignal.timeout(30000))
@@ -133,8 +135,8 @@ export default function EmergencyIntelligence(){
     }
    }
    if(!best)throw Error('No connected route to the shortlisted facilities')
-   setRoute(best);setRoutingStatus('Simulation route calculated')
-  }catch(e){setRoutingStatus(String(e))}
+   if(generation===routeGeneration.current){setRoute(best);setRoutingStatus('Simulation route calculated')}
+  }catch(e){if(generation===routeGeneration.current)setRoutingStatus(String(e))}
   finally{setRoutingBusy(false)}
  }
  return <section id="emergency" className="panel">
