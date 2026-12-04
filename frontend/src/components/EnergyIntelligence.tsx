@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import './EnergyIntelligence.css'
 
 type Row = { interval_end_utc: string; generation_kwh: number | null; demand_kwh: number | null; surplus_kwh: number | null; deficit_kwh: number | null; self_consumed_kwh: number | null }
-type Result = { balance: { rows: Row[]; totals: Record<string, number | null>; complete: boolean }; weather: { retrieved_utc: string }; disclaimer: string }
+type Result = { balance: { rows: Row[]; totals: Record<string, number | null>; complete: boolean }; weather: { retrieved_utc: string; temperature_2m: number[]; shortwave_radiation: number[] }; disclaimer: string }
 const format = (v: number | null) => v == null ? 'Unavailable' : v.toFixed(2)
 const localTime = (s: string) => new Date(s).toLocaleString('en-IN', {timeZone:'Asia/Kolkata', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hour12:false})
 
@@ -40,6 +40,13 @@ export default function EnergyIntelligence() {
     {error && <p role="alert">{error}. Run scenario to retry.</p>}
     {result && <>
       <div className="energy-metrics">{Object.entries(result.balance.totals).map(([key,value])=><article key={key}><span>{key.replace('_kwh','').replaceAll('_',' ')}</span><strong>{format(value)}{value != null ? ' kWh':''}</strong></article>)}</div>
+      <h3>Environmental drivers</h3>
+      <p>Modeled outdoor temperature and horizontal solar radiation from the same weather window. Cooling demand increases above 26°C in the synthetic profile.</p>
+      <div className="energy-metrics">
+        <article><span>Peak outdoor temperature</span><strong>{format(Math.max(...result.weather.temperature_2m))} °C</strong></article>
+        <article><span>Peak hourly radiation</span><strong>{format(Math.max(...result.weather.shortwave_radiation))} W/m²</strong></article>
+      </div>
+      <p><a href="#environment">Explore environmental air quality</a>. Air pollution is not used to estimate PV output or electricity demand.</p>
       <h3>Hourly energy balance (IST interval end)</h3>
       <p>Solar generation / electricity demand. Each bar represents one hour.</p>
       <div className="energy-chart">{rows.map(r=><div className="energy-hour" key={r.interval_end_utc}><span>{localTime(r.interval_end_utc)}</span><div><div className="energy-solar" style={{width:((r.generation_kwh??0)/peak*100)+'%'}}/><div className="energy-demand" style={{width:((r.demand_kwh??0)/peak*100)+'%'}}/></div><span>{format(r.generation_kwh)} / {format(r.demand_kwh)}</span></div>)}</div>
