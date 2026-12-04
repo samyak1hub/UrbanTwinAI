@@ -1,7 +1,6 @@
 import { Radar } from 'lucide-react'
 import { TrafficCone } from 'lucide-react'
-import DeferredSection from './components/DeferredSection'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { MapContainer, TileLayer, CircleMarker, Popup, useMap } from 'react-leaflet'
 import {
   LayoutDashboard, Map, Layers, PanelLeftClose,
@@ -60,20 +59,20 @@ const AgenticIntelligence = lazy(() => import('./components/AgenticIntelligence'
 const TrafficExplainability = lazy(() => import('./components/TrafficExplainability'))
 
 const navigation = [
-  { id: 'explainability', label: 'Model explainability', icon: Brain },
-  { id: 'agentic', label: 'Agentic intelligence', icon: Brain },
-  { id: 'emergency', label: 'Emergency intelligence', icon: Shield },
-  { id: 'satellite', label: 'Satellite intelligence', icon: Satellite },
-  { id: 'energy', label: 'Energy intelligence', icon: Zap },
-  { id: 'environment', label: 'Environmental intelligence', icon: Leaf },
-  { id: 'flood', label: 'Flood intelligence', icon: Droplets },
-  { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
-  { id: 'scenario', label: 'Urban scenario lab', icon: Droplets },
-  { id: 'mobility', label: 'Mobility command centre', icon: Radar },
-  { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
-  { id: 'analytics', label: 'Urban analytics', icon: Database },
   { id: 'overview', label: 'City overview', icon: LayoutDashboard },
   { id: 'city-map', label: 'Spatial explorer', icon: Map },
+  { id: 'analytics', label: 'Urban analytics', icon: Database },
+  { id: 'mobility', label: 'Mobility command centre', icon: Radar },
+  { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
+  { id: 'explainability', label: 'Model explainability', icon: Brain },
+  { id: 'scenario', label: 'Urban scenario lab', icon: Droplets },
+  { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
+  { id: 'flood', label: 'Flood intelligence', icon: Droplets },
+  { id: 'environment', label: 'Environmental intelligence', icon: Leaf },
+  { id: 'energy', label: 'Energy intelligence', icon: Zap },
+  { id: 'satellite', label: 'Satellite intelligence', icon: Satellite },
+  { id: 'emergency', label: 'Emergency intelligence', icon: Shield },
+  { id: 'agentic', label: 'Agentic intelligence', icon: Brain },
   { id: 'modules', label: 'Intelligence modules', icon: Layers }
 ]
 
@@ -107,7 +106,15 @@ function MapResize() {
 
 function App() {
   const [collapsed, setCollapsed] = useState(false)
-  const [active, setActive] = useState('overview')
+  const [active, setActive] = useState(() => navigation.find(n => n.id === window.location.hash.slice(1))?.id ?? 'overview')
+  const workspace = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const sync = () => setActive(navigation.find(n => n.id === window.location.hash.slice(1))?.id ?? 'overview')
+    window.addEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync) }
+  }, [])
+  useEffect(() => { workspace.current?.scrollTo({top: 0, behavior: 'instant'}); window.scrollTo({top: 0, behavior: 'instant'}) }, [active])
   const [mapMode, setMapMode] = useState<'2D' | '3D'>('2D')
   const [city, setCity] = useState<City | null>(null)
   const [modules, setModules] = useState<Module[]>([])
@@ -189,9 +196,9 @@ function App() {
               key={item.id}
               href={`#${item.id}`}
               title={item.label}
-              aria-current={active === item.id ? 'location' : undefined}
+              aria-current={active === item.id ? 'page' : undefined}
               className={active === item.id ? 'active' : ''}
-              onClick={() => setActive(item.id)}
+              onClick={event => { event.preventDefault(); if (window.location.hash !== '#' + item.id) window.history.pushState(null, '', '#' + item.id); setActive(item.id) }}
             >
               <item.icon size={19}/>
               {!collapsed && <span>{item.label}</span>}
@@ -204,13 +211,13 @@ function App() {
           {!collapsed && (
             <div>
               <strong>Research workspace</strong>
-              <p>Nagpur pilot study · Phase 7</p>
+              <p>Nagpur · Research edition</p>
             </div>
           )}
         </div>
       </aside>
 
-      <main>
+      <main ref={workspace}>
         <div className="topbar">
           <div className="breadcrumb">
             Workspace <ChevronRight size={14}/> 
@@ -226,8 +233,8 @@ function App() {
         <header id="overview">
           <div>
             <div className="eyebrow">URBAN RESEARCH PLATFORM</div>
-            <h1>City overview</h1>
-            <p>Spatial intelligence and infrastructure planning.</p>
+            <h1>{navigation.find(n => n.id === active)?.label}</h1>
+            <p>Nagpur urban intelligence workspace</p>
           </div>
 
           <div className={`status ${operational ? 'online' : 'offline'}`}>
@@ -238,7 +245,7 @@ function App() {
 
         {error && <div className="error-message" role="alert">{error}</div>}
 
-        <section className="metrics">
+        {active === 'overview' && <><section className="metrics">
           <article>
             <div className="metric-label">
               Mapped buildings <Building2 size={19}/>
@@ -272,7 +279,8 @@ function App() {
           </article>
         </section>
 
-        <section id="city-map" className="panel map-panel">
+        <section className="workspace-launcher">{navigation.filter(n => n.id !== 'overview').map(n => <button key={n.id} onClick={() => {window.history.pushState(null, '', '#' + n.id); setActive(n.id)}}><n.icon size={24}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</section></>}
+        {active === 'city-map' && <section id="city-map" className="panel map-panel">
           <div className="panel-heading">
             <div>
               <h2>Spatial explorer</h2>
@@ -337,95 +345,32 @@ function App() {
             <span><Database size={13}/> OpenStreetMap</span>
             <span>Research visualization · Not a survey-grade model</span>
           </div>
-        </section>
+        </section>}
+        {active === 'analytics' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><UrbanAnalytics/></Suspense>}
 
-        <DeferredSection
-          sectionId="analytics"
-          label="Urban Analytics"
-          active={active === 'analytics'}
-          minHeight={420}
-        >
-          <Suspense fallback={
-            <section id="analytics" className="panel"
-              style={{ minHeight: 420 }}>
-              Loading Urban Analytics...
-            </section>
-          }>
-            <UrbanAnalytics />
-          </Suspense>
-        </DeferredSection>
+        {active === 'traffic' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><TrafficIntelligence/></Suspense>}
 
-        <DeferredSection
-          sectionId="traffic"
-          label="Traffic Intelligence"
-          active={active === 'traffic'}
-          minHeight={420}
-        >
-          <Suspense fallback={
-            <section id="traffic" className="panel"
-              style={{ minHeight: 420 }}>
-              Loading Traffic Intelligence...
-            </section>
-          }>
-            <TrafficIntelligence />
-          </Suspense>
-        </DeferredSection>
+        {active === 'mobility' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><TrafficCommandCentre/></Suspense>}
 
-        <DeferredSection
-          sectionId="mobility"
-          label="Mobility Command Centre"
-          active={active === 'mobility'}
-          minHeight={620}
-        >
-          <Suspense fallback={
-            <section id="mobility" className="panel"
-              style={{ minHeight: 620 }}>
-              Loading Mobility Command Centre...
-            </section>
-          }>
-            <TrafficCommandCentre />
-          </Suspense>
-        </DeferredSection>
+        {active === 'scenario' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><UrbanScenario/></Suspense>}
 
-        <DeferredSection sectionId="scenario" label="Urban scenario laboratory" active={active === 'scenario'} minHeight={360}>
-          <Suspense fallback={<section id="scenario" className="panel">Loading scenario laboratory...</section>}>
-            <UrbanScenario />
-          </Suspense>
-        </DeferredSection>
+        {active === 'elevation' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><ElevationMap/></Suspense>}
 
-        <DeferredSection sectionId="elevation" label="Elevation intelligence" active={active === 'elevation'} minHeight={620}>
-          <Suspense fallback={<section id="elevation" className="panel">Loading elevation intelligence...</section>}><ElevationMap /></Suspense>
-        </DeferredSection>
+        {active === 'flood' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><FloodMap/></Suspense>}
 
-        <DeferredSection sectionId="flood" label="Flood intelligence" active={active === 'flood'} minHeight={620}>
-          <Suspense fallback={<section id="flood" className="panel">Loading flood intelligence...</section>}><FloodMap /></Suspense>
-        </DeferredSection>
+        {active === 'environment' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><EnvironmentalIntelligence/></Suspense>}
 
-        <DeferredSection sectionId="environment" label="Environmental intelligence" active={active === 'environment'} minHeight={420}>
-          <Suspense fallback={<section id="environment" className="panel">Loading environmental intelligence...</section>}><EnvironmentalIntelligence /></Suspense>
-        </DeferredSection>
+        {active === 'energy' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><EnergyIntelligence/></Suspense>}
 
-        <DeferredSection sectionId="energy" label="Energy intelligence" active={active === 'energy'} minHeight={420}>
-          <Suspense fallback={<section id="energy" className="panel">Loading energy intelligence...</section>}><EnergyIntelligence /></Suspense>
-        </DeferredSection>
+        {active === 'satellite' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><SatelliteIntelligence/></Suspense>}
 
-        <DeferredSection sectionId="satellite" label="Satellite intelligence" active={active === 'satellite'} minHeight={620}>
-          <Suspense fallback={<section id="satellite" className="panel">Loading satellite intelligence...</section>}><SatelliteIntelligence /></Suspense>
-        </DeferredSection>
+        {active === 'emergency' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><EmergencyIntelligence/></Suspense>}
 
-        <DeferredSection sectionId="emergency" label="Emergency intelligence" active={active === 'emergency'} minHeight={620}>
-          <Suspense fallback={<section id="emergency" className="panel">Loading emergency intelligence...</section>}><EmergencyIntelligence /></Suspense>
-        </DeferredSection>
+        {active === 'agentic' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><AgenticIntelligence/></Suspense>}
 
-        <DeferredSection sectionId="agentic" label="Agentic intelligence" active={active === 'agentic'} minHeight={420}>
-          <Suspense fallback={<section id="agentic" className="panel">Loading agentic intelligence...</section>}><AgenticIntelligence /></Suspense>
-        </DeferredSection>
+        {active === 'explainability' && <Suspense fallback={<div className="loading" role="status">Loading workspace…</div>}><TrafficExplainability/></Suspense>}
 
-        <DeferredSection sectionId="explainability" label="Model explainability" active={active === 'explainability'} minHeight={420}>
-          <Suspense fallback={<section id="explainability" className="panel">Loading explanations...</section>}><TrafficExplainability /></Suspense>
-        </DeferredSection>
-
-        <section id="modules" className="panel">
+        {active === 'modules' && <section id="modules" className="panel">
           <div className="panel-heading">
             <div>
               <h2>Planning & intelligence</h2>
@@ -445,12 +390,12 @@ function App() {
               )
             })}
           </div>
-        </section>
+        </section>}
 
         <footer>
           <strong>UrbanTwin AI</strong>
           <span>Urban research and planning platform</span>
-          <span>Research edition · Phase 7</span>
+          <span>Research edition</span>
         </footer>
       </main>
     </div>

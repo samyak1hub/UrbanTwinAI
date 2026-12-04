@@ -27,6 +27,10 @@ const assert = require('node:assert/strict');
 
     await page.goto(process.env.URBANTWINAI_BASE_URL || 'http://127.0.0.1:8081');
 
+    // The overview no longer mounts the spatial workspace.
+    await page.locator('nav a[href="#city-map"]').click();
+    assert.equal(new URL(page.url()).hash, '#city-map');
+    assert.equal(await page.locator('nav a[aria-current="page"]').getAttribute('href'), '#city-map');
     const map = page.locator('#city-map');
 
     await map.locator('.leaflet-container').waitFor({

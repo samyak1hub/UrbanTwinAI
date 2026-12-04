@@ -37,8 +37,10 @@ const assert = require('node:assert/strict');
         'mobility',
         'modules'
       ]) {
-        await page.locator(`#${section}`)
-          .scrollIntoViewIfNeeded();
+        await page.locator(`nav a[href="#${section}"]`).click();
+        await page.locator(`#${section}`).waitFor({ state: 'visible' });
+        assert.equal(new URL(page.url()).hash, `#${section}`);
+        assert.equal(await page.locator('nav a[aria-current="page"]').getAttribute('href'), `#${section}`);
 
         await page.waitForTimeout(1500);
 
@@ -67,7 +69,8 @@ const assert = require('node:assert/strict');
         );
       }
 
-      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.locator('nav a[href="#overview"]').click();
+      await page.locator('#overview').waitFor({ state: 'visible' });
 
       await page.waitForTimeout(1000);
 

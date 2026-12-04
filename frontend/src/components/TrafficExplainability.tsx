@@ -30,11 +30,11 @@ export default function TrafficExplainability() {
       setError(e instanceof Error ? e.message : 'Explanation unavailable')
     } finally { setBusy(false) }
   }
-  return <section id="explainability" className="panel">
+  return <section id="explainability" className="panel explain-workspace">
     <div className="panel-heading"><div><h2>Traffic model explainability</h2><p>Understand simulation model predictions, not real-world causal effects.</p></div></div>
     <button disabled={busy} onClick={() => void load('global')}>Load global feature importance</button>
-    {global && <div><h3>{global.model} · {global.version}</h3><p>Method: {global.method}</p>
-      {global.features.slice(0, 15).map(f => <div key={f.feature} style={{marginBlock: 8}}><label>{f.feature} · {(f.importance * 100).toFixed(2)}%</label><progress aria-label={f.feature} value={f.importance} max={1} style={{width:'100%'}}/></div>)}
+    {global && <div className="explain-result"><h3>{global.model} · {global.version}</h3><p>Method: {global.method}</p>
+      {global.features.slice(0, 15).map(f => <div key={f.feature} className="explain-rank"><label>{f.feature} · {(f.importance * 100).toFixed(2)}%</label><progress aria-label={f.feature} value={f.importance} max={Math.max(...global.features.map(x=>x.importance),0.001)}/></div>)}
       {global.limitations.map(t => <p key={t}>{t}</p>)}
     </div>}
     <h3>Road-level attribution</h3>
@@ -46,12 +46,11 @@ export default function TrafficExplainability() {
     </form>
     {busy && <p role="status">Loading explanation…</p>}
     {error && <p role="alert">{error}</p>}
-    {local && (local.status !== 'ready' ? <p role="status">{local.reason ?? 'Attribution unavailable'}</p> : <div>
+    {local && (local.status !== 'ready' ? <p role="status">{local.reason ?? 'Attribution unavailable'}</p> : <div className="explain-result">
       <h4>{local.road_id} · {local.scenario} · forecast minute {local.forecast_minute}</h4>
-      <p>Predicted class: {local.predicted_class} · Model probability: {local.model_probability == null ? 'Unavailable' : (local.model_probability*100).toFixed(2)}%</p>
-      <p>Baseline probability: {local.base_value == null ? 'Unavailable' : (local.base_value*100).toFixed(2)}%</p>
+      <div className="explain-kpis"><article>Predicted class: {local.predicted_class} · Model probability: {local.model_probability == null ? 'Unavailable' : (local.model_probability*100).toFixed(2)}%</article><article>Baseline probability: {local.base_value == null ? 'Unavailable' : (local.base_value*100).toFixed(2)}%</article></div>
       <p>Signed contributions in percentage points (top 15 by magnitude).</p>
-      {local.contributions?.slice(0,15).map(f => <p key={f.feature}>{f.feature}: {f.contribution >= 0 ? '+' : ''}{(f.contribution*100).toFixed(3)} pp</p>)}
+      <div className="attribution-chart">{local.contributions?.slice(0,15).map(f => <div className="attribution-row" key={f.feature}><span>{f.feature}</span><div className="attribution-track"><i className={f.contribution >= 0 ? 'positive' : 'negative'} style={{width: (Math.abs(f.contribution)/Math.max(...(local.contributions ?? []).map(x=>Math.abs(x.contribution)),0.000001)*50)+'%'}}/></div><strong>{f.contribution >= 0 ? '+' : ''}{(f.contribution*100).toFixed(3)} pp</strong></div>)}</div>
       {local.limitations?.map(t => <p key={t}>{t}</p>)}
     </div>)}
   </section>
