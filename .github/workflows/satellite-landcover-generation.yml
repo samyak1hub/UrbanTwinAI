@@ -1,0 +1,34 @@
+name: Satellite Land Cover Generation
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['scripts/generate_satellite_landcover.py','.github/workflows/satellite-landcover-generation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio pystac-client planetary-computer
+      - run: python -m scripts.generate_satellite_landcover
+      - run: |
+          python - <<'PY'
+          import json
+          g=json.load(open("satellite-landcover-output/landcover_grid.geojson"))
+          assert len(g["features"])==600
+          assert sum(f["properties"]["valid_pixels"] for f in g["features"])==g["metadata"]["valid_pixels"]
+          for f in g["features"]:
+              p=f["properties"]
+              assert abs(sum(d["fraction"] for d in p["distribution"])-1)<1e-8
+              assert f["geometry"]["coordinates"][0][0]==f["geometry"]["coordinates"][0][-1]
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worldcover-grid
+          path: satellite-landcover-output/

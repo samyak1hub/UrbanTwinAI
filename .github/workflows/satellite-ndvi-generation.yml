@@ -1,0 +1,39 @@
+name: Satellite NDVI Generation
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-ndvi-generation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio planetary-computer pystac
+      - run: python -m scripts.generate_satellite_ndvi
+      - run: python -m scripts.export_satellite_grid
+      - name: Validate GIS output
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          g = json.loads(Path("satellite-output/ndvi_grid.geojson").read_text())
+          assert g["type"] == "FeatureCollection"
+          assert len(g["features"]) == 676
+          for f in g["features"]:
+              assert -1 <= f["properties"]["mean_ndvi"] <= 1
+              assert 0 < f["properties"]["valid_fraction"] <= 1
+              ring = f["geometry"]["coordinates"][0]
+              assert len(ring) == 5 and ring[0] == ring[-1]
+          print("Verified GIS cells:", len(g["features"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nagpur-ndvi-prototype
+          path: satellite-output/

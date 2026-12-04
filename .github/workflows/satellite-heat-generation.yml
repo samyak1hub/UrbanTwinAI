@@ -1,0 +1,24 @@
+name: Satellite Heat Generation
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['scripts/generate_satellite_temperature.py', 'scripts/export_satellite_heat_grid.py', '.github/workflows/satellite-heat-generation.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio pystac-client planetary-computer
+      - run: python -m scripts.generate_satellite_temperature
+      - run: python -m scripts.export_satellite_heat_grid
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nagpur-surface-temperature-research
+          path: satellite-heat-output/

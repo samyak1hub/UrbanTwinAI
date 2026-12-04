@@ -1,0 +1,46 @@
+name: Satellite Calibration Audit
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-calibration-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy planetary-computer pystac
+      - run: python -m unittest discover -s tests -p test_satellite_ndvi.py -v
+      - name: Inspect source calibration
+        run: |
+          python - <<'PY'
+          import json
+          import xml.etree.ElementTree as ET
+          from urllib.request import urlopen
+          import planetary_computer as pc
+          import pystac
+          endpoint = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/"
+          scene = "S2C_MSIL2A_20261203T051201_R019_T44QKJ_20261203T081407"
+          with urlopen(endpoint + scene, timeout=30) as response:
+              item = pystac.Item.from_dict(json.load(response))
+          print("PRODUCT_PROPERTIES", json.dumps(item.properties, default=str))
+          print("ASSET_KEYS", list(item.assets))
+          for key, asset in item.assets.items():
+              if key == "product-metadata":
+                  print("METADATA_ASSET", key)
+                  with urlopen(pc.sign(asset.href), timeout=30) as response:
+                      raw = response.read(4000001)
+                  if len(raw) > 4000000:
+                      raise ValueError("Metadata exceeds limit")
+                  root = ET.fromstring(raw)
+                  for element in root.iter():
+                      tag = element.tag.split("}")[-1]
+                      if "QUANTIFICATION" in tag or "ADD_OFFSET" in tag or tag == "PROCESSING_BASELINE":
+                          print("CALIBRATION", tag, element.attrib, element.text)
+          PY

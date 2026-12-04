@@ -1,0 +1,56 @@
+name: Satellite Browser Check
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['frontend/**','.github/workflows/satellite-browser-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/satellite-preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright'
+          const browser=await chromium.launch({headless:true})
+          try {
+            const page=await browser.newPage({viewport:{width:1440,height:1000}})
+            const errors=[]
+            page.on('pageerror',e=>errors.push(e.message))
+            await page.goto('http://127.0.0.1:4173')
+            await page.locator('#satellite').scrollIntoViewIfNeeded({timeout:30000})
+            await page.getByText('Mean NDVI',{exact:true}).waitFor({timeout:30000})
+            await page.getByText('Hotspot threshold',{exact:true}).waitFor({timeout:30000})
+            await page.getByText(/Built-up: 69/).waitFor({timeout:30000})
+            await page.getByText(/matched vegetation cells/).waitFor({timeout:30000})
+            const maps=page.locator('#satellite .leaflet-container')
+            if(await maps.count()!==4)throw new Error('Expected four maps')
+            for(const map of await maps.all()){
+              await map.scrollIntoViewIfNeeded()
+              await map.locator('path.leaflet-interactive').first().waitFor({timeout:15000})
+            }
+            if(errors.length)throw new Error(errors.join('; '))
+            console.log(await page.getByText(/matched vegetation cells/).innerText())
+            await page.locator('#satellite').screenshot({path:'satellite-browser.png'})
+          } finally {await browser.close()}
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: satellite-browser
+          path: frontend/satellite-browser.png

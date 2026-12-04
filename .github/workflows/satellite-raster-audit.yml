@@ -1,0 +1,44 @@
+name: Satellite Raster Audit
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-raster-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  raster:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install rasterio planetary-computer pystac
+      - name: Verify actual raster access
+        run: |
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+          import planetary_computer as pc
+          import pystac
+          import rasterio
+          from rasterio.warp import transform
+          from rasterio.windows import Window
+          import numpy as np
+          endpoint = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a/items/"
+          item_id = "S2C_MSIL2A_20261203T051201_R019_T44QKJ_20261203T081407"
+          with urlopen(endpoint + item_id, timeout=30) as response:
+              item = pystac.Item.from_dict(json.load(response))
+          item = pc.sign(item)
+          for band in ("B04", "B08", "SCL"):
+              asset = item.assets[band]
+              with rasterio.open(asset.href) as ds:
+                  x,y = transform("EPSG:4326", ds.crs, [79.0882], [21.1458])
+                  row,col = ds.index(x[0],y[0])
+                  assert 32 <= row < ds.height-32 and 32 <= col < ds.width-32
+                  data = ds.read(1, window=Window(col-32,row-32,64,64), masked=True)
+                  assert data.count() > 0
+                  print("RASTER_METADATA", json.dumps({"band":band,"crs":str(ds.crs),"resolution":ds.res,"valid":int(data.count()),"min":float(data.min()),"max":float(data.max()),"scale":ds.scales,"offset":ds.offsets,"stac_raster_bands":asset.extra_fields.get("raster:bands"),"nodata":ds.nodata}))
+          print("Raster access verified")
+          PY

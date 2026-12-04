@@ -1,0 +1,40 @@
+name: Satellite Land Cover Audit
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-landcover-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: pip install pystac-client planetary-computer rasterio numpy
+      - run: |
+          python - <<'PY'
+          from pystac_client import Client
+          import planetary_computer
+          import rasterio
+          from rasterio.windows import from_bounds
+          from rasterio.warp import transform_bounds
+          import numpy as np
+          c=Client.open("https://planetarycomputer.microsoft.com/api/stac/v1")
+          collection=c.get_collection("esa-worldcover")
+          print("LICENSE",collection.license)
+          bounds=[79.063208,21.122411,79.113087,21.169203]
+          items=list(c.search(collections=["esa-worldcover"],bbox=bounds,datetime="2021-01-01/2021-12-31",max_items=10).items())
+          assert items,"No WorldCover 2021 tile"
+          for item in items:
+              print("ITEM",item.id,item.datetime,sorted(item.assets))
+              signed=planetary_computer.sign(item)
+              with rasterio.open(signed.assets["map"].href) as src:
+                  w=from_bounds(*transform_bounds("EPSG:4326",src.crs,*bounds),transform=src.transform).round_offsets().round_lengths()
+                  assert 0<w.width<=1000 and 0<w.height<=1000
+                  data=src.read(1,window=w,masked=True)
+                  classes,counts=np.unique(data.compressed(),return_counts=True)
+                  print("RASTER",src.crs,src.res,src.nodata,data.shape)
+                  print("CLASSES",dict(zip(classes.tolist(),counts.tolist())))
+                  assert data.count()>0
+          PY

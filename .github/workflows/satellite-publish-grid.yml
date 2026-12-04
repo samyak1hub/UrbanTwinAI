@@ -1,0 +1,37 @@
+name: Satellite Publish Grid
+on:
+  workflow_dispatch:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-publish-grid.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/phase11-satellite-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy rasterio planetary-computer pystac
+      - run: python -m scripts.generate_satellite_ndvi
+      - run: python -m scripts.export_satellite_grid
+      - name: Publish validated prototype data
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          g = json.loads(Path("satellite-output/ndvi_grid.geojson").read_text())
+          assert len(g["features"]) == 676
+          assert all(-1 <= f["properties"]["mean_ndvi"] <= 1 for f in g["features"])
+          PY
+          mkdir -p frontend/public/data/satellite
+          cp satellite-output/ndvi_grid.geojson satellite-output/summary.json frontend/public/data/satellite/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/public/data/satellite/
+          git diff --cached --quiet || git commit -m 'Add dated provisional Nagpur NDVI GIS dataset'
+          git push origin HEAD:phase11-satellite-foundation
