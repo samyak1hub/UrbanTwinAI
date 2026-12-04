@@ -1,4 +1,4 @@
-import {adaptRoads,nearestNode,loadRoutingData} from './emergencyRoadAdapter'
+import {adaptRoads,nearbyNodes,loadRoutingData} from './emergencyRoadAdapter'
 import {shortestPath} from './emergencyRouting'
 import {facilityCandidates} from './emergencyCandidates'
 import {useState,useEffect} from 'react'
@@ -96,18 +96,20 @@ export default function EmergencyIntelligence(){
    const frame=data.frames[frameIndex]
    if(!frame)throw Error('Replay frame unavailable')
    const edges=adaptRoads(data.network,frame.roads)
-   const start=nearestNode(edges,point)
-   if(!start)throw Error('No road endpoint within 500 m of selected location')
+   const starts=nearbyNodes(edges,point)
+   if(!starts.length)throw Error('No road endpoint within 500 m of selected location')
    const byId=new Map(edges.map(e=>[e.id,e]))
    let best:typeof route=null
    for(const f of candidates){
-    const end=nearestNode(edges,[f.lat,f.lon])
-    if(!end||end.id===start.id)continue
+    const ends=nearbyNodes(edges,[f.lat,f.lon])
+    for(const start of starts)for(const end of ends){
+    if(end.id===start.id)continue
     const result=shortestPath(edges,start.id,end.id,'time')
     if(!result||!result.edges.length)continue
     const selected=result.edges.map(e=>byId.get(e.id)!)
     const option={lines:selected.map(e=>e.geometry),name:f.name,km:result.distanceKm,minutes:result.minutes,observed:selected.filter(e=>e.observed).length,count:selected.length}
     if(!best||option.minutes<best.minutes)best=option
+    }
    }
    if(!best)throw Error('No connected route to the shortlisted facilities')
    setRoute(best);setRoutingStatus('Simulation route calculated')
