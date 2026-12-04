@@ -8,3 +8,18 @@
 #explainability progress { accent-color:#31644e; height:12px; }
 #explainability h3 { margin-top:24px; }
 #explainability [role="alert"] { color:#a12828; }
+
+.explain-result { margin: 22px 0; padding: 22px; background: #f6f9f7; border: 1px solid #d8e4dd; border-radius: 14px; }
+.explain-kpis { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 12px; }
+.explain-kpis article { font-size: 19px; font-weight: 650; color: #21483b; }
+.explain-rank, .attribution-row { display: grid; grid-template-columns: minmax(130px,1fr) minmax(100px,2fr); align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid #e0e8e2; }
+.explain-rank progress { width: 100%; height: 12px; accent-color: #387e65; }
+.attribution-row { grid-template-columns: minmax(130px,1fr) minmax(100px,2fr) 95px; font-size: 13px; }
+.attribution-row span { overflow-wrap: anywhere; }
+.attribution-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+.attribution-track { position: relative; height: 16px; background: #e5ece7; border-radius: 4px; }
+.attribution-track::after { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px solid #6a8074; }
+.attribution-track i { position: absolute; height: 100%; border-radius: 3px; }
+.attribution-track .positive { left: 50%; background: #c17b42; }
+.attribution-track .negative { right: 50%; background: #397e9b; }
+@media(max-width:600px) { .attribution-row { grid-template-columns: 1fr 85px; gap: 6px; } .attribution-track { grid-column: 1/-1; grid-row: 2; } .explain-rank { grid-template-columns: 1fr; gap: 6px; } }
