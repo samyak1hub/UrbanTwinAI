@@ -29,6 +29,12 @@ def explain_road(scenario, minute, road_id):
         probabilities = model.predict_proba(X)[0]
         target = int(np.argmax(probabilities))
         explainer = shap.TreeExplainer(model, feature_perturbation="tree_path_dependent")
+        # SHAP 0.46 sklearn adapter defaults missing values to the left.
+        # Preserve the fitted sklearn routing for replay rows with missing lags.
+        for index, estimator in enumerate(model.estimators_):
+            tree = estimator.tree_
+            defaults = np.where(tree.missing_go_to_left, tree.children_left, tree.children_right)
+            explainer.model.children_default[index, :tree.node_count] = defaults
         values = np.asarray(explainer.shap_values(X))
         # SHAP >= 0.45 uses (samples, features, outputs).
         if values.shape != (1, len(features), len(CLASSES)):

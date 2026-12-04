@@ -1,7 +1,7 @@
 name: Traffic explainability CI
 on:
   push:
-    branches: [phase15-explainability-validation]
+    branches: [phase15-explainability-validation, fix-production-shap]
   pull_request:
     branches: [main]
 permissions:
@@ -40,5 +40,7 @@ jobs:
           curl --retry 30 --retry-delay 3 --retry-all-errors -fsS http://localhost:8000/api/v1/health
           curl -fsS http://localhost:8000/api/v1/traffic/ai/explain/global > /tmp/importance.json
           python -c "import json,math; d=json.load(open('/tmp/importance.json')); assert d['scope']=='global' and d['features'] and math.isclose(sum(f['importance'] for f in d['features']),1)"
+          curl --max-time 180 -fsS 'http://localhost:8000/api/v1/traffic/ai/explain/road?scenario=morning_rush&minute=60&road_id=503968869%231' > /tmp/local.json
+          python -c "import json,math; d=json.load(open('/tmp/local.json')); assert d['status']=='ready' and d['method']=='TreeSHAP' and d['contributions']; assert math.isclose(d['base_value']+sum(f['contribution'] for f in d['contributions']),d['model_probability'],abs_tol=1e-5)"
       - if: always()
         run: docker logs twin || true
