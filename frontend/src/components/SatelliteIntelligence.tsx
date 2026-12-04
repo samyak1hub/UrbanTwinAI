@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import WideSatellite from './WideSatellite'
 import SatelliteHeat from './SatelliteHeat'
 import SatelliteLandcover from './SatelliteLandcover'
 import SatelliteCombined from './SatelliteCombined'
@@ -22,6 +23,7 @@ export default function SatelliteIntelligence() {
   }, [])
   return <section id="satellite" className="panel">
     <div className="panel-heading"><div><h2>Satellite intelligence</h2><p>Vegetation, surface temperature and historical land cover · research prototype</p></div></div>
+    <WideSatellite />
     {error && <p role="alert">Satellite dataset unavailable.</p>}
     {!grid && !error && <p>Loading satellite observations...</p>}
     {grid && <>
