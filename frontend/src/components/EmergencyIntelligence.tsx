@@ -1,20 +1,27 @@
-import {useState} from 'react'
+import {useState,useEffect} from 'react'
 import {MapContainer,TileLayer,CircleMarker,Popup,useMapEvents} from 'react-leaflet'
 type Facility={id:string;name:string;kind:string;lat:number;lon:number}
 type Incident={id:number;kind:string;severity:string;lat:number;lon:number;status:'Open'|'Resolved'}
+const CACHE='urbantwin-emergency-facilities-v1'
+const INCIDENTS='urbantwin-simulated-incidents-v1'
+function read<T>(key:string,fallback:T):T{try{return JSON.parse(localStorage.getItem(key)??'null')??fallback}catch{return fallback}}
+function save(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+function validFacility(f:Facility){return f&&typeof f.id==='string'&&typeof f.name==='string'&&['hospital','police','fire_station'].includes(f.kind)&&Number.isFinite(f.lat)&&Number.isFinite(f.lon)&&f.lat>=20.99&&f.lat<=21.30&&f.lon>=78.94&&f.lon<=79.25}
+function cachedFacilities(){const c=read<{rows:Facility[];at:string}>(CACHE,{rows:[],at:''});return {rows:Array.isArray(c.rows)?c.rows.filter(validFacility):[],at:typeof c.at==='string'?c.at:''}}
+function cachedIncidents(){const a=read<Incident[]>(INCIDENTS,[]);return Array.isArray(a)?a.filter(i=>i&&Number.isSafeInteger(i.id)&&Number.isFinite(i.lat)&&Number.isFinite(i.lon)&&['Open','Resolved'].includes(i.status)&&['Medical','Fire','Flood','Road accident'].includes(i.kind)&&['Low','Moderate','High','Critical'].includes(i.severity)):[]}
 function Pick({onPick}:{onPick:(lat:number,lon:number)=>void}){
  useMapEvents({click:e=>onPick(e.latlng.lat,e.latlng.lng)})
  return null
 }
 export default function EmergencyIntelligence(){
- const [facilities,setFacilities]=useState<Facility[]>([])
- const [facilityStatus,setFacilityStatus]=useState('Not loaded')
+ const [facilities,setFacilities]=useState<Facility[]>(()=>cachedFacilities().rows)
+ const [facilityStatus,setFacilityStatus]=useState(()=>cachedFacilities().rows.length?'Cached OSM snapshot: '+cachedFacilities().at+' (not live availability)':'Not loaded')
  const [filter,setFilter]=useState('All')
  async function loadFacilities(){
   setFacilityStatus('Loading OpenStreetMap facilities...')
   try{
    const query='[out:json][timeout:25];nwr["amenity"~"^(hospital|police|fire_station)$"](20.99,78.94,21.30,79.25);out center;'
-   const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query})})
+   const res=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query}),signal:AbortSignal.timeout(35000)})
    if(!res.ok)throw Error('Source unavailable')
    const data=await res.json() as {elements:{type:string;id:number;lat?:number;lon?:number;center?:{lat:number;lon:number};tags?:Record<string,string>}[]}
    const rows:Facility[]=data.elements.flatMap(e=>{
@@ -22,14 +29,19 @@ export default function EmergencyIntelligence(){
     if(lat===undefined||lon===undefined||!Number.isFinite(lat)||!Number.isFinite(lon)||!kind||!['hospital','police','fire_station'].includes(kind))return []
     return [{id:e.type+':'+e.id,name:e.tags?.name??'Unnamed '+kind.replace('_',' '),kind,lat,lon}]
    })
-   setFacilities(rows);setFacilityStatus('Loaded '+rows.length+' OSM features at '+new Date().toISOString())
-  }catch{setFacilityStatus('Facility source unavailable. Retry later; previously loaded records, if any, are retained.')}
+   const unique=Array.from(new Map(rows.filter(validFacility).map(r=>[r.id,r])).values())
+   if(!unique.length||!['hospital','police','fire_station'].every(k=>unique.some(r=>r.kind===k)))throw Error('Incomplete facility response')
+   const at=new Date().toISOString()
+   setFacilities(unique);const stored=save(CACHE,{rows:unique,at});setFacilityStatus('Loaded '+unique.length+' OSM features at '+at+(stored?' · cached locally':' · cache unavailable'))
+  }catch{setFacilityStatus('Facility source unavailable. Retry later; previously loaded records, if any, are retained. Cached snapshot: '+(cachedFacilities().at||'none')+'')}
  }
- const [incidents,setIncidents]=useState<Incident[]>([])
+ const [incidents,setIncidents]=useState<Incident[]>(cachedIncidents)
  const [kind,setKind]=useState('Medical')
  const [severity,setSeverity]=useState('High')
  const [point,setPoint]=useState<[number,number]>([21.1458,79.0882])
- const [next,setNext]=useState(1)
+ const [next,setNext]=useState(()=>Math.max(0,...cachedIncidents().map(i=>i.id))+1)
+ const [storageOk,setStorageOk]=useState(true)
+ useEffect(()=>{setStorageOk(save(INCIDENTS,incidents))},[incidents])
  return <section id="emergency" className="panel">
  <div className="panel-heading"><div><h2>Emergency intelligence</h2><p>Simulated incident management · Research prototype only</p></div></div>
  <p>No live dispatch, emergency monitoring or verified response times. For real emergencies in India call 112.</p>
@@ -38,8 +50,8 @@ export default function EmergencyIntelligence(){
  <label>Incident <select value={kind} onChange={e=>setKind(e.target.value)}>{['Medical','Fire','Flood','Road accident'].map(k=><option key={k}>{k}</option>)}</select></label>
  <label>Scenario severity <select value={severity} onChange={e=>setSeverity(e.target.value)}>{['Low','Moderate','High','Critical'].map(k=><option key={k}>{k}</option>)}</select></label>
  <span>Selected: {point[0].toFixed(5)}, {point[1].toFixed(5)}</span><button type="submit">Add simulated incident</button></form>
- <p>Click the map to choose an incident location. Records are temporary and reset on refresh.</p>
- <div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}><button type="button" disabled={facilityStatus.startsWith('Loading')} onClick={loadFacilities}>Load OSM emergency facilities</button><label>Facility type <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','hospital','police','fire_station'].map(k=><option key={k} value={k}>{k.replace('_',' ')}</option>)}</select></label><span role="status">{facilityStatus}</span></div>
+ <p>Click the map to choose an incident location. Simulated records are stored in this browser only. Do not enter personal or real emergency details.</p>
+ <p>{!storageOk?'Browser storage unavailable; incidents may be lost on refresh.':''}</p><button type="button" onClick={()=>{setIncidents([]);setNext(1)}}>Clear simulated incidents</button><div style={{display:'flex',gap:12,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}><button type="button" disabled={facilityStatus.startsWith('Loading')} onClick={loadFacilities}>Load OSM emergency facilities</button><label>Facility type <select value={filter} onChange={e=>setFilter(e.target.value)}>{['All','hospital','police','fire_station'].map(k=><option key={k} value={k}>{k.replace('_',' ')}</option>)}</select></label><span role="status">{facilityStatus}</span></div>
  <p>OSM mapped locations in the provisional Nagpur study rectangle. Completeness, duplicates, access, operating hours and response capacity are not verified. Loading contacts the public Overpass service.</p>
  <MapContainer center={[21.1458,79.0882]} zoom={12} style={{height:420,width:'100%'}}><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><Pick onPick={(lat,lon)=>setPoint([lat,lon])}/><CircleMarker center={point} radius={7} pathOptions={{color:'#2563eb'}}/>{incidents.map(i=><CircleMarker key={i.id} center={[i.lat,i.lon]} radius={9} pathOptions={{color:i.status==='Resolved'?'#64748b':i.severity==='Critical'?'#b91c1c':'#ea580c',fillOpacity:.8}}><Popup>Scenario {i.id}: {i.kind} · {i.severity} · {i.status}</Popup></CircleMarker>)}{facilities.filter(f=>filter==='All'||f.kind===filter).map(f=><CircleMarker key={f.id} center={[f.lat,f.lon]} radius={6} pathOptions={{color:f.kind==='hospital'?'#15803d':f.kind==='police'?'#4338ca':'#dc2626',fillOpacity:.8}}><Popup>{f.name} · {f.kind.replace('_',' ')} · OSM location, unverified availability</Popup></CircleMarker>)}</MapContainer><p>Facilities: green hospitals · indigo police · red fire stations. OSM contributors, ODbL.</p>
  <div style={{overflowX:'auto'}}><table><thead><tr><th>ID</th><th>Incident</th><th>Severity</th><th>Status</th><th>Action</th></tr></thead><tbody>{incidents.map(i=><tr key={i.id}><td>{i.id}</td><td>{i.kind}</td><td>{i.severity}</td><td>{i.status}</td><td><button type="button" disabled={i.status==='Resolved'} onClick={()=>setIncidents(old=>old.map(x=>x.id===i.id?{...x,status:'Resolved'}:x))}>Resolve scenario</button></td></tr>)}</tbody></table></div>
