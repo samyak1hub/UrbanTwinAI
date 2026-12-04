@@ -59,20 +59,20 @@ const AgenticIntelligence = lazy(() => import('./components/AgenticIntelligence'
 const TrafficExplainability = lazy(() => import('./components/TrafficExplainability'))
 
 const navigation = [
-  { id: 'explainability', label: 'Model explainability', icon: Brain },
-  { id: 'agentic', label: 'Agentic intelligence', icon: Brain },
-  { id: 'emergency', label: 'Emergency intelligence', icon: Shield },
-  { id: 'satellite', label: 'Satellite intelligence', icon: Satellite },
-  { id: 'energy', label: 'Energy intelligence', icon: Zap },
-  { id: 'environment', label: 'Environmental intelligence', icon: Leaf },
-  { id: 'flood', label: 'Flood intelligence', icon: Droplets },
-  { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
-  { id: 'scenario', label: 'Urban scenario lab', icon: Droplets },
-  { id: 'mobility', label: 'Mobility command centre', icon: Radar },
-  { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
-  { id: 'analytics', label: 'Urban analytics', icon: Database },
   { id: 'overview', label: 'City overview', icon: LayoutDashboard },
   { id: 'city-map', label: 'Spatial explorer', icon: Map },
+  { id: 'analytics', label: 'Urban analytics', icon: Database },
+  { id: 'mobility', label: 'Mobility command centre', icon: Radar },
+  { id: 'traffic', label: 'Traffic intelligence', icon: TrafficCone },
+  { id: 'explainability', label: 'Model explainability', icon: Brain },
+  { id: 'scenario', label: 'Urban scenario lab', icon: Droplets },
+  { id: 'elevation', label: 'Elevation intelligence', icon: Satellite },
+  { id: 'flood', label: 'Flood intelligence', icon: Droplets },
+  { id: 'environment', label: 'Environmental intelligence', icon: Leaf },
+  { id: 'energy', label: 'Energy intelligence', icon: Zap },
+  { id: 'satellite', label: 'Satellite intelligence', icon: Satellite },
+  { id: 'emergency', label: 'Emergency intelligence', icon: Shield },
+  { id: 'agentic', label: 'Agentic intelligence', icon: Brain },
   { id: 'modules', label: 'Intelligence modules', icon: Layers }
 ]
 
@@ -111,7 +111,8 @@ function App() {
   useEffect(() => {
     const sync = () => setActive(navigation.find(n => n.id === window.location.hash.slice(1))?.id ?? 'overview')
     window.addEventListener('hashchange', sync)
-    return () => window.removeEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => { window.removeEventListener('hashchange', sync); window.removeEventListener('popstate', sync) }
   }, [])
   useEffect(() => { workspace.current?.scrollTo({top: 0, behavior: 'instant'}); window.scrollTo({top: 0, behavior: 'instant'}) }, [active])
   const [mapMode, setMapMode] = useState<'2D' | '3D'>('2D')
