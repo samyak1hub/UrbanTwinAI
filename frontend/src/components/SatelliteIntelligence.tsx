@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import SatelliteHeat from './SatelliteHeat'
 import SatelliteLandcover from './SatelliteLandcover'
+import SatelliteCombined from './SatelliteCombined'
 import { MapContainer, TileLayer, GeoJSON } from 'react-leaflet'
 import type { FeatureCollection } from 'geojson'
 
@@ -40,5 +41,6 @@ export default function SatelliteIntelligence() {
     </>}
     <SatelliteHeat />
     <SatelliteLandcover />
+    <SatelliteCombined />
   </section>
 }
