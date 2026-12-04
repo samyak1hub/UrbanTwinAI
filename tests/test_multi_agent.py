@@ -26,3 +26,17 @@ def test_wrong_specialist():
 def test_duplicate():
     with pytest.raises(ValueError):
         run_agents([observation(), observation()])
+
+
+def test_graph():
+    graph = run_agents([observation()])["knowledge_graph"]
+    assert len(graph["nodes"]) == 5
+    assert all(not edge["causal_validated"] for edge in graph["edges"])
+    assert all(not edge["both_available"] for edge in graph["edges"])
+    assert next(n for n in graph["nodes"] if n["id"] == "flood")["value"] is None
+
+def test_graph_available_pair():
+    graph = run_agents([observation(), observation("flood")])["knowledge_graph"]
+    edge = next(e for e in graph["edges"] if e["source"] == "flood" and e["target"] == "traffic")
+    assert edge["both_available"]
+    assert edge["kind"] == "research_hypothesis"
