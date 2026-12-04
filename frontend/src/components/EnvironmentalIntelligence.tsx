@@ -37,6 +37,31 @@ export default function EnvironmentalIntelligence() {
     <div className="environment-metrics">{fields.map(([key,label])=><button key={key} aria-pressed={field===key} onClick={()=>setField(key)}><span>{label}</span><strong>{data.pollutants[key]?.[hour]?.toFixed(1)??'Unavailable'}</strong><small>{data.unit}</small></button>)}</div>
     <h3>{fields.find(f=>f[0]===field)?.[1]} hourly modeled concentrations</h3>
     <div className="environment-chart" aria-label="Hourly concentration timeline">{values.map((v,i)=><button key={i} title={`${format(data.times[i])}: ${v??'Unavailable'} ${data.unit}`} aria-label={`${format(data.times[i])}: ${v??'Unavailable'}`} aria-pressed={hour===i} onClick={()=>setHour(i)}><span style={{height:v===null?'0%':`${Math.max(2,v/max*100)}%`}}/>{v===null?'×':''}</button>)}</div><small>Hourly valid times in IST · Missing values marked × · Chart scale varies by pollutant</small></>}
+    <HistoricalForecast />
     <p><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noreferrer">Copernicus Atmosphere Monitoring Service</a></p>
+  </section>
+}
+
+type Replay = { mode:string; source:string; issue_time_utc:string; unit:string; predictions:{pollutant:string; horizon_hours:number; prediction:number; reference:number; persistence:number}[]; limitations:string }
+function HistoricalForecast() {
+  const [replay,setReplay] = useState<Replay|null>(null)
+  const [status,setStatus] = useState('Loading historical example…')
+  useEffect(()=>{
+    const controller = new AbortController()
+    fetch('/api/v1/environment/forecast/replay',{signal:controller.signal}).then(async r=>{
+      if (!r.ok) throw new Error('Unavailable')
+      const p:Replay = await r.json()
+      if(p.mode !== 'historical_replay' || !Array.isArray(p.predictions)) throw new Error('Invalid replay')
+      if(!controller.signal.aborted){setReplay(p);setStatus('Historical example available')}
+    }).catch(()=>{if(!controller.signal.aborted)setStatus('Historical replay unavailable')})
+    return ()=>controller.abort()
+  },[])
+  return <section aria-label="Historical pollution forecast">
+    <h3>Historical pollution forecast replay</h3>
+    <p className="environment-note">Retrospective CAMS EAC4 model demonstration. Not a live forecast or ground-station measurement.</p>
+    <p role="status">{status}</p>
+    {replay && <><p>Issue time: {new Date(replay.issue_time_utc).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · {replay.source} · {replay.unit}</p>
+    <div className="environment-metrics">{replay.predictions.map(r=><div key={r.pollutant+r.horizon_hours}><h4>{r.pollutant==='pm2_5'?'PM2.5':'PM10'} · {r.horizon_hours}h</h4><p>AI prediction: <strong>{r.prediction.toFixed(1)}</strong></p><p>Reanalysis reference: {r.reference.toFixed(1)}</p><p>Persistence baseline: {r.persistence.toFixed(1)}</p></div>)}</div>
+    <small>{replay.limitations}</small></>}
   </section>
 }
