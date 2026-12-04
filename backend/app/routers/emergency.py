@@ -28,14 +28,14 @@ def database():
     conn = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(path, timeout=5)
+        conn = sqlite3.connect(path, timeout=5, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("""CREATE TABLE IF NOT EXISTS incidents (
           id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL,
           severity TEXT NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL,
           status TEXT NOT NULL, created_at TEXT NOT NULL, resolved_at TEXT)""")
-        yield conn
         conn.commit()
+        yield conn
     except (sqlite3.Error, OSError):
         if conn is not None:
             conn.rollback()
@@ -53,7 +53,9 @@ def create_incident(item: IncidentInput, db=Depends(database)):
     now = datetime.now(timezone.utc).isoformat()
     cur = db.execute("INSERT INTO incidents(kind,severity,lat,lon,status,created_at) VALUES(?,?,?,?,?,?)",
                      (item.kind,item.severity,item.lat,item.lon,"Open",now))
-    return dict(db.execute("SELECT * FROM incidents WHERE id=?", (cur.lastrowid,)).fetchone())
+    row = dict(db.execute("SELECT * FROM incidents WHERE id=?", (cur.lastrowid,)).fetchone())
+    db.commit()
+    return row
 
 @router.post("/incidents/{incident_id}/resolve", dependencies=[Depends(authorize)])
 def resolve_incident(incident_id: int, db=Depends(database)):
@@ -62,4 +64,5 @@ def resolve_incident(incident_id: int, db=Depends(database)):
     row = db.execute("SELECT * FROM incidents WHERE id=?", (incident_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "Scenario not found")
+    db.commit()
     return dict(row)
