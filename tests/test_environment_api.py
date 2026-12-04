@@ -49,3 +49,25 @@ class EnvironmentApiTests(unittest.TestCase):
             self.assertEqual(len(payload['predictions']), 4)
             self.assertFalse(payload['operational_validated'])
         self.assertEqual(client.get(url, params={'date':'2025-01-01'}).status_code, 404)
+
+    def test_environment_traffic(self):
+        url = '/api/v1/intelligence/environment-traffic'
+        frame = {'status':'ready','observed_roads':10,'distribution':{'Free Flow':7,'Heavy':3},'forecast_minute':65}
+        with patch('ai_engine.traffic.inference.predict_frame', return_value=frame):
+            response = TestClient(app).get(url)
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertFalse(payload['real_world_validated'])
+        self.assertFalse(payload['traffic']['real_time_traffic'])
+        self.assertEqual(payload['traffic']['simulated_roads'], 10)
+        self.assertEqual(payload['environment']['mode'], 'historical_replay')
+        self.assertEqual(payload['mode'], 'hypothetical_simulation')
+
+    def test_environment_traffic_invalid(self):
+        client = TestClient(app)
+        url = '/api/v1/intelligence/environment-traffic'
+        self.assertEqual(client.get(url, params={'traffic_scenario':'invalid'}).status_code, 400)
+        self.assertEqual(client.get(url, params={'date':'2025-01-01'}).status_code, 404)
+        self.assertEqual(client.get(url, params={'minute':240}).status_code, 422)
+        with patch('ai_engine.traffic.inference.predict_frame', return_value={'status':'unavailable'}):
+            self.assertEqual(client.get(url).status_code, 503)
