@@ -32,7 +32,7 @@ jobs:
           print("PRODUCT_PROPERTIES", json.dumps(item.properties, default=str))
           print("ASSET_KEYS", list(item.assets))
           for key, asset in item.assets.items():
-              if "metadata" in key.lower() or asset.href.lower().endswith(".xml"):
+              if key == "product-metadata":
                   print("METADATA_ASSET", key)
                   with urlopen(pc.sign(asset.href), timeout=30) as response:
                       raw = response.read(4000001)
