@@ -1,3 +1,4 @@
+import './TrafficExplainability.css'
 import { useState } from 'react'
 
 type Global = { model: string; version: string; method: string; features: {feature: string; importance: number}[]; limitations: string[] }
@@ -47,8 +48,8 @@ export default function TrafficExplainability() {
     {error && <p role="alert">{error}</p>}
     {local && (local.status !== 'ready' ? <p role="status">{local.reason ?? 'Attribution unavailable'}</p> : <div>
       <h4>{local.road_id} · {local.scenario} · forecast minute {local.forecast_minute}</h4>
-      <p>Predicted class: {local.predicted_class} · Model probability: {((local.model_probability ?? 0)*100).toFixed(2)}%</p>
-      <p>Baseline probability: {((local.base_value ?? 0)*100).toFixed(2)}%</p>
+      <p>Predicted class: {local.predicted_class} · Model probability: {local.model_probability == null ? 'Unavailable' : (local.model_probability*100).toFixed(2)}%</p>
+      <p>Baseline probability: {local.base_value == null ? 'Unavailable' : (local.base_value*100).toFixed(2)}%</p>
       <p>Signed contributions in percentage points (top 15 by magnitude).</p>
       {local.contributions?.slice(0,15).map(f => <p key={f.feature}>{f.feature}: {f.contribution >= 0 ? '+' : ''}{(f.contribution*100).toFixed(3)} pp</p>)}
       {local.limitations?.map(t => <p key={t}>{t}</p>)}
