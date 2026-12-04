@@ -1,0 +1,26 @@
+name: Environmental Source Audit
+on:
+  push:
+    branches: [phase9-environmental-foundation]
+    paths:
+      - 'scripts/audit_environmental_source.py'
+      - '.github/workflows/environmental-source-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: environmental-source-audit-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate syntax
+        run: python -m py_compile scripts/audit_environmental_source.py
+      - name: Verify live Nagpur air quality payload
+        run: python scripts/audit_environmental_source.py
