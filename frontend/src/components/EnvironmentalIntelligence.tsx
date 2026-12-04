@@ -12,8 +12,6 @@ export default function EnvironmentalIntelligence() {
   const [refresh,setRefresh] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    setStatus('Loading modeled concentrations…')
-    setData(null)
     fetch('/api/v1/environment/air-quality',{signal:controller.signal}).then(async r => {
       if (!r.ok) throw new Error('Unavailable')
       const p: Payload = await r.json()
@@ -29,7 +27,7 @@ export default function EnvironmentalIntelligence() {
   const max = Math.max(1,...values.map(v=>v??0))
   const format = (t:string) => new Date(t).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',dateStyle:'medium',timeStyle:'short'})
   return <section id="environment" className="panel environment-panel">
-    <div className="panel-heading"><div><h2>Environmental intelligence</h2><p>Nagpur regional air quality · Modeled concentrations</p></div><button className="environment-refresh" onClick={()=>setRefresh(n=>n+1)}>Refresh data</button></div>
+    <div className="panel-heading"><div><h2>Environmental intelligence</h2><p>Nagpur regional air quality · Modeled concentrations</p></div><button className="environment-refresh" onClick={()=>{setStatus('Loading modeled concentrations…');setData(null);setRefresh(n=>n+1)}}>Refresh data</button></div>
     <p className="environment-note">Open-Meteo / CAMS global · Approx. 45 km model resolution. Not ground-station observations, street-level estimates or Indian AQI.</p>
     <p role="status">{status}</p>
     {data && <><p>Retrieved: {format(data.retrieved_at)} IST · Model initialization time unavailable · Grid: {data.latitude.toFixed(2)}, {data.longitude.toFixed(2)}</p>
@@ -51,7 +49,6 @@ function HistoricalForecast() {
   const [status,setStatus] = useState('Loading historical example…')
   useEffect(()=>{
     const controller = new AbortController()
-    setReplay(null); setStatus('Loading historical example…')
     fetch('/api/v1/environment/forecast/replay?date='+encodeURIComponent(date),{signal:controller.signal}).then(async r=>{
       if (!r.ok) throw new Error('Unavailable')
       const p:Replay = await r.json()
@@ -63,7 +60,7 @@ function HistoricalForecast() {
   return <section aria-label="Historical pollution forecast">
     <h3>Historical pollution forecast replay</h3>
     <p className="environment-note">Retrospective CAMS EAC4 model demonstration. Not a live forecast or ground-station measurement.</p>
-    {dates.length > 0 && <label>Historical date (UTC) <select value={date} onChange={e=>setDate(e.target.value)}>{dates.map(d=><option key={d} value={d}>{d}</option>)}</select></label>}
+    {dates.length > 0 && <label>Historical date (UTC) <select value={date} onChange={e=>{setReplay(null);setStatus('Loading historical example…');setDate(e.target.value)}}>{dates.map(d=><option key={d} value={d}>{d}</option>)}</select></label>}
     <p role="status">{status}</p>
     {replay && <><p>Issue time: {new Date(replay.issue_time_utc).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · {replay.source} · {replay.unit}</p>
     <div className="environment-metrics">{replay.predictions.map(r=><div key={r.pollutant+r.horizon_hours}><h4>{r.pollutant==='pm2_5'?'PM2.5':'PM10'} · {r.horizon_hours}h</h4><p>AI prediction: <strong>{r.prediction.toFixed(1)}</strong></p><p>Reanalysis reference: {r.reference.toFixed(1)}</p><p>Persistence baseline: {r.persistence.toFixed(1)}</p></div>)}</div>
@@ -78,12 +75,11 @@ function CombinedScenario(){
   const [minute,setMinute]=useState(60)
   const [result,setResult]=useState<Combined|null>(null)
   const [status,setStatus]=useState('Select inputs and run a hypothetical scenario.')
-  const [request,setRequest]=useState('')
+  const [request,setRequest]=useState<{query:string}|null>(null)
   useEffect(()=>{
     if(!request)return
     const controller=new AbortController()
-    setResult(null);setStatus('Running scenario…')
-    fetch('/api/v1/intelligence/environment-traffic?'+request,{signal:controller.signal}).then(async r=>{
+    fetch('/api/v1/intelligence/environment-traffic?'+request.query,{signal:controller.signal}).then(async r=>{
       if(!r.ok)throw new Error('Unavailable')
       const p:Combined=await r.json()
       if(p.mode!=='hypothetical_simulation')throw new Error('Invalid response')
@@ -97,7 +93,7 @@ function CombinedScenario(){
     <label>Historical date (UTC) <select value={date} onChange={e=>setDate(e.target.value)}>{['2024-07-01','2024-08-01','2024-09-01','2024-10-01','2024-11-01','2024-12-01','2024-12-30'].map(d=><option key={d}>{d}</option>)}</select></label>
     <label> Traffic scenario <select value={scenario} onChange={e=>setScenario(e.target.value)}>{['early_morning','morning_rush','afternoon','evening_rush','night','variable_demand'].map(s=><option key={s} value={s}>{s.replaceAll('_',' ')}</option>)}</select></label>
     <label> Simulation minute <input type="number" min={1} max={235} value={minute} onChange={e=>setMinute(Number(e.target.value))}/></label>
-    <button className="environment-refresh" disabled={!Number.isInteger(minute)||minute<1||minute>235} onClick={()=>setRequest(new URLSearchParams({date,traffic_scenario:scenario,minute:String(minute)}).toString())}>Run scenario</button>
+    <button className="environment-refresh" disabled={!Number.isInteger(minute)||minute<1||minute>235} onClick={()=>{setResult(null);setStatus('Running scenario…');setRequest({query:new URLSearchParams({date,traffic_scenario:scenario,minute:String(minute)}).toString()})}}>Run scenario</button>
     <p role="status">{status}</p>
     {result && <><p>Historical issue time: {result.environment.issue_time_utc} · Traffic forecast minute: {result.traffic.forecast_minute}</p>
     <h4>Regional modeled pollution predictions ({result.environment.unit})</h4>
