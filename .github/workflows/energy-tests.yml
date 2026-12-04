@@ -1,0 +1,19 @@
+name: Energy Unit Tests
+on:
+  push:
+    branches: [phase10-energy-foundation]
+    paths:
+      - 'ai_engine/energy/**'
+      - 'tests/test_energy_*.py'
+      - '.github/workflows/energy-tests.yml'
+  workflow_dispatch:
+jobs:
+  energy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_energy_*.py' -v
