@@ -1,0 +1,26 @@
+name: Environmental API Tests
+on:
+  push:
+    branches: [phase9-environmental-foundation]
+    paths:
+      - 'backend/**'
+      - 'ai_engine/environment/**'
+      - 'tests/test_environment_api.py'
+      - '.github/workflows/environmental-api-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: environmental-api-tests-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements.txt httpx
+      - run: python -m unittest discover -s tests -p 'test_environment*.py' -v
