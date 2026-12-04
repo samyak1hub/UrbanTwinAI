@@ -32,3 +32,32 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t urbantwin-agentic .
+      - run: |
+          docker run -d --name twin -p 8000:8000 urbantwin-agentic
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/api/v1/health; then break; fi
+            sleep 2
+          done
+          curl -fsS --max-time 120 'http://localhost:8000/api/v1/agentic/scenario?minute=60&rainfall=50' > scenario.json
+          python - <<'PY'
+          import json
+          r = json.load(open("scenario.json"))
+          assert r["mode"] == "research_simulation"
+          assert r["human_review_required"] is True
+          assert r["real_world_validated"] is False
+          evidence = {e["module"]: e for e in r["evidence"]}
+          assert len(evidence) == 5
+          assert evidence["traffic"]["availability"] == "available"
+          assert evidence["flood"]["availability"] == "available"
+          assert evidence["emergency"]["value"] is None
+          assert r["coverage"]["expected"] == 5
+          PY
+      - if: always()
+        run: docker logs twin || true
