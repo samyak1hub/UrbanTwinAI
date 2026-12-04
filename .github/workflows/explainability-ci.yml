@@ -1,0 +1,44 @@
+name: Traffic explainability CI
+on:
+  push:
+    branches: [phase15-explainability-validation]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  explainability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest fastapi==0.165.0 httpx==0.29.0 opentelemetry-api==1.45.3 starlette==1.10.0 pyarrow==19.0.1 joblib==1.4.2 shap==0.46.0 numpy==1.26.4 pandas==2.2.3 scikit-learn==1.6.1 lightgbm==4.6.0
+      - run: python -m pytest -q tests/test_traffic_explainability.py tests/test_traffic_local_explainability.py tests/test_traffic_explainability_api.py
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint && npm run build
+        working-directory: frontend
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t urbantwin-explainability .
+      - run: |
+          docker run -d --name twin -p 8000:8000 urbantwin-explainability
+          curl --retry 30 --retry-delay 3 --retry-all-errors -fsS http://localhost:8000/api/v1/health
+          curl -fsS http://localhost:8000/api/v1/traffic/ai/explain/global > /tmp/importance.json
+          python -c "import json,math; d=json.load(open('/tmp/importance.json')); assert d['scope']=='global' and d['features'] and math.isclose(sum(f['importance'] for f in d['features']),1)"
+      - if: always()
+        run: docker logs twin || true

@@ -114,3 +114,22 @@ def road_forecast(
         minute,
         road_id
     )
+
+
+@router.get("/explain/global")
+def explain_global(response: Response):
+    from ai_engine.traffic.explainability import global_importance
+    response.headers["Cache-Control"] = "no-store"
+    return execute(global_importance)
+
+
+@router.get("/explain/road")
+def explain_local(
+    response: Response,
+    road_id: str = Query(..., min_length=1, max_length=128),
+    scenario: str = Query("morning_rush", max_length=64),
+    minute: int = Query(60, ge=1, le=240),
+):
+    from ai_engine.traffic.local_explainability import explain_road
+    response.headers["Cache-Control"] = "no-store"
+    return execute(explain_road, scenario, minute, road_id)

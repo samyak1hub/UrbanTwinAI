@@ -1,0 +1,10 @@
+#explainability { color: #17392e; }
+#explainability button { background:#214b3c; color:white; border:0; border-radius:8px; padding:12px 18px; font:inherit; cursor:pointer; }
+#explainability button:disabled { opacity:.55; cursor:not-allowed; }
+#explainability form { background:#f4f7f4; padding:18px; border:1px solid #d0ddd3; border-radius:12px; }
+#explainability label { display:block; font-size:.9rem; }
+#explainability input, #explainability select { display:block; max-width:100%; padding:10px; border:1px solid #aabfb1; border-radius:7px; background:white; color:#17392e; font:inherit; }
+#explainability :focus-visible { outline:3px solid #52866d; outline-offset:3px; }
+#explainability progress { accent-color:#31644e; height:12px; }
+#explainability h3 { margin-top:24px; }
+#explainability [role="alert"] { color:#a12828; }
