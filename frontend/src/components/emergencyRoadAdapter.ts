@@ -35,3 +35,14 @@ export async function loadRoutingData(signal:AbortSignal){
  if(!Array.isArray(network.features)||!Array.isArray(timeline.frames)||!timeline.frames.length)throw Error('Invalid routing dataset')
  return {network:network as RoadNetwork,frames:timeline.frames as {begin:number;end:number;roads:Record<string,RoadMetrics>}[]}
 }
+
+export function nearbyNodes(edges:RoadEdge[],point:[number,number],maxKm=0.5,limit=12){
+ const nodes=new Map<string,number>()
+ for(const e of edges){
+  for(const [id,p] of [[e.from,e.geometry[0]],[e.to,e.geometry[e.geometry.length-1]]] as [string,[number,number]][]){
+   const d=distanceKm(point,p)
+   if(d<=maxKm)nodes.set(id,Math.min(d,nodes.get(id)??Infinity))
+  }
+ }
+ return [...nodes].map(([id,distanceKm])=>({id,distanceKm})).sort((a,b)=>a.distanceKm-b.distanceKm).slice(0,limit)
+}
