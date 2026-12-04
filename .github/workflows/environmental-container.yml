@@ -39,6 +39,12 @@ jobs:
               p=json.load(r)
               assert r.status==200 and p['status']=='available' and p['observed'] is False
               assert len(p['pollutants'])==6 and p['times']
+          with urllib.request.urlopen('http://localhost:8000/api/v1/intelligence/environment-traffic?date=2024-07-01&traffic_scenario=morning_rush&minute=60', timeout=90) as r:
+              p=json.load(r)
+              assert p['mode']=='hypothetical_simulation' and p['real_world_validated'] is False
+              assert p['traffic']['forecast_minute']==65
+              assert sum(p['traffic']['predicted_congestion_distribution'].values())==p['traffic']['simulated_roads']>0
+              assert len(p['environment']['predictions'])==4
           PY
       - name: Browser setup
         run: |
@@ -58,6 +64,14 @@ jobs:
               expect(section.locator('.environment-metrics button')).to_have_count(6,timeout=30000)
               section.locator('.environment-metrics button').nth(1).click()
               expect(section.get_by_role('heading',name='PM10 hourly modeled concentrations')).to_be_visible()
+              replay=section.get_by_role('region',name='Historical pollution forecast')
+              expect(replay.get_by_role('status')).to_have_text('Historical example available',timeout=30000)
+              replay.get_by_role('combobox').select_option('2024-07-01')
+              expect(replay.get_by_text('Issue time:',exact=False)).to_be_visible(timeout=30000)
+              combined=section.get_by_role('region',name='Combined environmental traffic scenario')
+              combined.get_by_role('button',name='Run scenario').click()
+              expect(combined.get_by_role('status')).to_have_text('Scenario available',timeout=90000)
+              expect(combined.get_by_role('heading',name='Simulated congestion',exact=False)).to_be_visible()
               browser.close()
           PY
       - if: always()
