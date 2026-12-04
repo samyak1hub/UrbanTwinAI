@@ -82,6 +82,9 @@ app.include_router(energy_router, prefix="/api/v1")
 from backend.app.routers.emergency import router as emergency_router
 app.include_router(emergency_router)
 
+from backend.app.routers.agentic import router as agentic_router
+app.include_router(agentic_router)
+
 # Serve the production React frontend.
 FRONTEND_DIST = (
     Path(__file__).resolve().parents[2]
