@@ -1,0 +1,34 @@
+name: Satellite Source Audit
+on:
+  push:
+    branches: [phase11-satellite-foundation]
+    paths: ['.github/workflows/satellite-source-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Search public Sentinel-2 catalog
+        run: |
+          python - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+          endpoint = "https://planetarycomputer.microsoft.com/api/stac/v1"
+          def get(url, payload=None):
+              req = Request(url, data=json.dumps(payload).encode() if payload else None, headers={"Content-Type":"application/json"})
+              with urlopen(req, timeout=30) as response:
+                  return json.load(response)
+          collection = get(endpoint + "/collections/sentinel-2-l2a")
+          print("COLLECTION_LICENSE", collection.get("license"), collection.get("links"))
+          query = {"collections":["sentinel-2-l2a"],"bbox":[79.04,21.10,79.14,21.19],"datetime":"2026-10-01T00:00:00Z/2026-12-03T23:59:59Z","limit":20,"query":{"eo:cloud_cover":{"lt":20}}}
+          result = get(endpoint + "/search", query)
+          scenes = []
+          for item in result["features"]:
+              if all(b in item["assets"] for b in ("B04","B08","SCL")):
+                  scenes.append({"id":item["id"],"datetime":item["properties"]["datetime"],"cloud_cover":item["properties"]["eo:cloud_cover"],"bbox":item["bbox"],"bands":["B04","B08","SCL"]})
+          assert scenes, "No qualifying scenes found"
+          print("SCENES_JSON=" + json.dumps(scenes))
+          PY
