@@ -1076,3 +1076,29 @@ footer {
 .quality-summary p {
   line-height: 1.6;
 }
+
+/* Independent workspace shell */
+.dashboard { height: 100dvh; min-height: 0; overflow: hidden; background: #eef2ef; }
+.dashboard > .sidebar { height: 100%; width: 260px; box-sizing: border-box; background: #142e29; padding: 18px 14px; }
+.dashboard.collapsed > .sidebar { width: 76px; }
+.sidebar nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.sidebar nav a { white-space: normal; padding: 10px 12px; margin: 3px 0; }
+.sidebar .collapse-button { margin: 12px 6px; }
+.dashboard > main { height: 100%; overflow-y: auto; box-sizing: border-box; scroll-behavior: auto; }
+.dashboard > main > .topbar { position: sticky; top: 0; z-index: 1100; background: #eef2ef; }
+.dashboard > main > header { margin: 20px 0; padding: 26px; border-radius: 16px; background: linear-gradient(120deg,#173b32,#28594b); }
+.dashboard > main > header h1 { color: white; }
+.dashboard > main > header p, .dashboard > main > header .eyebrow { color: #c1ded1; }
+.workspace-launcher { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 14px; margin-bottom: 24px; }
+.workspace-launcher button { display: grid; grid-template-columns: 36px 1fr 18px; align-items: center; gap: 12px; text-align: left; padding: 22px 16px; background: white; color: #214a3e; border: 1px solid #d5e0da; border-radius: 12px; font: inherit; font-weight: 600; cursor: pointer; }
+.workspace-launcher button:hover { border-color: #548e79; box-shadow: 0 6px 18px #173b3212; }
+.dashboard :is(button,a,input,select):focus-visible { outline: 3px solid #70ad96; outline-offset: 3px; }
+.dashboard > main > .panel { border-radius: 14px; box-shadow: 0 4px 20px #173b3208; }
+@media(max-width:760px) {
+.dashboard { height: 100dvh; }
+.dashboard > .sidebar, .dashboard.collapsed > .sidebar { width: 100%; height: auto; padding: 8px 12px; }
+.sidebar nav { display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+.sidebar nav a { flex-shrink: 0; white-space: nowrap; }
+.dashboard > main { height: auto; min-height: 0; }
+.dashboard > main > header { padding: 18px; }
+}
