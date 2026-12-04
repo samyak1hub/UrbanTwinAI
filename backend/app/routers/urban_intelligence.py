@@ -34,3 +34,41 @@ def scenario(
             "Not suitable for real-world emergency decisions.",
         ],
     }
+
+
+@router.get("/environment-traffic")
+def environment_traffic(
+    date: str = Query("2024-12-30"),
+    traffic_scenario: str = Query("morning_rush"),
+    minute: int = Query(60, ge=1, le=235),
+):
+    from backend.app.routers.environment import forecast_replay
+    from backend.app.routers.traffic_ai import execute
+    from ai_engine.traffic.inference import predict_frame
+    from fastapi import HTTPException
+
+    if traffic_scenario not in {"early_morning", "morning_rush", "afternoon", "evening_rush", "night", "variable_demand"}:
+        raise HTTPException(status_code=400, detail="Unsupported traffic scenario")
+    environment = forecast_replay(date)
+    traffic = execute(predict_frame, traffic_scenario, minute)
+    if traffic.get("status") != "ready" or not traffic.get("observed_roads") or not traffic.get("distribution"):
+        raise HTTPException(status_code=503, detail="Traffic scenario unavailable")
+    return {
+        "mode": "hypothetical_simulation",
+        "real_world_validated": False,
+        "environment": environment,
+        "traffic": {
+            "source": "SUMO simulation replay",
+            "scenario": traffic_scenario,
+            "simulation_minute": minute,
+            "forecast_minute": traffic["forecast_minute"],
+            "simulated_roads": traffic["observed_roads"],
+            "predicted_congestion_distribution": traffic["distribution"],
+            "real_time_traffic": False,
+        },
+        "limitations": [
+            "Historical environmental and simulated traffic inputs are not synchronized.",
+            "No causal pollution attribution or street-level pollution estimate.",
+            "Not an operational forecast or health or emergency recommendation.",
+        ],
+    }
