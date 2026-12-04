@@ -42,23 +42,27 @@ export default function EnvironmentalIntelligence() {
   </section>
 }
 
-type Replay = { mode:string; source:string; issue_time_utc:string; unit:string; predictions:{pollutant:string; horizon_hours:number; prediction:number; reference:number; persistence:number}[]; limitations:string }
+type Replay = { available_dates:string[]; mode:string; source:string; issue_time_utc:string; unit:string; predictions:{pollutant:string; horizon_hours:number; prediction:number; reference:number; persistence:number}[]; limitations:string }
 function HistoricalForecast() {
+  const [date,setDate] = useState('2024-12-30')
+  const [dates,setDates] = useState<string[]>([])
   const [replay,setReplay] = useState<Replay|null>(null)
   const [status,setStatus] = useState('Loading historical example…')
   useEffect(()=>{
     const controller = new AbortController()
-    fetch('/api/v1/environment/forecast/replay',{signal:controller.signal}).then(async r=>{
+    setReplay(null); setStatus('Loading historical example…')
+    fetch('/api/v1/environment/forecast/replay?date='+encodeURIComponent(date),{signal:controller.signal}).then(async r=>{
       if (!r.ok) throw new Error('Unavailable')
       const p:Replay = await r.json()
       if(p.mode !== 'historical_replay' || !Array.isArray(p.predictions)) throw new Error('Invalid replay')
-      if(!controller.signal.aborted){setReplay(p);setStatus('Historical example available')}
+      if(!controller.signal.aborted){setReplay(p);setDates(p.available_dates ?? []);setStatus('Historical example available')}
     }).catch(()=>{if(!controller.signal.aborted)setStatus('Historical replay unavailable')})
     return ()=>controller.abort()
-  },[])
+  },[date])
   return <section aria-label="Historical pollution forecast">
     <h3>Historical pollution forecast replay</h3>
     <p className="environment-note">Retrospective CAMS EAC4 model demonstration. Not a live forecast or ground-station measurement.</p>
+    {dates.length > 0 && <label>Historical date (UTC) <select value={date} onChange={e=>setDate(e.target.value)}>{dates.map(d=><option key={d} value={d}>{d}</option>)}</select></label>}
     <p role="status">{status}</p>
     {replay && <><p>Issue time: {new Date(replay.issue_time_utc).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST · {replay.source} · {replay.unit}</p>
     <div className="environment-metrics">{replay.predictions.map(r=><div key={r.pollutant+r.horizon_hours}><h4>{r.pollutant==='pm2_5'?'PM2.5':'PM10'} · {r.horizon_hours}h</h4><p>AI prediction: <strong>{r.prediction.toFixed(1)}</strong></p><p>Reanalysis reference: {r.reference.toFixed(1)}</p><p>Persistence baseline: {r.persistence.toFixed(1)}</p></div>)}</div>
