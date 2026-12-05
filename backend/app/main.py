@@ -55,14 +55,14 @@ def city():
 def modules():
     return {
         "modules": [
-            {"name": "3D Digital Twin", "status": "planned"},
-            {"name": "Traffic Intelligence", "status": "planned"},
-            {"name": "Environmental AI", "status": "planned"},
-            {"name": "Flood Risk Prediction", "status": "planned"},
-            {"name": "Energy Intelligence", "status": "planned"},
-            {"name": "Satellite Intelligence", "status": "planned"},
-            {"name": "Emergency Response", "status": "planned"},
-            {"name": "Agentic AI", "status": "planned"}
+            {"name": "3D Digital Twin", "status": "research prototype"},
+            {"name": "Traffic Intelligence", "status": "research prototype"},
+            {"name": "Environmental AI", "status": "research prototype"},
+            {"name": "Flood Risk Prediction", "status": "research prototype"},
+            {"name": "Energy Intelligence", "status": "research prototype"},
+            {"name": "Satellite Intelligence", "status": "research prototype"},
+            {"name": "Emergency Response", "status": "research prototype"},
+            {"name": "Agentic AI", "status": "research prototype"}
         ]
     }
 
