@@ -83,6 +83,24 @@ const navigationGroups = [
   { label: 'Operations', ids: ['emergency', 'agentic', 'modules'] }
 ]
 
+const workspaceDescriptions: Record<string, string> = {
+  "overview": "Understand the city. Anticipate its future.",
+  "city-map": "Explore building footprints, modeled heights and the pilot study area.",
+  "analytics": "Inspect urban datasets and export research summaries.",
+  "mobility": "Replay simulated road conditions and inspect congestion hotspots.",
+  "traffic": "Compare traffic simulation scenarios and quality metrics.",
+  "explainability": "Inspect the factors behind traffic model predictions.",
+  "scenario": "Configure hypothetical urban scenarios and compare results.",
+  "elevation": "Explore terrain and elevation evidence.",
+  "flood": "Inspect modeled flood susceptibility and research limitations.",
+  "environment": "Explore regional air quality and modeled pollution scenarios.",
+  "energy": "Compare modeled energy demand and solar generation.",
+  "satellite": "Inspect satellite-derived urban evidence.",
+  "emergency": "Explore emergency response research scenarios.",
+  "agentic": "Evaluate cross-module evidence and suggested experiments.",
+  "modules": "Browse registered research capabilities."
+}
+
 const moduleIcons = [
   Box, CarFront, Leaf, Droplets,
   Zap, Satellite, Shield, Brain
@@ -195,7 +213,7 @@ function App() {
           {collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
         </button>
 
-        <nav>
+        <nav aria-label="Urban intelligence workspaces">
           {navigationGroups.map(group => (
             <div className="nav-group" key={group.label}>
               {!collapsed && <small>{group.label}</small>}
@@ -204,6 +222,7 @@ function App() {
               key={item.id}
               href={`#${item.id}`}
               title={item.label}
+              aria-label={item.label}
               aria-current={active === item.id ? 'page' : undefined}
               className={active === item.id ? 'active' : ''}
               onClick={event => { event.preventDefault(); if (window.location.hash !== '#' + item.id) window.history.pushState(null, '', '#' + item.id); setActive(item.id) }}
@@ -244,7 +263,7 @@ function App() {
           <div>
             <div className="eyebrow">URBAN RESEARCH PLATFORM</div>
             <h1>{navigation.find(n => n.id === active)?.label}</h1>
-            <p>{active === 'overview' ? 'Understand the city. Anticipate its future.' : 'Nagpur urban intelligence workspace'}</p>
+            <p>{workspaceDescriptions[active]}</p>
           </div>
 
           <div className={`status ${operational ? 'online' : 'offline'}`}>
@@ -291,6 +310,7 @@ function App() {
 
         <section className="city-atlas" aria-label="Nagpur spatial overview">
           <div className="city-atlas-copy"><div className="eyebrow">01 / CITY ATLAS</div><h2>Explore Nagpur in context.</h2><p>Inspect mapped buildings, urban infrastructure and the pilot study area through the spatial explorer.</p><button onClick={() => {setMapMode('3D'); window.history.pushState(null, '', '#city-map'); setActive('city-map')}}>Open 3D digital twin <ChevronRight size={18}/></button></div>
+          {!city && <div className="loading" role="status">Waiting for city data…</div>}
           {city && <MapContainer center={[city.latitude, city.longitude]} zoom={12} scrollWheelZoom={false} style={{height: '340px', width: '100%'}}><MapResize/><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><CircleMarker center={[city.latitude, city.longitude]} radius={7} pathOptions={{color:'#365B48',fillColor:'#B86C4C',fillOpacity:0.8}}><Popup>{city.name}, {city.state}</Popup></CircleMarker></MapContainer>}
         </section><h2 className="workspace-directory-title">Explore the city workspaces</h2><section className="workspace-launcher">{navigation.filter(n => n.id !== 'overview').map(n => <button key={n.id} onClick={() => {window.history.pushState(null, '', '#' + n.id); setActive(n.id)}}><n.icon size={24}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</section></>}
         {active === 'city-map' && <section id="city-map" className="panel map-panel">
