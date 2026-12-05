@@ -1186,3 +1186,30 @@ footer {
 .dashboard .advanced-controls { border-radius:3px; background:var(--ut-stone); }
 .dashboard .maplibregl-map { border-radius:3px !important; }
 @media(max-width:760px) { .city-atlas { grid-template-columns:1fr; } .city-atlas .leaflet-container { height:260px !important; } }
+
+/* Research workspaces: domain accents and readable analytical surfaces */
+.dashboard main[data-workspace="environment"], .dashboard main[data-workspace="energy"] { --domain-accent: #365B48; }
+.dashboard main[data-workspace="flood"], .dashboard main[data-workspace="elevation"], .dashboard main[data-workspace="satellite"] { --domain-accent: #647E91; }
+.dashboard main[data-workspace="emergency"], .dashboard main[data-workspace="scenario"] { --domain-accent: #B86C4C; }
+.dashboard main[data-workspace="agentic"], .dashboard main[data-workspace="explainability"] { --domain-accent: #365B48; }
+.dashboard main[data-workspace] > header { border-bottom: 2px solid var(--domain-accent, var(--ut-line)); }
+.dashboard main[data-workspace] > .panel > .panel-heading { padding-bottom:18px; border-bottom:1px solid var(--ut-line); }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) { min-width:0; }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) h3 { line-height:1.4; }
+.dashboard :is(.environment-metrics,.energy-metrics,.explain-kpis,.agent-grid,.scenario-results) { gap:16px; }
+.dashboard :is(.environment-chart,.energy-chart,.explain-result,.attribution-chart,.scenario-results,.agent-experiment,.agent-audit) { border-radius:3px; border-color:var(--ut-line); }
+.dashboard :is(.environment-note,.scenario-notice,.agent-notice) { border-left:3px solid var(--domain-accent,var(--ut-forest)); padding:14px 16px; background:#F0EFE8; color:var(--ut-ink); line-height:1.6; }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) :is(input,select) { max-width:100%; min-height:36px; accent-color:var(--ut-forest); }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) fieldset { border:1px solid var(--ut-line); padding:18px; min-width:0; }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) legend { padding:0 8px; font-weight:600; }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) details { margin-block:12px; }
+.dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) summary { cursor:pointer; font-weight:600; }
+.dashboard .agent-grid article { border-radius:3px; border-color:var(--ut-line); }
+.dashboard .agent-hero { border-radius:3px; }
+.dashboard .attribution-track { border-radius:2px; }
+.dashboard .building-inspector { border-top-color:var(--ut-clay); border-radius:3px; }
+.dashboard .recharts-responsive-container { min-width:0; }
+@media(max-width:760px) {
+ .dashboard :is(.environment-metrics,.energy-metrics,.explain-kpis,.agent-grid,.scenario-results) { grid-template-columns:minmax(0,1fr); }
+ .dashboard :is(.environment-panel,.energy-panel,.urban-scenario,.agent-workspace,.explain-workspace) fieldset { padding:12px; }
+}
