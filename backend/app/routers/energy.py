@@ -34,7 +34,7 @@ def scenario(response: Response,
             raise HTTPException(503, "Weather source and replay unavailable",
                                 headers={"Cache-Control":"no-store"}) from replay_exc
     else:
-        weather = {**weather, "mode": "live_forecast"}
+        weather = {**weather, "mode": weather.get("mode", "live_forecast")}
     result = energy_balance(weather, capacity_kwp, performance_ratio,
                             reference_kw, profile, cooling_sensitivity)
     return {"status":"ready","mode":weather["mode"],"weather":weather,"balance":result,

@@ -56,13 +56,13 @@ export default function AgenticIntelligence() {
         <p>{e.source_kind} · {e.source}</p>
         <details><summary>Evidence details</summary><p>{e.spatial_scope}</p><p>{e.observed_at??'No timestamp'}</p>{e.limitations.map(l=><p key={l}>{l}</p>)}</details>
       </article>})}</div>
-      {result.mobility_impact && <article className="agent-experiment"><Droplets size={24}/><div>
+      {result.mobility_impact && <article className="agent-experiment mobility-impact"><Droplets size={24}/><div>
         <h3>Flood and mobility impact</h3>
         <p>Evaluated assumptions: {result.scenario.duration_minutes} min · runoff {result.scenario.runoff_coefficient} · drainage {result.scenario.drainage_mm_h} mm/h · maximum reduction {Math.round((result.scenario.maximum_speed_reduction??0)*100)}%</p>
         {result.mobility_impact.status==='available' ? <>
-          <p>Matched roads: {result.mobility_impact.matched_roads} / {result.mobility_impact.traffic_roads}</p>
+          <div className="mobility-kpis"><div><span>Matched roads</span><strong>{result.mobility_impact.matched_roads} / {result.mobility_impact.traffic_roads}</strong></div><div><span>Coverage</span><strong>{result.mobility_impact.traffic_roads ? ((result.mobility_impact.matched_roads??0)/result.mobility_impact.traffic_roads*100).toFixed(1)+'%' : 'Unavailable'}</strong></div><div><span>Hypothetical speed reduction</span><strong>{(result.mobility_impact.mean_baseline_speed_kmh??0)>0 && typeof result.mobility_impact.mean_speed_reduction_kmh==='number' ? (100*result.mobility_impact.mean_speed_reduction_kmh/result.mobility_impact.mean_baseline_speed_kmh!).toFixed(1)+'%' : 'Unavailable'}</strong></div></div>
           <meter aria-label="Matched road coverage" min={0} max={result.mobility_impact.traffic_roads||1} value={result.mobility_impact.matched_roads??0}/>
-          {typeof result.mobility_impact.mean_baseline_speed_kmh==='number' && typeof result.mobility_impact.mean_scenario_speed_kmh==='number' && <figure aria-label="Matched-road average speed comparison">
+          {typeof result.mobility_impact.mean_baseline_speed_kmh==='number' && typeof result.mobility_impact.mean_scenario_speed_kmh==='number' && <figure className="mobility-chart" aria-label="Matched-road average speed comparison">
             <figcaption>Average speed on matched roads (km/h)</figcaption>
             {[{label:'Baseline',value:result.mobility_impact.mean_baseline_speed_kmh},{label:'Flood stress scenario',value:result.mobility_impact.mean_scenario_speed_kmh}].map(item=><div key={item.label}><label>{item.label}: <strong>{item.value.toFixed(2)} km/h</strong><br/><meter aria-label={item.label+' average speed'} min={0} max={Math.max(1,result.mobility_impact?.mean_baseline_speed_kmh??0,result.mobility_impact?.mean_scenario_speed_kmh??0)} value={item.value}/></label></div>)}
           </figure>}

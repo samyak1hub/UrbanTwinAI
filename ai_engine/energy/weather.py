@@ -29,6 +29,8 @@ class SolarWeatherService:
             if self.cached is not None and now < self.expires:
                 return self.cached
             if now < self.retry_at:
+                if self.cached is not None:
+                    return {**self.cached, "mode": "cached_forecast"}
                 raise WeatherUnavailable("Weather source temporarily unavailable")
             try:
                 params = dict(latitude=21.1458, longitude=79.0882,
@@ -67,4 +69,6 @@ class SolarWeatherService:
                     except (ValueError, TypeError, AttributeError):
                         pass
                 self.retry_at = self.clock()+delay
+                if self.cached is not None:
+                    return {**self.cached, "mode": "cached_forecast"}
                 raise WeatherUnavailable("Weather source temporarily unavailable") from exc
