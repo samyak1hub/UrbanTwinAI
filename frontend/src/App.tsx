@@ -289,7 +289,10 @@ function App() {
           </article>
         </section>
 
-        <h2 className="workspace-directory-title">Explore the city workspaces</h2><section className="workspace-launcher">{navigation.filter(n => n.id !== 'overview').map(n => <button key={n.id} onClick={() => {window.history.pushState(null, '', '#' + n.id); setActive(n.id)}}><n.icon size={24}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</section></>}
+        <section className="city-atlas" aria-label="Nagpur spatial overview">
+          <div className="city-atlas-copy"><div className="eyebrow">01 / CITY ATLAS</div><h2>Explore Nagpur in context.</h2><p>Inspect mapped buildings, urban infrastructure and the pilot study area through the spatial explorer.</p><button onClick={() => {setMapMode('3D'); window.history.pushState(null, '', '#city-map'); setActive('city-map')}}>Open 3D digital twin <ChevronRight size={18}/></button></div>
+          {city && <MapContainer center={[city.latitude, city.longitude]} zoom={12} scrollWheelZoom={false} style={{height: '340px', width: '100%'}}><MapResize/><TileLayer attribution="&copy; OpenStreetMap contributors" url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"/><CircleMarker center={[city.latitude, city.longitude]} radius={7} pathOptions={{color:'#365B48',fillColor:'#B86C4C',fillOpacity:0.8}}><Popup>{city.name}, {city.state}</Popup></CircleMarker></MapContainer>}
+        </section><h2 className="workspace-directory-title">Explore the city workspaces</h2><section className="workspace-launcher">{navigation.filter(n => n.id !== 'overview').map(n => <button key={n.id} onClick={() => {window.history.pushState(null, '', '#' + n.id); setActive(n.id)}}><n.icon size={24}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</section></>}
         {active === 'city-map' && <section id="city-map" className="panel map-panel">
           <div className="panel-heading">
             <div>
