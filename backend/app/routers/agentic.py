@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
+from contextlib import closing
 import logging
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Response, Header, HTTPException
 from ai_engine.agentic import adapters
 from ai_engine.agentic.agents import run_agents
 
@@ -14,6 +15,15 @@ def collect(loader, adapter, *args):
         log.exception("Agentic module unavailable")
         return adapter({}, *args)
 
+def emergency_evidence(authorization):
+    from backend.app.routers import emergency
+    if not authorization:
+        return {}
+    emergency.authorize(authorization)
+    with closing(emergency.database()) as connection:
+        db = next(connection)
+        return emergency.list_incidents(db)
+
 @router.get("/scenario")
 def scenario(response: Response,
              traffic_scenario: str = Query("morning_rush", pattern="^(early_morning|morning_rush|afternoon|evening_rush|night|variable_demand)$"),
@@ -22,7 +32,8 @@ def scenario(response: Response,
              duration_minutes: float = Query(120, gt=0, le=1440),
              runoff_coefficient: float = Query(.8, ge=0, le=1),
              drainage_mm_h: float = Query(10, ge=0, le=300),
-             maximum_speed_reduction: float = Query(.5, ge=0, le=.9)):
+             maximum_speed_reduction: float = Query(.5, ge=0, le=.9),
+             authorization: str = Header(default="")):
     from ai_engine.traffic.inference import predict_frame
     from backend.app.routers import flood, environment, energy
     now = datetime.now(timezone.utc)
@@ -38,12 +49,20 @@ def scenario(response: Response,
         flood_payload = flood.scenario(rainfall, duration_minutes, runoff_coefficient, drainage_mm_h)
     except Exception:
         log.exception("Flood scenario unavailable")
+    emergency_payload = {}
+    if authorization:
+        try:
+            emergency_payload = emergency_evidence(authorization)
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+            log.warning("Emergency research evidence unavailable")
     observations = [
         adapters.traffic(traffic_payload, now),
         adapters.flood(flood_payload, now),
         collect(environment.service.get, adapters.environment, now),
         collect(lambda: energy.scenario(Response(), 5, .8, 5, "residential", .02), adapters.energy),
-        adapters.emergency({}, now),
+        adapters.emergency(emergency_payload, now),
     ]
     result = run_agents(observations)
     result["scenario"] = {"traffic": traffic_scenario, "minute": minute, "rainfall_mm_h": rainfall,
