@@ -18,20 +18,26 @@ def collect(loader, adapter, *args):
 def scenario(response: Response,
              traffic_scenario: str = Query("morning_rush", pattern="^(early_morning|morning_rush|afternoon|evening_rush|night|variable_demand)$"),
              minute: int = Query(60, ge=1, le=235),
-             rainfall: float = Query(50, ge=0, le=300)):
+             rainfall: float = Query(50, ge=0, le=300),
+             duration_minutes: float = Query(120, gt=0, le=1440),
+             runoff_coefficient: float = Query(.8, ge=0, le=1),
+             drainage_mm_h: float = Query(10, ge=0, le=300)):
     from ai_engine.traffic.inference import predict_frame
     from backend.app.routers import flood, environment, energy
     now = datetime.now(timezone.utc)
     response.headers["Cache-Control"] = "no-store"
     observations = [
         collect(lambda: predict_frame(traffic_scenario, minute), adapters.traffic, now),
-        collect(lambda: flood.scenario(rainfall, 120, .8, 10), adapters.flood, now),
+        collect(lambda: flood.scenario(rainfall, duration_minutes, runoff_coefficient, drainage_mm_h), adapters.flood, now),
         collect(environment.service.get, adapters.environment, now),
         collect(lambda: energy.scenario(Response(), 5, .8, 5, "residential", .02), adapters.energy),
         adapters.emergency({}, now),
     ]
     result = run_agents(observations)
-    result["scenario"] = {"traffic": traffic_scenario, "minute": minute, "rainfall_mm_h": rainfall}
+    result["scenario"] = {"traffic": traffic_scenario, "minute": minute, "rainfall_mm_h": rainfall,
+                          "duration_minutes": duration_minutes,
+                          "runoff_coefficient": runoff_coefficient,
+                          "drainage_mm_h": drainage_mm_h}
     result["evaluated_at"] = now.isoformat()
     return result
 
