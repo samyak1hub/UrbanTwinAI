@@ -1286,3 +1286,24 @@ footer {
 .dashboard[data-theme="dark"] .leaflet-control-attribution { background:#242C28; color:#E5EAE4; }
 .dashboard[data-theme="dark"] .leaflet-control-attribution a { color:#B8D6C0; }
 .dashboard[data-theme="dark"] :is(button,a,input,select,textarea):focus-visible { outline:2px solid #A5C4AA; outline-offset:3px; }
+
+
+/* Phase 16.2: scoped theme rules outrank lazy-loaded component styles. */
+.dashboard[data-theme="dark"] #agentic :is(.cascade-lab,fieldset,.agent-grid article,.agent-experiment,.agent-empty) {background:var(--ut-surface);color:var(--ut-ink);border-color:var(--ut-line);}
+.dashboard[data-theme="dark"] #agentic :is(legend,label,.agent-value,.agent-card-top,summary,.cascade-label,.agent-section-heading span,.agent-hero p,.agent-hero-stat span,.agent-kicker,.cascade-note,.agent-grid p) {color:var(--ut-ink);}
+.dashboard[data-theme="dark"] #agentic .cascade-lab header {background:#293b32;color:var(--ut-ink);}
+.dashboard[data-theme="dark"] :is(#agentic,#emergency) :is(input:not([type=checkbox]):not([type=range]),select,textarea) {background:var(--ut-stone);color:var(--ut-ink);border-color:var(--ut-line);}
+.dashboard[data-theme="dark"] #agentic input[type=range] {background:transparent;accent-color:var(--ut-forest);}
+.dashboard #agentic .cascade-bars .agent-experiment {margin:0;}
+.dashboard #agentic .cascade-label {gap:12px;margin-bottom:6px;}
+.dashboard[data-theme="dark"] #agentic :is(progress,meter) {appearance:none;background:var(--ut-line);border:0;border-radius:4px;overflow:hidden;accent-color:var(--ut-forest);}
+.dashboard[data-theme="dark"] #agentic progress::-webkit-progress-bar {background:var(--ut-line);}
+.dashboard[data-theme="dark"] #agentic progress::-webkit-progress-value {background:var(--ut-forest);}
+.dashboard[data-theme="dark"] #agentic progress::-moz-progress-bar {background:var(--ut-forest);}
+.dashboard[data-theme="dark"] #agentic meter::-webkit-meter-bar {background:var(--ut-line);border:0;}
+.dashboard[data-theme="dark"] #agentic meter::-webkit-meter-optimum-value {background:var(--ut-forest);}
+.dashboard[data-theme="dark"] #agentic meter::-moz-meter-bar {background:var(--ut-forest);}
+.dashboard[data-theme="dark"] #emergency {--em-accent:#92543b;}
+.dashboard[data-theme="dark"] #emergency tbody tr:hover {background:var(--ut-stone);}
+.dashboard[data-theme="dark"] #emergency .leaflet-tile-pane {filter:brightness(.65) saturate(.65) contrast(1.08);}
+.dashboard[data-theme="dark"] #emergency .leaflet-popup-content-wrapper,.dashboard[data-theme="dark"] #emergency .leaflet-popup-tip {background:var(--ut-stone);color:var(--ut-ink);}
