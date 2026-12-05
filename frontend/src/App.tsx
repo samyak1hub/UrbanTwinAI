@@ -76,6 +76,13 @@ const navigation = [
   { id: 'modules', label: 'Intelligence modules', icon: Layers }
 ]
 
+const navigationGroups = [
+  { label: 'City workspace', ids: ['overview', 'city-map', 'analytics'] },
+  { label: 'Mobility & simulation', ids: ['mobility', 'traffic', 'explainability', 'scenario'] },
+  { label: 'Land & environment', ids: ['elevation', 'flood', 'environment', 'energy', 'satellite'] },
+  { label: 'Operations', ids: ['emergency', 'agentic', 'modules'] }
+]
+
 const moduleIcons = [
   Box, CarFront, Leaf, Droplets,
   Zap, Satellite, Shield, Brain
@@ -189,9 +196,10 @@ function App() {
         </button>
 
         <nav>
-          {!collapsed && <small>WORKSPACE</small>}
-
-          {navigation.map(item => (
+          {navigationGroups.map(group => (
+            <div className="nav-group" key={group.label}>
+              {!collapsed && <small>{group.label}</small>}
+              {navigation.filter(item => group.ids.includes(item.id)).map(item => (
             <a
               key={item.id}
               href={`#${item.id}`}
@@ -203,6 +211,8 @@ function App() {
               <item.icon size={19}/>
               {!collapsed && <span>{item.label}</span>}
             </a>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -217,7 +227,7 @@ function App() {
         </div>
       </aside>
 
-      <main ref={workspace}>
+      <main ref={workspace} data-workspace={active}>
         <div className="topbar">
           <div className="breadcrumb">
             Workspace <ChevronRight size={14}/> 
@@ -234,7 +244,7 @@ function App() {
           <div>
             <div className="eyebrow">URBAN RESEARCH PLATFORM</div>
             <h1>{navigation.find(n => n.id === active)?.label}</h1>
-            <p>Nagpur urban intelligence workspace</p>
+            <p>{active === 'overview' ? 'Understand the city. Anticipate its future.' : 'Nagpur urban intelligence workspace'}</p>
           </div>
 
           <div className={`status ${operational ? 'online' : 'offline'}`}>
@@ -279,7 +289,7 @@ function App() {
           </article>
         </section>
 
-        <section className="workspace-launcher">{navigation.filter(n => n.id !== 'overview').map(n => <button key={n.id} onClick={() => {window.history.pushState(null, '', '#' + n.id); setActive(n.id)}}><n.icon size={24}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</section></>}
+        <h2 className="workspace-directory-title">Explore the city workspaces</h2><section className="workspace-launcher">{navigation.filter(n => n.id !== 'overview').map(n => <button key={n.id} onClick={() => {window.history.pushState(null, '', '#' + n.id); setActive(n.id)}}><n.icon size={24}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</section></>}
         {active === 'city-map' && <section id="city-map" className="panel map-panel">
           <div className="panel-heading">
             <div>
