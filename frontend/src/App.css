@@ -1250,3 +1250,25 @@ footer {
 .dashboard .analytics-charts article { min-width:0; }
 .dashboard .quality-row { font-variant-numeric:tabular-nums; }
 @media(prefers-reduced-motion:reduce) { .dashboard *, .dashboard *::before, .dashboard *::after { scroll-behavior:auto !important; transition-duration:0.01ms !important; animation-duration:0.01ms !important; } }
+
+/* Optional graphite theme. Map imagery and semantic data colours are retained. */
+.topbar-actions { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.theme-toggle { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border:1px solid var(--ut-line); border-radius:3px; background:var(--ut-surface); color:var(--ut-ink); font:inherit; cursor:pointer; }
+.dashboard[data-theme="dark"] { color-scheme:dark; --ut-paper:#191E1C; --ut-stone:#242C28; --ut-surface:#202723; --ut-ink:#E5EAE4; --ut-line:#414C45; --ut-forest:#A5C4AA; --ut-clay:#D99A7E; --ut-blue:#9CB6C8; }
+.dashboard[data-theme="dark"] :is(.brand p,.sidebar nav small,.sidebar-bottom,.breadcrumb,.location,.metric-label,.metrics p,.city-atlas-copy p,.traffic-comparison-note,.spatial-canvas > p[role=status]) { color:#B6C3B9; }
+.dashboard[data-theme="dark"] > main > header :is(p,.eyebrow) { color:#B6C3B9; }
+.dashboard[data-theme="dark"] .sidebar nav a:is(:hover,.active), .dashboard[data-theme="dark"] .workspace-launcher button:hover { background:#35443A; color:#D5E8D6; }
+.dashboard[data-theme="dark"] :is(.city-atlas-copy button,.traffic-banner,.analytics-export,.traffic-tabs button.active,.segmented button.selected) { background:#365B48; color:#FFF; }
+.dashboard[data-theme="dark"] :is(.panel,.mobility-command,.predictive-traffic,.mobility-kpi,.mobility-inspector,.mobility-timeline,.mobility-mode,.mobility-hotspot,.predictive-panel,.traffic-metric,.traffic-chart,.traffic-quality,.analytics-metrics article,.analytics-charts article,.data-quality,.building-inspector,.advanced-controls,.quality-summary,.traffic-limitations,.scenario-controls,.scenario-results article,.environment-metrics button,.energy-metrics article,.agent-grid article,.agent-experiment,.agent-empty,.explain-result) { background:var(--ut-surface); border-color:var(--ut-line); color:var(--ut-ink); }
+.dashboard[data-theme="dark"] main :is(h2,h3,h4,dt,dd,legend,label,strong) { color:var(--ut-ink); }
+.dashboard[data-theme="dark"] main :is(p,small,.traffic-metric span,.traffic-detail-grid span,.mobility-kpi span,.mobility-footer,.mobility-empty,.mobility-time-labels,.mobility-legend span,.traffic-limitations ul) { color:#B6C3B9; }
+.dashboard[data-theme="dark"] main :is(input:not([type=range]):not([type=checkbox]),select,textarea,fieldset,table,th,td) { background:var(--ut-stone); color:var(--ut-ink); border-color:var(--ut-line); }
+.dashboard[data-theme="dark"] main :is(.traffic-tabs button:not(.active),.segmented button:not(.selected),.mobility-playback button:not(.mobility-play),.mobility-hotspot:hover,.traffic-download,.predictive-toggle button) { background:var(--ut-stone); color:var(--ut-ink); border-color:var(--ut-line); }
+.dashboard[data-theme="dark"] :is(.environment-note,.scenario-notice,.agent-notice) { background:#303A32; color:var(--ut-ink); }
+.dashboard[data-theme="dark"] .recharts-cartesian-axis-tick-value { fill:#B6C3B9; }
+.dashboard[data-theme="dark"] .recharts-cartesian-grid line { stroke:#414C45; }
+.dashboard[data-theme="dark"] .recharts-default-tooltip { background:#242C28 !important; border-color:#414C45 !important; color:#E5EAE4 !important; }
+.dashboard[data-theme="dark"] .recharts-tooltip-item { color:#E5EAE4 !important; }
+.dashboard[data-theme="dark"] :is(.quality-track,.traffic-progress) { background:#414C45; }
+.dashboard[data-theme="dark"] .traffic-progress > div { background:#A5C4AA; }
+@media(max-width:600px) { .topbar-actions { gap:6px; } .theme-toggle span { display:none; } .theme-toggle { padding:8px; } }

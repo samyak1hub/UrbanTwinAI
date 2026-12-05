@@ -7,7 +7,7 @@ import {
   PanelLeftOpen, MapPin, Activity, Building2,
   Database, Globe2, ChevronRight, CarFront,
   Leaf, Droplets, Zap, Satellite, Shield,
-  Brain, Box
+  Brain, Box, Sun, Moon
 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import './App.css'
@@ -130,6 +130,8 @@ function MapResize() {
 }
 
 function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => { try { return localStorage.getItem('urbantwin-theme') === 'dark' ? 'dark' : 'light' } catch { return 'light' } })
+  useEffect(() => { try { localStorage.setItem('urbantwin-theme', theme) } catch { /* storage unavailable */ } }, [theme])
   const [collapsed, setCollapsed] = useState(false)
   const [active, setActive] = useState(() => navigation.find(n => n.id === window.location.hash.slice(1))?.id ?? 'overview')
   const workspace = useRef<HTMLElement>(null)
@@ -192,7 +194,7 @@ function App() {
   const operational = health.toLowerCase() === 'healthy'
 
   return (
-    <div className={`dashboard ${collapsed ? 'collapsed' : ''}`}>
+    <div data-theme={theme} className={`dashboard ${collapsed ? 'collapsed' : ''}`}>
 
       <aside className="sidebar">
         <div className="brand">
@@ -255,10 +257,10 @@ function App() {
             {navigation.find(n => n.id === active)?.label}
           </div>
 
-          <div className="location">
+          <div className="topbar-actions"><button type="button" className="theme-toggle" aria-label="Dark mode" aria-pressed={theme === 'dark'} onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span></button><div className="location">
             <MapPin size={15}/>
             {city?.name ?? 'Nagpur'}, India
-          </div>
+          </div></div>
         </div>
 
         <header id="overview">
