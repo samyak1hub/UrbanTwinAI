@@ -54,7 +54,7 @@ def energy(payload):
                   "simulation", at, "Hypothetical 24-hour system",
                   ("Timestamp is interval end, not measurement.", "Mode: "+str(payload.get("mode", "unknown")),
                    "Not measured utility demand or outage risk.",
-                   "Historical forecast replay is used when live weather retrieval is unavailable; it is not current weather." if payload.get("mode") == "historical_forecast_replay" else "Forecast data is modeled, not observed."), payload.get("mode") == "historical_forecast_replay")
+                   "Historical forecast replay is used when live weather retrieval is unavailable; it is not current weather." if payload.get("mode") == "historical_forecast_replay" else "Last successful forecast retained during provider failure; not current weather." if payload.get("mode") == "cached_forecast" else "Forecast data is modeled, not observed."), payload.get("mode") in ("historical_forecast_replay", "cached_forecast"))
 
 def emergency(payload, evaluated_at):
     rows = payload.get("incidents")
