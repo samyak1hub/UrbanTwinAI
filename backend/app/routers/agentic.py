@@ -61,6 +61,8 @@ def scenario(response: Response,
             impact.update(status="available" if matched else "unavailable",
                           traffic_roads=len(roads), matched_roads=len(matched),
                           unavailable_roads=len(roads)-len(matched),
+                          mean_baseline_speed_kmh=round(sum(r["baseline_speed_kmh"] for r in matched)/len(matched), 4) if matched else None,
+                          mean_scenario_speed_kmh=round(sum(r["scenario_speed_kmh"] for r in matched)/len(matched), 4) if matched else None,
                           mean_speed_reduction_kmh=round(sum(r["baseline_speed_kmh"]-r["scenario_speed_kmh"] for r in matched)/len(matched), 4) if matched else None)
         except Exception:
             log.exception("Integrated mobility impact unavailable")
