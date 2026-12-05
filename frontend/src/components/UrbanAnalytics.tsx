@@ -104,7 +104,7 @@ export default function UrbanAnalytics() {
 
       <div className="panel-heading">
         <div>
-          <h2>Urban analytics</h2>
+          <h2>Building dataset overview</h2>
           <p>Building inventory and spatial data quality.</p>
         </div>
 
