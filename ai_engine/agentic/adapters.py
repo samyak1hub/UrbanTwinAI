@@ -53,7 +53,8 @@ def energy(payload):
     return metric("energy", "scenario_deficit", value, "kWh", "UrbanTwin synthetic demand and PV",
                   "simulation", at, "Hypothetical 24-hour system",
                   ("Timestamp is interval end, not measurement.", "Mode: "+str(payload.get("mode", "unknown")),
-                   "Not measured utility demand or outage risk."), payload.get("mode") == "historical_forecast_replay")
+                   "Not measured utility demand or outage risk.",
+                   "Historical forecast replay is used when live weather retrieval is unavailable; it is not current weather." if payload.get("mode") == "historical_forecast_replay" else "Forecast data is modeled, not observed."), payload.get("mode") == "historical_forecast_replay")
 
 def emergency(payload, evaluated_at):
     rows = payload.get("incidents")
@@ -66,4 +67,5 @@ def emergency(payload, evaluated_at):
                   "UrbanTwin research incident store", "simulation", evaluated_at,
                   "Authorized research scenario records",
                   ("Not real incidents or medical triage.", "Timestamp is evaluation time.",
-                   "Count applies only to supplied records, not citywide incidents."))
+                   "Count applies only to supplied records, not citywide incidents.",
+                   "Protected incident records are not included in public scenario evaluations." if not valid else "Authorized simulation records only."))
