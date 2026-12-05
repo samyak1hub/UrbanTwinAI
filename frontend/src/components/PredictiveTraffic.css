@@ -1,10 +1,10 @@
 .predictive-traffic {
   margin-top: 28px;
   padding: 24px;
-  background: #101e18;
-  border: 1px solid #304c3d;
-  border-radius: 20px;
-  color: #e2eee7;
+  background: #FFFEFA;
+  border: 1px solid #D8D7CE;
+  border-radius: 3px;
+  color: #262B29;
   display: grid;
   gap: 20px;
 }
@@ -23,23 +23,23 @@
 
 .predictive-traffic p,
 .predictive-traffic small {
-  color: #9bb6a6;
+  color: #536258;
 }
 
 .predictive-eyebrow {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #71d6a2;
+  color: #365B48;
   font-size: 11px;
   letter-spacing: 1.5px;
 }
 
 .predictive-tag {
-  color: #71d6a2;
-  background: #203b2d;
-  border: 1px solid #365a45;
-  border-radius: 20px;
+  color: #365B48;
+  background: #E6E4DC;
+  border: 1px solid #C5CBC0;
+  border-radius: 3px;
   padding: 8px 14px;
   font-size: 12px;
   white-space: nowrap;
@@ -55,22 +55,22 @@
 .predictive-controls label {
   display: grid;
   gap: 10px;
-  color: #9bb6a6;
+  color: #536258;
   font-size: 13px;
 }
 
 .predictive-controls select,
 .predictive-toggle button {
-  background: #1a3026;
-  color: #e2eee7;
-  border: 1px solid #385544;
-  border-radius: 8px;
+  background: #FFFEFA;
+  color: #262B29;
+  border: 1px solid #A9B6AD;
+  border-radius: 3px;
   padding: 12px;
 }
 
 .predictive-controls input {
   width: 100%;
-  accent-color: #71d6a2;
+  accent-color: #365B48;
 }
 
 .predictive-toggle {
@@ -83,8 +83,8 @@
 }
 
 .predictive-toggle button.active {
-  background: #71d6a2;
-  color: #10251a;
+  background: #365B48;
+  color: #FFFFFF;
   font-weight: 700;
 }
 
@@ -95,16 +95,16 @@
 }
 
 .predictive-kpis > div {
-  background: #192d23;
-  border: 1px solid #304c3d;
-  border-radius: 12px;
+  background: #F5F4EF;
+  border: 1px solid #D8D7CE;
+  border-radius: 3px;
   padding: 18px;
   display: grid;
   gap: 10px;
 }
 
 .predictive-kpis svg {
-  color: #71d6a2;
+  color: #365B48;
 }
 
 .predictive-kpis strong {
@@ -124,9 +124,9 @@
 
 .predictive-inspector {
   padding: 18px;
-  background: #192d23;
-  border: 1px solid #304c3d;
-  border-radius: 12px;
+  background: #F5F4EF;
+  border: 1px solid #D8D7CE;
+  border-radius: 3px;
   max-height: 550px;
   overflow-y: auto;
   scrollbar-width: thin;
@@ -134,7 +134,7 @@
 
 .predictive-inspector h3 {
   font-size: 15px;
-  color: #71d6a2;
+  color: #365B48;
   margin: 10px 0 18px;
 }
 
@@ -158,10 +158,10 @@
   width: 100%;
   margin-bottom: 8px;
   padding: 12px;
-  background: #352721;
-  color: #ffab91;
-  border: 1px solid #654437;
-  border-radius: 8px;
+  background: #F3DEDA;
+  color: #96392F;
+  border: 1px solid #D7ABA3;
+  border-radius: 3px;
   cursor: pointer;
 }
 
@@ -196,9 +196,9 @@
 }
 
 .predictive-panel {
-  background: #192d23;
-  border: 1px solid #304c3d;
-  border-radius: 12px;
+  background: #F5F4EF;
+  border: 1px solid #D8D7CE;
+  border-radius: 3px;
   padding: 20px;
 }
 
@@ -218,15 +218,15 @@
 
 .predictive-bar {
   height: 8px;
-  background: #304438;
-  border-radius: 8px;
+  background: #E6E4DC;
+  border-radius: 3px;
   overflow: hidden;
 }
 
 .predictive-bar i {
   display: block;
   height: 100%;
-  border-radius: 8px;
+  border-radius: 3px;
   transition: width 200ms ease;
 }
 
@@ -243,13 +243,13 @@
 
 .predictive-model-metrics strong {
   font-size: 24px;
-  color: #71d6a2;
+  color: #365B48;
 }
 
 .predictive-footer {
   font-size: 12px;
-  color: #9bb6a6;
-  border-top: 1px solid #304c3d;
+  color: #536258;
+  border-top: 1px solid #D8D7CE;
   padding-top: 15px;
 }
 
@@ -287,7 +287,7 @@
 
 .predictive-inspector {
   scrollbar-width: thin;
-  scrollbar-color: #527562 #192d23;
+  scrollbar-color: #647E91 #F5F4EF;
 }
 
 .predictive-inspector::-webkit-scrollbar {
@@ -295,12 +295,12 @@
 }
 
 .predictive-inspector::-webkit-scrollbar-track {
-  background: #192d23;
+  background: #F5F4EF;
 }
 
 .predictive-inspector::-webkit-scrollbar-thumb {
-  background: #527562;
-  border-radius: 8px;
+  background: #647E91;
+  border-radius: 3px;
 }
 
 .predictive-header {
@@ -322,8 +322,8 @@
 }
 
 .predictive-hotspot:hover {
-  background: #493128;
-  border-color: #ff922b;
+  background: #EBD2CC;
+  border-color: #B86C4C;
 }
 
 .predictive-kpis > div {
@@ -331,5 +331,10 @@
 }
 
 .predictive-kpis > div:hover {
-  border-color: #71d6a2;
+  border-color: #365B48;
 }
+
+.predictive-traffic :is(button,select,input):focus-visible { outline: 2px solid #365B48; outline-offset: 3px; }
+.predictive-controls > *, .predictive-kpis > div, .predictive-panel { min-width:0; }
+.predictive-toggle { flex-wrap:wrap; }
+@media(max-width:500px) { .predictive-kpis > div { padding:12px; } .predictive-workspace .mobility-map-shell { min-height:340px; height:340px; } .predictive-panel { padding:12px; } }

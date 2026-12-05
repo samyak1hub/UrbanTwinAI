@@ -64,10 +64,10 @@ type Performance = {
 const API = '/api/v1/traffic/ai'
 
 const COLORS: Record<string, string> = {
-  'Free Flow': '#43e6a0',
-  Moderate: '#ffc857',
-  Heavy: '#ff922b',
-  Severe: '#ff625f'
+  'Free Flow': '#365B48',
+  Moderate: '#805A19',
+  Heavy: '#A65324',
+  Severe: '#A43C30'
 }
 
 const MAP_CLASSES = [
@@ -304,12 +304,14 @@ export default function PredictiveTraffic() {
         <div className="predictive-toggle">
           <button
             className={mode === 'current' ? 'active' : ''}
+            aria-pressed={mode === 'current'}
             onClick={() => setMode('current')}
           >
             Current
           </button>
           <button
             className={mode === 'predicted' ? 'active' : ''}
+            aria-pressed={mode === 'predicted'}
             onClick={() => setMode('predicted')}
           >
             AI forecast +5m
@@ -317,7 +319,7 @@ export default function PredictiveTraffic() {
         </div>
       </div>
 
-      {loading && <p>Generating AI forecast...</p>}
+      {loading && <p role="status">Generating AI forecast...</p>}
       {error && <p role="alert">{error}</p>}
 
       <div className="predictive-kpis">
@@ -331,14 +333,14 @@ export default function PredictiveTraffic() {
         <div>
           <TriangleAlert size={20} />
           <small>Predicted severe</small>
-          <strong style={{ color: '#ff625f' }}>
+          <strong style={{ color: '#A43C30' }}>
             {activeForecast?.predicted_severe_roads ?? '—'}
           </strong>
         </div>
         <div>
           <Activity size={20} />
           <small>Worsening roads</small>
-          <strong style={{ color: '#ffc857' }}>
+          <strong style={{ color: '#805A19' }}>
             {activeForecast?.worsening_roads ?? '—'}
           </strong>
         </div>

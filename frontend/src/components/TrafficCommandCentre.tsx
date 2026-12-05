@@ -179,7 +179,7 @@ export default function TrafficCommandCentre() {
             URBANTWIN / GEOSPATIAL INTELLIGENCE
           </div>
 
-          <h2>Mobility Command Centre</h2>
+          <h2>Road network replay</h2>
 
           <p>
             Explore simulated traffic conditions across Nagpur.
