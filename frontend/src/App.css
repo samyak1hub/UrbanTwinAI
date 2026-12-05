@@ -1272,3 +1272,17 @@ footer {
 .dashboard[data-theme="dark"] :is(.quality-track,.traffic-progress) { background:#414C45; }
 .dashboard[data-theme="dark"] .traffic-progress > div { background:#A5C4AA; }
 @media(max-width:600px) { .topbar-actions { gap:6px; } .theme-toggle span { display:none; } .theme-toggle { padding:8px; } }
+
+/* Dark theme contrast and map presentation across workspaces. */
+.dashboard[data-theme="dark"] .status.online { background:#263D30; color:#D5E8D6; border-color:#567761; }
+.dashboard[data-theme="dark"] .status.offline { background:#49362B; color:#F4D5B5; border-color:#A77C56; }
+.dashboard[data-theme="dark"] .status.online .status-dot { background:#A5C4AA; }
+.dashboard[data-theme="dark"] .status.offline .status-dot { background:#E5B477; }
+.dashboard[data-theme="dark"] :is(.eyebrow,.traffic-eyebrow,.agent-kicker,.metric-label svg,.traffic-metric svg) { color:#A5C4AA; }
+.dashboard[data-theme="dark"] .module-status { background:#303D34; color:#D5E8D6; border-color:#567761; }
+.dashboard[data-theme="dark"] .leaflet-container { background:#242C28; }
+.dashboard[data-theme="dark"] .leaflet-tile-pane { filter:brightness(.76) saturate(.72); }
+.dashboard[data-theme="dark"] .leaflet-control-zoom a { background:#242C28; color:#E5EAE4; border-color:#414C45; }
+.dashboard[data-theme="dark"] .leaflet-control-attribution { background:#242C28; color:#E5EAE4; }
+.dashboard[data-theme="dark"] .leaflet-control-attribution a { color:#B8D6C0; }
+.dashboard[data-theme="dark"] :is(button,a,input,select,textarea):focus-visible { outline:2px solid #A5C4AA; outline-offset:3px; }
