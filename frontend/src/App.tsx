@@ -208,12 +208,14 @@ function App() {
         <button
           className="collapse-button"
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          aria-controls="workspace-navigation"
           onClick={() => setCollapsed(!collapsed)}
         >
           {collapsed ? <PanelLeftOpen size={18}/> : <PanelLeftClose size={18}/>}
         </button>
 
-        <nav aria-label="Urban intelligence workspaces">
+        <nav id="workspace-navigation" aria-label="Urban intelligence workspaces">
           {navigationGroups.map(group => (
             <div className="nav-group" key={group.label}>
               {!collapsed && <small>{group.label}</small>}
@@ -316,8 +318,8 @@ function App() {
         {active === 'city-map' && <section id="city-map" className="panel map-panel">
           <div className="panel-heading">
             <div>
-              <h2>Spatial explorer</h2>
-              <p>Explore Nagpur's urban environment.</p>
+              <h2>Map view</h2>
+              <p>Choose a two-dimensional map or the building model.</p>
             </div>
 
             <div className="segmented">
