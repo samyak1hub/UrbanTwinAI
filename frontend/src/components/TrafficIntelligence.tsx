@@ -6,7 +6,7 @@ import {
 import {
   BarChart, Bar, XAxis, YAxis,
   CartesianGrid, Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer, Cell
 } from 'recharts'
 
 interface Scenario {
@@ -192,6 +192,7 @@ export default function TrafficIntelligence() {
         ))}
       </div>
 
+      <p className="traffic-comparison-note">Selected scenario: <strong>{scenario.name}</strong>. Highlighted bars identify the selected scenario in both comparisons.</p>
       <div className="traffic-charts">
         <div className="traffic-chart">
           <h3>Average vehicle speed</h3>
@@ -206,13 +207,14 @@ export default function TrafficIntelligence() {
               />
               <XAxis dataKey="name" fontSize={11}/>
               <YAxis fontSize={11}/>
-              <Tooltip/>
+              <Tooltip contentStyle={{ background: "#FFFEFA", border: "1px solid #D8D7CE", borderRadius: 3 }} />
               <Bar
                 dataKey="average_speed_kmh"
                 name="Speed (km/h)"
                 fill="#47785e"
-                radius={[5,5,0,0]}
-              />
+                radius={[2,2,0,0]}>
+                {report.scenarios.map(item => <Cell key={item.id} fill={item.id === scenario.id ? '#365B48' : '#A9B6AD'} />)}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -230,13 +232,14 @@ export default function TrafficIntelligence() {
               />
               <XAxis dataKey="name" fontSize={11}/>
               <YAxis fontSize={11}/>
-              <Tooltip/>
+              <Tooltip contentStyle={{ background: "#FFFEFA", border: "1px solid #D8D7CE", borderRadius: 3 }} />
               <Bar
                 dataKey="average_waiting_seconds"
                 name="Waiting (seconds)"
                 fill="#b58a52"
-                radius={[5,5,0,0]}
-              />
+                radius={[2,2,0,0]}>
+                {report.scenarios.map(item => <Cell key={item.id} fill={item.id === scenario.id ? '#365B48' : '#A9B6AD'} />)}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -252,7 +255,7 @@ export default function TrafficIntelligence() {
           </strong>
         </div>
 
-        <div className="traffic-progress">
+        <div className="traffic-progress" role="progressbar" aria-label="Vehicle insertion rate" aria-valuemin={0} aria-valuemax={100} aria-valuenow={scenario.insertion_rate_percent}>
           <div style={{
             width: `${scenario.insertion_rate_percent}%`
           }}/>
