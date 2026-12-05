@@ -1225,3 +1225,28 @@ footer {
 .spatial-canvas .height-legend { flex-wrap:wrap; }
 @media(max-width:1100px) { .spatial-studio { grid-template-columns:minmax(0,1fr); } .spatial-tools { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); } }
 @media(max-width:600px) { .spatial-tools { grid-template-columns:minmax(0,1fr); } }
+
+/* Final research workspace refinements, scoped to existing component markup. */
+.dashboard #agentic .agent-hero { background:var(--ut-stone); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; }
+.dashboard #agentic .agent-hero :is(p,.agent-kicker,.agent-hero-stat span) { color:#536258; }
+.dashboard #agentic .agent-hero-stat { border-color:var(--ut-line); }
+.dashboard #agentic .agent-meter i { background:#C5CBC0; }
+.dashboard #agentic .agent-meter i.filled { background:var(--ut-forest); }
+.dashboard #agentic :is(fieldset,.agent-grid article,.agent-experiment,.agent-empty) { background:var(--ut-surface); border-radius:3px; border-color:var(--ut-line); }
+.dashboard #agentic .agent-experiment { border-left-color:var(--ut-forest); }
+.dashboard #agentic fieldset :is(input,select,button), .dashboard #explainability :is(input,select,button,form), .dashboard #emergency :is(form,input,select) { border-radius:3px; }
+.dashboard #explainability :is(form,.explain-result) { background:var(--ut-paper); border-color:var(--ut-line); border-radius:3px; }
+.dashboard #emergency { --em-accent:#87482F; --em-line:var(--ut-line); }
+.dashboard #emergency th { background:var(--ut-stone); color:var(--ut-ink); }
+.dashboard .environment-metrics button { border-radius:3px; border-color:var(--ut-line); padding:18px; }
+.dashboard .environment-metrics button[aria-pressed=true] { background:#DFE9DB; border-color:var(--ut-forest); }
+.dashboard .energy-controls :is(input,select,button), .dashboard .energy-metrics article { border-radius:3px; border-color:var(--ut-line); }
+.dashboard .energy-hour { padding-block:5px; border-bottom:1px solid var(--ut-line); }
+.dashboard .scenario-controls { background:var(--ut-stone); padding:20px; }
+.dashboard .scenario-results article { background:var(--ut-surface); border-radius:3px; }
+.dashboard .traffic-comparison-note { font-size:13px; color:#536258; margin:20px 0 12px; }
+.dashboard main[data-workspace] .panel-heading { flex-wrap:wrap; gap:12px; }
+.dashboard main:is([data-workspace="flood"],[data-workspace="elevation"],[data-workspace="satellite"]) .leaflet-container { border-radius:3px; border:1px solid var(--ut-line); }
+.dashboard .analytics-charts article { min-width:0; }
+.dashboard .quality-row { font-variant-numeric:tabular-nums; }
+@media(prefers-reduced-motion:reduce) { .dashboard *, .dashboard *::before, .dashboard *::after { scroll-behavior:auto !important; transition-duration:0.01ms !important; animation-duration:0.01ms !important; } }
