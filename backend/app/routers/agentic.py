@@ -21,14 +21,26 @@ def scenario(response: Response,
              rainfall: float = Query(50, ge=0, le=300),
              duration_minutes: float = Query(120, gt=0, le=1440),
              runoff_coefficient: float = Query(.8, ge=0, le=1),
-             drainage_mm_h: float = Query(10, ge=0, le=300)):
+             drainage_mm_h: float = Query(10, ge=0, le=300),
+             maximum_speed_reduction: float = Query(.5, ge=0, le=.9)):
     from ai_engine.traffic.inference import predict_frame
     from backend.app.routers import flood, environment, energy
     now = datetime.now(timezone.utc)
     response.headers["Cache-Control"] = "no-store"
+    from ai_engine.flood.mobility import couple
+    traffic_payload = {}
+    flood_payload = {}
+    try:
+        traffic_payload = predict_frame(traffic_scenario, minute)
+    except Exception:
+        log.exception("Traffic scenario unavailable")
+    try:
+        flood_payload = flood.scenario(rainfall, duration_minutes, runoff_coefficient, drainage_mm_h)
+    except Exception:
+        log.exception("Flood scenario unavailable")
     observations = [
-        collect(lambda: predict_frame(traffic_scenario, minute), adapters.traffic, now),
-        collect(lambda: flood.scenario(rainfall, duration_minutes, runoff_coefficient, drainage_mm_h), adapters.flood, now),
+        adapters.traffic(traffic_payload, now),
+        adapters.flood(flood_payload, now),
         collect(environment.service.get, adapters.environment, now),
         collect(lambda: energy.scenario(Response(), 5, .8, 5, "residential", .02), adapters.energy),
         adapters.emergency({}, now),
@@ -38,6 +50,21 @@ def scenario(response: Response,
                           "duration_minutes": duration_minutes,
                           "runoff_coefficient": runoff_coefficient,
                           "drainage_mm_h": drainage_mm_h}
+    result["scenario"]["maximum_speed_reduction"] = maximum_speed_reduction
+    impact = {"status": "unavailable", "real_world_validated": False,
+              "limitation": "Hypothetical linear speed stress; not calibrated impact or safe routing advice."}
+    if traffic_payload.get("status") == "ready" and flood_payload.get("available"):
+        try:
+            scores = {r["road_id"]: r["score"] for r in flood_payload["roads"]}
+            roads = couple(traffic_payload["predictions"], scores, maximum_speed_reduction)
+            matched = [r for r in roads if r["status"] == "available"]
+            impact.update(status="available" if matched else "unavailable",
+                          traffic_roads=len(roads), matched_roads=len(matched),
+                          unavailable_roads=len(roads)-len(matched),
+                          mean_speed_reduction_kmh=round(sum(r["baseline_speed_kmh"]-r["scenario_speed_kmh"] for r in matched)/len(matched), 4) if matched else None)
+        except Exception:
+            log.exception("Integrated mobility impact unavailable")
+    result["mobility_impact"] = impact
     result["evaluated_at"] = now.isoformat()
     return result
 
