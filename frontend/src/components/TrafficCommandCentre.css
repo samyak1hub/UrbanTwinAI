@@ -591,3 +591,29 @@
   color: #b3c5ba;
 }
 
+
+/* Architectural light workspace; preserve semantic traffic colours. */
+.mobility-command { background:#FFFEFA; color:#262B29; border-color:#D8D7CE; border-radius:3px; box-shadow:none; }
+.mobility-command :is(.mobility-header h2,.mobility-inspector h3,.mobility-road-details h4,.mobility-timeline-heading h3) { color:#262B29; }
+.mobility-command :is(.mobility-eyebrow,.mobility-header p,.mobility-kpi span,.mobility-kpi small,.mobility-inspector-heading,.mobility-empty,.mobility-road-details small,.mobility-road-details dt,.mobility-hotspots p,.mobility-hotspots > small,.mobility-hotspot small,.mobility-legend span,.mobility-time-labels,.mobility-footer,.mobility-timeline-heading) { color:#536258; }
+.mobility-command :is(.mobility-kpi,.mobility-inspector,.mobility-timeline,.mobility-mode,.mobility-hotspot) { background:#F5F4EF; border-color:#D8D7CE; border-radius:3px; color:#262B29; }
+.mobility-command .mobility-kpi::before { display:none; }
+.mobility-command .mobility-kpi:hover { transform:none; border-color:#365B48; }
+.mobility-command :is(.mobility-kpi svg,.mobility-inspector-heading button) { color:#365B48; }
+.mobility-command :is(.mobility-red,.mobility-hotspots h3 svg,.mobility-hotspot b) { color:#A43C30; }
+.mobility-command .mobility-hotspot-rank { color:#80502F; }
+.mobility-command .mobility-hotspots { border-color:#D8D7CE; }
+.mobility-command .mobility-hotspot:hover { background:#E6E4DC; transform:none; }
+.mobility-command .mobility-map-shell { height:clamp(420px,62vh,780px); border-radius:3px; box-shadow:none; }
+.mobility-command .mobility-inspector { max-height:clamp(420px,62vh,780px); scrollbar-color:#647E91 #F5F4EF; }
+.mobility-command .mobility-playback :is(button,select) { background:#FFFEFA; color:#365B48; border-color:#C5CBC0; border-radius:3px; }
+.mobility-command .mobility-playback button:hover { background:#E6E4DC; }
+.mobility-command .mobility-playback .mobility-play { background:#365B48; color:white; border-color:#365B48; }
+.mobility-command .mobility-playback input { accent-color:#365B48; }
+.mobility-command .mobility-status-dot { background:#365B48; box-shadow:none; }
+.mobility-command .mobility-legend i { box-shadow:none; }
+.mobility-command .mobility-road-status.smooth { background:#DFE9DB; color:#294735; border-color:#B9CDB6; }
+.mobility-command .mobility-road-status.moderate { background:#F4E7C9; color:#75501C; border-color:#D8C49B; }
+.mobility-command .mobility-road-status.severe { background:#F3DEDA; color:#96392F; border-color:#D7ABA3; }
+.mobility-command .mobility-road-status.unknown { background:#E6E4DC; color:#536258; }
+@media(max-width:1100px) { .mobility-command .mobility-inspector { max-height:none; } }
