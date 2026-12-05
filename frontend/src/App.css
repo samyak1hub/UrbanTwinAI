@@ -1307,3 +1307,27 @@ footer {
 .dashboard[data-theme="dark"] #emergency tbody tr:hover {background:var(--ut-stone);}
 .dashboard[data-theme="dark"] #emergency .leaflet-tile-pane {filter:brightness(.65) saturate(.65) contrast(1.08);}
 .dashboard[data-theme="dark"] #emergency .leaflet-popup-content-wrapper,.dashboard[data-theme="dark"] #emergency .leaflet-popup-tip {background:var(--ut-stone);color:var(--ut-ink);}
+
+
+/* Phase 16.3: shared dark surfaces and controls, including lazy workspaces. */
+.dashboard[data-theme="dark"] main[data-workspace] :is(input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea) {background:var(--ut-stone);color:var(--ut-ink);border-color:var(--ut-line);color-scheme:dark;}
+.dashboard[data-theme="dark"] main[data-workspace] :is(input,textarea)::placeholder {color:#B6C3B9;}
+.dashboard[data-theme="dark"] main #modules .modules article,
+.dashboard[data-theme="dark"] main #agentic .agent-network,
+.dashboard[data-theme="dark"] main #agentic .agent-trace>div {background:var(--ut-surface);color:var(--ut-ink);border-color:var(--ut-line);}
+.dashboard[data-theme="dark"] main #modules .module-icon {background:var(--ut-stone);color:var(--ut-forest);}
+.dashboard[data-theme="dark"] main #modules .module-status {display:inline-block;padding:4px 8px;border-radius:3px;}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg {background:var(--ut-paper);border-radius:3px;}
+.dashboard[data-theme="dark"] main #agentic .agent-network {border-radius:3px;}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg rect {fill:#303A34;stroke:#879C8C;}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg g[data-availability="available"] rect {fill:#304B3B;stroke:#A5C4AA;}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg text {fill:var(--ut-ink);}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg line {stroke:#A5C4AA;}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg line[data-available="false"] {stroke:#8D9990;}
+.dashboard[data-theme="dark"] main #agentic .agent-network svg marker path {fill:#A5C4AA;}
+.dashboard[data-theme="dark"] main #explainability :is(.explain-kpis article,.explain-rank,.attribution-row) {color:var(--ut-ink);border-color:var(--ut-line);}
+.dashboard[data-theme="dark"] main #explainability .attribution-track {background:var(--ut-stone);}
+.dashboard[data-theme="dark"] main #explainability [role="alert"] {color:#F3A89C;}
+.dashboard[data-theme="dark"] main footer {color:#B6C3B9;border-color:var(--ut-line);}
+.dashboard[data-theme="dark"] main footer :is(span,p,small) {color:#B6C3B9;}
+.dashboard main #agentic fieldset select {min-width:0;width:100%;text-overflow:ellipsis;}
