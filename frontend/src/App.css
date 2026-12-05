@@ -1102,3 +1102,48 @@ footer {
 .dashboard > main { height: auto; min-height: 0; }
 .dashboard > main > header { padding: 18px; }
 }
+
+/* Architectural Geospatial — shared visual foundation */
+:root {
+  --ut-paper: #F5F4EF;
+  --ut-stone: #E6E4DC;
+  --ut-ink: #262B29;
+  --ut-forest: #365B48;
+  --ut-clay: #B86C4C;
+  --ut-blue: #647E91;
+  --ut-line: #D8D7CE;
+  --ut-surface: #FFFEFA;
+}
+.dashboard { background: var(--ut-paper); color: var(--ut-ink); font-family: "IBM Plex Sans", system-ui, sans-serif; }
+.dashboard > .sidebar { background: var(--ut-stone); color: var(--ut-ink); border-right: 1px solid var(--ut-line); width: 272px; }
+.brand h2 { color: var(--ut-ink); font-family: Manrope, system-ui, sans-serif; }
+.brand h2 span { color: var(--ut-clay); }
+.brand p, .sidebar nav small, .sidebar-bottom { color: #536258; }
+.sidebar nav a { color: var(--ut-ink); border-radius: 3px; }
+.sidebar nav a:hover { background: #DADFD5; color: var(--ut-forest); }
+.sidebar nav a.active { background: #D6DFD3; color: #294735; box-shadow: inset 3px 0 var(--ut-forest); }
+.sidebar-bottom { border-color: var(--ut-line); }
+.sidebar .collapse-button { background: transparent; color: var(--ut-forest); border: 1px solid #C5CBC0; }
+.dashboard > main { padding-inline: clamp(20px, 3vw, 52px); max-width: none; margin: 0; }
+.dashboard > main > .topbar { background: var(--ut-paper); border-color: var(--ut-line); }
+.dashboard > main > header { background: none; border-radius: 0; padding: 28px 0; margin: 12px 0 24px; border-bottom: 1px solid var(--ut-line); }
+.dashboard > main > header h1 { color: var(--ut-ink); font-family: Manrope, system-ui, sans-serif; font-size: clamp(28px, 3vw, 44px); }
+.dashboard > main > header p, .dashboard > main > header .eyebrow { color: #536258; }
+.dashboard > main > .panel { border-radius: 3px; box-shadow: none; background: var(--ut-surface); border-color: var(--ut-line); }
+.metrics { gap: 0; border-block: 1px solid var(--ut-line); }
+.metrics article { border: 0; border-radius: 0; background: transparent; padding: 24px 18px; }
+.metrics article + article { border-left: 1px solid var(--ut-line); }
+.metrics h2 { color: var(--ut-ink); }
+.workspace-launcher { gap: 0 24px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.workspace-launcher button { border: 0; border-bottom: 1px solid var(--ut-line); border-radius: 0; background: transparent; color: var(--ut-forest); padding: 24px 8px; }
+.workspace-launcher button:hover { background: #EAECE3; box-shadow: none; }
+.dashboard :is(button,a,input,select):focus-visible { outline-color: var(--ut-forest); }
+.traffic-banner { background: var(--ut-forest); border-radius: 3px; }
+.traffic-metric, .traffic-chart, .traffic-quality, .analytics-metrics article, .analytics-charts article, .data-quality { border-radius: 3px; border-color: var(--ut-line); background: var(--ut-surface); }
+@media(max-width:1150px) { .metrics article + article { border-left: 0; } }
+@media(max-width:760px) {
+ .dashboard > .sidebar, .dashboard.collapsed > .sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--ut-line); }
+ .dashboard > main { padding-inline: 16px; }
+ .workspace-launcher { grid-template-columns: 1fr; }
+ .dashboard > main > header { padding: 18px 0; }
+}
