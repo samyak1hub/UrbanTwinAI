@@ -1169,3 +1169,20 @@ footer {
  .dashboard > main[data-workspace="overview"] > header { padding-block: 24px; }
  .dashboard > main[data-workspace="city-map"] .map-panel > .leaflet-container { height: 55vh !important; }
 }
+
+/* City atlas and domain-specific visual hierarchy */
+.city-atlas { display:grid; grid-template-columns:minmax(220px, .75fr) minmax(0,1.5fr); background:var(--ut-stone); border:1px solid var(--ut-line); margin-block:32px; }
+.city-atlas-copy { padding:clamp(20px,3vw,42px); align-self:center; }
+.city-atlas-copy h2 { font-size:clamp(24px,2.8vw,38px); line-height:1.15; letter-spacing:-.04em; margin:16px 0; }
+.city-atlas-copy p { line-height:1.65; color:#536258; }
+.city-atlas-copy button { display:inline-flex; align-items:center; gap:12px; background:var(--ut-forest); color:white; border:0; padding:13px 16px; margin-top:12px; cursor:pointer; border-radius:3px; }
+.city-atlas .leaflet-container { border-radius:0; }
+.dashboard .mobility-command { background:var(--ut-surface); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; padding:clamp(14px,2vw,28px); }
+.dashboard .mobility-kpi, .dashboard .mobility-inspector, .dashboard .mobility-timeline { border-radius:3px; }
+.dashboard .mobility-kpis { gap:12px; }
+.dashboard .mobility-workspace { gap:18px; }
+.dashboard .traffic-chart { padding:clamp(16px,2vw,28px); }
+.dashboard .traffic-tabs button { border-radius:3px; }
+.dashboard .advanced-controls { border-radius:3px; background:var(--ut-stone); }
+.dashboard .maplibregl-map { border-radius:3px !important; }
+@media(max-width:760px) { .city-atlas { grid-template-columns:1fr; } .city-atlas .leaflet-container { height:260px !important; } }
