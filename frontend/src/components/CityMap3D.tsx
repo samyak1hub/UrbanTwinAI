@@ -274,7 +274,8 @@ export default function CityMap3D() {
   }
 
   return (
-    <div>
+    <div className="spatial-studio">
+      <aside className="spatial-tools" aria-label="Spatial exploration controls">
       <BuildingSearch
         onSelect={locateBuilding}
         disabled={!ready}
@@ -346,14 +347,16 @@ export default function CityMap3D() {
           />
         </label>
       </div>
-      <p>{status}</p>
+      </aside>
+      <div className="spatial-canvas">
+      <p role="status">{status}</p>
 
       <div
         ref={container}
         style={{
           width: '100%',
-          height: '550px',
-          borderRadius: '12px',
+          height: 'clamp(420px, 68vh, 850px)',
+          borderRadius: '3px',
           overflow: 'hidden'
         }}
       />
@@ -430,6 +433,7 @@ export default function CityMap3D() {
           </div>
         </article>
       )}
+      </div>
     </div>
   )
 }
