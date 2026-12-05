@@ -5,7 +5,7 @@ import { Brain, Activity, Droplets, Wind, Zap, Shield, ArrowRight, Database } fr
 import './AgenticIntelligence.css'
 
 type Evidence = {module:string; metric:string; value:number|null; unit:string; source:string; source_kind:string; observed_at:string|null; spatial_scope:string; availability:string; limitations:string[]}
-type Impact = {status:string; matched_roads?:number; traffic_roads?:number; unavailable_roads?:number; mean_speed_reduction_kmh?:number|null; limitation:string}
+type Impact = {status:string; matched_roads?:number; traffic_roads?:number; unavailable_roads?:number; mean_baseline_speed_kmh?:number|null; mean_scenario_speed_kmh?:number|null; mean_speed_reduction_kmh?:number|null; limitation:string}
 type Result = {mobility_impact?:Impact;knowledge_graph?:Graph; agent_trace?:Trace; coverage:{available:number;expected:number}; evidence:Evidence[]; experiments:{id:string;evidence:string[];proposal:string;limitation:string}[]; limitations:string[]; evaluated_at:string; scenario:{traffic:string;minute:number;rainfall_mm_h:number;duration_minutes?:number;runoff_coefficient?:number;drainage_mm_h?:number;maximum_speed_reduction?:number}}
 const icons = {traffic:Activity,flood:Droplets,environment:Wind,energy:Zap,emergency:Shield}
 const names: Record<string,string> = {traffic:'Predicted severe roads',flood:'Mean susceptibility',environment:'Modeled PM2.5',energy:'Scenario deficit',emergency:'Critical open scenarios'}
@@ -62,6 +62,10 @@ export default function AgenticIntelligence() {
         {result.mobility_impact.status==='available' ? <>
           <p>Matched roads: {result.mobility_impact.matched_roads} / {result.mobility_impact.traffic_roads}</p>
           <meter aria-label="Matched road coverage" min={0} max={result.mobility_impact.traffic_roads||1} value={result.mobility_impact.matched_roads??0}/>
+          {typeof result.mobility_impact.mean_baseline_speed_kmh==='number' && typeof result.mobility_impact.mean_scenario_speed_kmh==='number' && <figure aria-label="Matched-road average speed comparison">
+            <figcaption>Average speed on matched roads (km/h)</figcaption>
+            {[{label:'Baseline',value:result.mobility_impact.mean_baseline_speed_kmh},{label:'Flood stress scenario',value:result.mobility_impact.mean_scenario_speed_kmh}].map(item=><div key={item.label}><label>{item.label}: <strong>{item.value.toFixed(2)} km/h</strong><br/><meter aria-label={item.label+' average speed'} min={0} max={Math.max(1,result.mobility_impact?.mean_baseline_speed_kmh??0,result.mobility_impact?.mean_scenario_speed_kmh??0)} value={item.value}/></label></div>)}
+          </figure>}
           <p>Mean hypothetical speed reduction: <strong>{result.mobility_impact.mean_speed_reduction_kmh?.toFixed(2)??'Unavailable'} km/h</strong></p>
           <p>Unmatched roads: {result.mobility_impact.unavailable_roads}</p>
         </> : <p>Matched-road evidence unavailable for this scenario.</p>}
