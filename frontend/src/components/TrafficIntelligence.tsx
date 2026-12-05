@@ -67,7 +67,7 @@ export default function TrafficIntelligence() {
   if (error) {
     return (
       <section id="traffic" className="panel">
-        <h2>Traffic Intelligence</h2>
+        <h2>Simulation scenario comparison</h2>
         <p>{error}</p>
       </section>
     )
@@ -134,7 +134,7 @@ export default function TrafficIntelligence() {
           <span className="traffic-eyebrow">
             MOBILITY RESEARCH
           </span>
-          <h2>Traffic Intelligence</h2>
+          <h2>Simulation scenario comparison</h2>
           <p>
             Experimental traffic simulation across
             central Nagpur.
