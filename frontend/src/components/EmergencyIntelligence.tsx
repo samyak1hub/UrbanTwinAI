@@ -20,6 +20,7 @@ function Pick({onPick}:{onPick:(lat:number,lon:number)=>void}){
 }
 export default function EmergencyIntelligence(){
  const [facilities,setFacilities]=useState<Facility[]>(()=>cachedFacilities().rows)
+ const snapshotRef=useRef<{rows:Facility[];at:string;source:string}>({...cachedFacilities(),source:'Cached OSM snapshot'})
  const [facilityStatus,setFacilityStatus]=useState(()=>cachedFacilities().rows.length?'Cached OSM snapshot: '+cachedFacilities().at+' (not live availability)':'Not loaded')
  const [airContext,setAirContext]=useState('Not requested')
  async function loadAirContext(){
@@ -44,8 +45,10 @@ export default function EmergencyIntelligence(){
    if(cancelled||!Array.isArray(data.rows)||typeof data.at!=='string')return
    const rows=data.rows.filter(validFacility)
    if(!['hospital','police','fire_station'].every(k=>rows.some(r=>r.kind===k)))return
-   setFacilities(old=>old.length?old:rows)
-   setFacilityStatus(old=>old==='Not loaded'?'Bundled OSM snapshot: '+data.at+' (not live availability)':old)
+   if(snapshotRef.current.rows.length)return
+   snapshotRef.current={rows,at:data.at,source:'Bundled OSM snapshot'}
+   setFacilities(rows)
+   setFacilityStatus(old=>old.startsWith('Loading')?old:'Bundled OSM snapshot: '+data.at+' (not live availability)')
   }).catch(()=>{})
   return ()=>{cancelled=true}
  },[])
@@ -64,8 +67,8 @@ export default function EmergencyIntelligence(){
    const unique=Array.from(new Map(rows.filter(validFacility).map(r=>[r.id,r])).values())
    if(!unique.length||!['hospital','police','fire_station'].every(k=>unique.some(r=>r.kind===k)))throw Error('Incomplete facility response')
    const at=new Date().toISOString()
-   setFacilities(unique);const stored=save(CACHE,{rows:unique,at});setFacilityStatus('Loaded '+unique.length+' OSM features at '+at+(stored?' · cached locally':' · cache unavailable'))
-  }catch{setFacilityStatus('Facility source unavailable. Retry later; previously loaded records, if any, are retained. Cached snapshot: '+(cachedFacilities().at||'none')+'')}
+   snapshotRef.current={rows:unique,at,source:'Cached OSM snapshot'};setFacilities(unique);const stored=save(CACHE,{rows:unique,at});setFacilityStatus('Loaded '+unique.length+' OSM features at '+at+(stored?' · cached locally':' · cache unavailable'))
+  }catch{const snapshot=snapshotRef.current;setFacilityStatus(snapshot.rows.length?'Live facility source unavailable. Retaining '+snapshot.rows.length+' mapped features · '+snapshot.source+': '+snapshot.at+' (not live availability)':'Facility source unavailable. No snapshot loaded; retry later.')}
  }
  const [localIncidents,setLocalIncidents]=useState<Incident[]>(cachedIncidents)
  const [remoteIncidents,setRemoteIncidents]=useState<Incident[]>([])
