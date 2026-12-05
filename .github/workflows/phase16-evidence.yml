@@ -1,0 +1,17 @@
+name: Phase 16 evidence reliability
+on:
+  pull_request:
+  push:
+    branches: [phase16-evidence-reliability]
+permissions:
+  contents: read
+jobs:
+  evidence-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements.txt pytest
+      - run: python -m pytest tests/test_phase16_evidence_reliability.py -v
