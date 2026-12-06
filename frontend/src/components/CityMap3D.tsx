@@ -17,6 +17,38 @@ type Building = {
   osm_type?: string
 }
 
+// Decorative pilot: block lettering built from geographic polygons, not building data.
+function cityTitleGeometry(): GeoJSON.FeatureCollection<GeoJSON.Polygon> {
+  const glyphs: Record<string, string[]> = {
+    N: ['10001','11001','10101','10011','10001','10001','10001'],
+    A: ['01110','10001','10001','11111','10001','10001','10001'],
+    G: ['01111','10000','10000','10111','10001','10001','01111'],
+    P: ['11110','10001','10001','11110','10000','10000','10000'],
+    U: ['10001','10001','10001','10001','10001','10001','01110'],
+    R: ['11110','10001','10001','11110','10100','10010','10001']
+  }
+  const features: GeoJSON.Feature<GeoJSON.Polygon>[] = []
+  const word = 'NAGPUR'
+  const cell = 14
+  const point = (x: number, y: number): [number, number] => [
+    79.0882 + x * cell / (111320 * Math.cos(21.1458 * Math.PI / 180)),
+    21.1458 + y * cell / 111320
+  ]
+  for (let i = 0; i < word.length; i++) {
+    glyphs[word[i]].forEach((row, r) => {
+      for (let j = 0; j < row.length; j++) {
+        if (row[j] !== '1') continue
+        const x = i * 6 + j - 17.5
+        const y = 3.5 - r
+        features.push({type: 'Feature', properties: {decorative: true}, geometry: {
+          type: 'Polygon', coordinates: [[point(x,y), point(x,y-1), point(x+1,y-1), point(x+1,y), point(x,y)]]
+        }})
+      }
+    })
+  }
+  return {type: 'FeatureCollection', features}
+}
+
 export default function CityMap3D() {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
@@ -37,6 +69,7 @@ export default function CityMap3D() {
       .catch(() => { if (!controller.signal.aborted) setLandmarkError('Landmark data unavailable') })
     return () => controller.abort()
   }, [])
+  const [showCityTitle, setShowCityTitle] = useState(false)
   const [ready, setReady] = useState(false)
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
@@ -159,6 +192,19 @@ export default function CityMap3D() {
         }
       })
 
+      map.addSource('city-title-trial', {type: 'geojson', data: cityTitleGeometry()})
+      map.addLayer({
+        id: 'city-title-trial', type: 'fill-extrusion', source: 'city-title-trial',
+        minzoom: 13, maxzoom: 17,
+        layout: {visibility: 'none'},
+        paint: {
+          'fill-extrusion-color': '#c58d59',
+          'fill-extrusion-base': 100,
+          'fill-extrusion-height': 118,
+          'fill-extrusion-opacity': 1
+        }
+      })
+
       map.addSource('study-area', {
         type: 'geojson',
         data: {
@@ -261,6 +307,12 @@ export default function CityMap3D() {
     map.setLayoutProperty('landmark-points','visibility',showLandmarks ? 'visible' : 'none')
   }, [ready, landmarks, category, search, showLandmarks])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getLayer('city-title-trial')) return
+    map.setLayoutProperty('city-title-trial', 'visibility', showCityTitle ? 'visible' : 'none')
+  }, [ready, showCityTitle])
+
   function locateBuilding(building: SearchBuilding) {
     const map = mapRef.current
     if (!map?.getLayer('3d-buildings')) return
@@ -337,6 +389,11 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
+        <button disabled={!ready} aria-pressed={showCityTitle} onClick={() => {
+          if (!showCityTitle) mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 15.5, pitch: 45, bearing: 0})
+          setShowCityTitle(!showCityTitle)
+        }}>{showCityTitle ? 'Hide' : 'Show'} 3D NAGPUR title</button>
+        {showCityTitle && <p>Decorative trial lettering · not a real structure · visible at zoom 13–17.</p>}
 
         <div className="map-controls">
           <button
