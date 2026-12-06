@@ -150,6 +150,25 @@ const assert = require('node:assert/strict');
     await map.getByRole('button', { name: 'Reset appearance', exact: true }).click();
     console.log('PASS: Shadow toggle, nighttime notice and appearance reset');
     console.log('PASS: Solar date, daytime, nighttime and lighting reset');
+    const geography = map.getByRole('checkbox', {name:'Roads, water, parks and vegetation'});
+    await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({json:{elements:[{id:1,tags:{highway:'primary'},geometry:[{lat:21.14,lon:79.08},{lat:21.15,lon:79.09}]}]}}));
+    await geography.check();
+    await map.getByText('1 geographic features loaded', {exact:true}).waitFor();
+    await geography.uncheck();
+    console.log('PASS: Geographic overlay loading and toggle');
+
+    await map.getByRole('button', {name:'Measure distance',exact:true}).click();
+    const canvas = map.locator('.maplibregl-canvas');
+    await canvas.click({position:{x:100,y:100}});
+    await canvas.click({position:{x:150,y:150}});
+    await map.getByText(/^2 points ·/).waitFor();
+    await map.getByRole('button',{name:'Undo point',exact:true}).click();
+    await map.getByText(/^1 points ·/).waitFor();
+    await map.getByRole('button',{name:'Clear measurement',exact:true}).click();
+    await map.getByText(/^0 points ·/).waitFor();
+    await map.getByRole('button',{name:'Finish measurement',exact:true}).click();
+    console.log('PASS: Distance measurement, undo and clear');
+
 
     await map.getByRole('button', {
       name: 'Aerial View',
