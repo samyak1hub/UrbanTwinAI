@@ -1481,3 +1481,16 @@ footer {
 .dashboard[data-theme="dark"] main .metrics article { background:#E6DDC5; color:#193D2C; }
 .dashboard[data-theme="dark"] main .metrics article :is(h2,p,.metric-label,svg) { color:#193D2C; }
 .dashboard main .metrics article { min-width:0; overflow-wrap:anywhere; }
+
+/* Compact spatial filters and readable search at narrow inspector widths. */
+.dashboard .spatial-tools { align-content:start; }
+.dashboard .spatial-tools .search-field { display:flex; align-items:center; gap:8px; padding:8px 10px; min-width:0; }
+.dashboard .spatial-tools .search-field input { flex:1 1 0; width:0; min-width:0; padding:4px 0; font-size:12px; border:0; background:transparent; }
+.dashboard .spatial-tools .search-field :is(svg,button) { flex-shrink:0; }
+.dashboard .spatial-tools .advanced-controls label { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; text-align:left; gap:6px; margin:12px 0; padding:0; min-height:0; font-size:13px; }
+.dashboard .spatial-tools .advanced-controls label:has(input[type=checkbox]) { flex-direction:row; align-items:center; gap:9px; }
+.dashboard .spatial-tools .advanced-controls label :is(input:not([type=checkbox]),select) { flex:0 0 auto; margin:0; }
+.dashboard .spatial-tools .advanced-controls h3 { margin:0 0 10px; }
+.dashboard[data-theme="dark"] .spatial-tools .advanced-controls { background:#E6DDC5; color:#193D2C; --ut-ink:#193D2C; --ut-muted:#435346; --ut-surface:#F8F4E9; --ut-stone:#DCD1B7; --ut-control:#F8F4E9; --ut-line:#B9AF98; --ut-ai:#7040CF; color-scheme:light; }
+.dashboard[data-theme="dark"] .spatial-tools .advanced-controls :is(h3,label,p,small,strong) { color:var(--ut-ink); }
+.dashboard .spatial-canvas .maplibregl-ctrl-group { border:1px solid var(--ut-line); border-radius:3px; overflow:hidden; }
