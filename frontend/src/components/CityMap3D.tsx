@@ -510,7 +510,7 @@ export default function CityMap3D() {
         try {
           map.addLayer(createArchitecturalLayer(candidates.map(c => c.f)))
           const exclude: maplibregl.FilterSpecification = ['!', ['in', ['to-string',['get','building_id']], ['literal',candidates.map(c=>c.key)]]]
-          layers.forEach((name,i) => map.setFilter(name, filters[i] ? ['all',filters[i],exclude] : exclude))
+          layers.forEach((name,i) => map.setFilter(name, filters[i] ? (['all', filters[i], exclude] as maplibregl.FilterSpecification) : exclude))
           map.triggerRepaint()
         } catch {
           restore?.()
