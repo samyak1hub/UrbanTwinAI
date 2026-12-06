@@ -7,6 +7,8 @@ export type SearchBuilding = {
   height: number
   height_source: string
   osm_id: number
+  osm_type?: string
+  building_id?: string
   longitude: number
   latitude: number
 }
@@ -36,7 +38,16 @@ export default function BuildingSearch({
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch('/data/nagpur_buildings.geojson', {
+    fetch('/data/city-buildings/search-index.json', {signal: controller.signal})
+      .then(async response => {
+        if (!response.ok) throw new Error('City index unavailable')
+        const records = await response.json() as SearchBuilding[]
+        if (!Array.isArray(records) || !records.length) throw new Error('Invalid city index')
+        if (!controller.signal.aborted) { setBuildings(records); setStatus('') }
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        return fetch('/data/nagpur_buildings.geojson', {
       signal: controller.signal
     })
       .then(response => {
@@ -76,6 +87,7 @@ export default function BuildingSearch({
         }
       })
 
+      })
     return () => controller.abort()
   }, [])
 
@@ -84,10 +96,10 @@ export default function BuildingSearch({
   const results = term
     ? buildings.filter(building =>
         (
-          building.name !== 'Unnamed building' &&
+          !building.name.startsWith('Unnamed building') &&
           building.name.toLowerCase().includes(term)
         ) ||
-        String(building.osm_id).includes(term)
+        String(building.osm_id).includes(term) || building.building_id?.includes(term)
       ).slice(0, 8)
     : []
 
@@ -125,6 +137,7 @@ export default function BuildingSearch({
       </div>
 
       {status && <p>{status}</p>}
+      {!status && <p>{buildings.length.toLocaleString()} searchable building records</p>}
 
       {open && term && (
         <div className="search-results">
@@ -134,7 +147,7 @@ export default function BuildingSearch({
 
           {results.map(building => (
             <button
-              key={building.osm_id}
+              key={building.building_id ?? building.osm_id}
               onClick={() => {
                 onSelect(building)
                 setQuery(
