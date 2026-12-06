@@ -116,6 +116,8 @@ export default function CityMap3D() {
     let disposed = false
     const tileCache = new Map<string, GeoJSON.FeatureCollection>()
     const maxCachedTiles = 48
+    const maxConcurrentTiles = 6
+    let renderedTileKey: string | undefined
     const loadVisibleBuildings = async () => {
       tileRequest?.abort()
       const request = new AbortController()
@@ -137,7 +139,10 @@ export default function CityMap3D() {
           const [tx, ty] = tile.replace('.geojson', '').split('-').map(Number)
           return tx >= x(bounds.getWest()) - 1 && tx <= x(bounds.getEast()) + 1 && ty >= y(bounds.getNorth()) - 1 && ty <= y(bounds.getSouth()) + 1
         })
-        const collections = await Promise.all(tiles.map(async tile => {
+        const tileKey = tiles.join('|')
+        if (tileKey === renderedTileKey) return
+        const collections: GeoJSON.FeatureCollection[] = []
+        const loadTile = async (tile: string) => {
           const cached = tileCache.get(tile)
           if (cached) {
             tileCache.delete(tile)
@@ -156,10 +161,15 @@ export default function CityMap3D() {
             }
           }
           return collection
-        }))
+        }
+        for (let offset = 0; offset < tiles.length; offset += maxConcurrentTiles) {
+          if (disposed || request.signal.aborted) return
+          collections.push(...await Promise.all(tiles.slice(offset, offset + maxConcurrentTiles).map(loadTile)))
+        }
         if (disposed || request.signal.aborted) return
         const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id ?? `${f.properties?.osm_type ?? 'way'}/${f.properties?.osm_id ?? JSON.stringify(f.geometry)}`, f])).values()]
         source.setData({type: 'FeatureCollection', features})
+        renderedTileKey = tileKey
         setStatus(map.getZoom() < 13 ? 'Zoom in to view 3D buildings' : `${features.length.toLocaleString()} buildings loaded · ${manifest.building_count.toLocaleString()} available`)
       } catch {
         if (!disposed && !request.signal.aborted) setStatus('Expanded building data unavailable; showing last loaded coverage')
