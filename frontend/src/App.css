@@ -1400,3 +1400,17 @@ footer {
 .dashboard .spatial-tools .advanced-controls input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--ut-ai); }
 .dashboard .spatial-tools .advanced-controls select option { background:var(--ut-surface); color:var(--ut-ink); }
 .dashboard[data-theme="dark"] .spatial-canvas > p[role=status] { color:#B6C3B9; }
+
+/* Spatial detail cards and camera controls follow both themes. */
+.dashboard .spatial-tools .advanced-controls article { background:var(--ut-surface); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; padding:14px; overflow-wrap:anywhere; }
+.dashboard .spatial-tools .advanced-controls article a { color:var(--ut-ai); text-decoration:underline; }
+.dashboard .spatial-tools .advanced-controls button { background:var(--ut-stone); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; padding:8px 12px; margin:3px 3px 3px 0; font:inherit; }
+.dashboard .spatial-tools .advanced-controls button:hover:not(:disabled) { border-color:var(--ut-ai); }
+.dashboard .spatial-tools .advanced-controls button:disabled { opacity:.55; cursor:not-allowed; }
+.dashboard .spatial-tools .advanced-controls input[type=range] { accent-color:var(--ut-ai); padding:0; border:0; background:transparent; }
+.dashboard .spatial-canvas .height-legend :is(span,strong), .dashboard main[data-workspace="city-map"] .map-caption { color:var(--ut-ink); }
+.dashboard .spatial-canvas .height-legend i { outline:1px solid var(--ut-line); }
+@media(min-width:1101px) {
+ .dashboard .spatial-tools { max-height:clamp(420px,68vh,850px); overflow-y:auto; scrollbar-width:thin; padding-right:6px; }
+ .dashboard .spatial-tools .advanced-controls { min-width:0; }
+}
