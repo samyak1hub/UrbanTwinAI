@@ -1,3 +1,4 @@
+import { solarPosition } from './architecturalSolar'
 import BuildingSearch from './BuildingSearch'
 import type { SearchBuilding } from './BuildingSearch'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -97,19 +98,8 @@ export default function CityMap3D() {
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
   const [solarDate, setSolarDate] = useState('2026-12-06')
-  const solar = useMemo(() => {
-    const rad = Math.PI / 180
-    const date = new Date(`${solarDate}T00:00:00Z`)
-    const day = Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000) + 1
-    const gamma = 2 * Math.PI / 365 * (day - 1 + (solarHour - 12) / 24)
-    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma))
-    const dec = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma)
-    const lat = 21.1458 * rad
-    const ha = ((solarHour * 60 + eq + 4 * 79.0882 - 330) / 4 - 180) * rad
-    const elevation = Math.asin(Math.max(-1, Math.min(1, Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)))) / rad
-    const azimuth = (Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat)) / rad + 180) % 360
-    return { elevation, azimuth }
-  }, [solarDate, solarHour])
+  const solar = useMemo(() => solarPosition(solarDate, solarHour), [solarDate, solarHour])
+  const sunPath = useMemo(() => Array.from({length: 97}, (_, i) => solarPosition(solarDate, i / 4)), [solarDate])
   const [showShadows, setShowShadows] = useState(false)
   const [geographyMode, setGeographyMode] = useState(false)
   const [geographyStatus, setGeographyStatus] = useState('')
@@ -511,7 +501,7 @@ export default function CityMap3D() {
           layers.forEach((name,i) => { if (map.getLayer(name)) map.setFilter(name,filters[i] ?? null) })
         }
         try {
-          map.addLayer(createArchitecturalLayer(candidates.map(c => c.f)))
+          map.addLayer(createArchitecturalLayer(candidates.map(c => c.f), lighting, solar))
           const exclude: maplibregl.FilterSpecification = ['!', ['in', ['to-string',['get','building_id']], ['literal',candidates.map(c=>c.key)]]]
           layers.forEach((name,i) => map.setFilter(name, filters[i] ? (['all', filters[i], exclude] as maplibregl.FilterSpecification) : exclude))
           map.triggerRepaint()
@@ -532,7 +522,7 @@ export default function CityMap3D() {
         restore?.()
       }
     }
-  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight])
+  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar])
 
   // A thin solid cap masks the facade pattern on horizontal roof surfaces.
   useEffect(() => {
@@ -930,7 +920,7 @@ export default function CityMap3D() {
         <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade (preview)</option></select></label>
         {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Experimental Three.js detail near camera (up to 1,800 meshes depending on zoom and CPU; native buildings elsewhere)</label>}
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
-        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
+        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><svg viewBox="0 0 240 94" role="img" aria-label="Daily solar elevation trajectory in IST" style={{width:'100%',maxWidth:320}}><path d="M 12 72 H 228" stroke="currentColor" opacity={0.4}/><polyline fill="none" stroke="#c58d59" strokeWidth={2} strokeDasharray="3 3" points={sunPath.map((p,i) => (12+i*216/96)+','+(72-Math.max(0,p.elevation)*60/90)).join(' ')}/>{solar.elevation > 0 && <circle cx={12+solarHour*9} cy={72-solar.elevation*60/90} r={5} fill="#e6ad46"/>}<g fill="currentColor" fontSize={9}><text x={12} y={86}>00</text><text x={66} y={86}>06</text><text x={120} y={86}>12</text><text x={174} y={86}>18</text><text x={218} y={86}>24</text></g></svg><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
         {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
         <div>
           <h4>Terrain elevation</h4>

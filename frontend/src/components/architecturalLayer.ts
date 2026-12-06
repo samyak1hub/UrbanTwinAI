@@ -4,7 +4,7 @@ import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
 import { createArchitecturalGeometry } from './architecturalGeometry'
 
-export function createArchitecturalLayer(features: GeoJSON.Feature[]): CustomLayerInterface {
+export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}): CustomLayerInterface {
   const origin = MercatorCoordinate.fromLngLat([79.0882, 21.1458])
   const scale = origin.meterInMercatorCoordinateUnits()
   const transform = new Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(
@@ -50,9 +50,12 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[]): CustomLay
   })
   const meshes: Mesh[] = []
   let renderer: WebGLRenderer | undefined
-  scene.add(new AmbientLight(0xffffff, 1.4))
-  const sun = new DirectionalLight(0xfff2dd, 2)
-  sun.position.set(-100, -150, 250)
+  const elevation = (lighting === 'solar' ? Math.max(0, solar.elevation) : 45) * Math.PI / 180
+  const azimuth = (lighting === 'solar' ? solar.azimuth : 135) * Math.PI / 180
+  const night = lighting === 'solar' && solar.elevation <= 0
+  scene.add(new AmbientLight(night ? 0xa5b8db : 0xffffff, night ? 0.65 : lighting === 'soft' ? 1.5 : 0.85))
+  const sun = new DirectionalLight(lighting === 'warm' ? 0xffd0a0 : 0xfff2dd, night ? 0 : lighting === 'soft' ? 0.5 : 1.8 * Math.sin(elevation))
+  sun.position.set(Math.sin(azimuth)*Math.cos(elevation), Math.cos(azimuth)*Math.cos(elevation), Math.sin(elevation)).multiplyScalar(250)
   scene.add(sun)
   return {
     id: 'architectural-three-preview',
