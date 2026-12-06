@@ -76,7 +76,7 @@ export default function CityMap3D() {
   const [ready, setReady] = useState(false)
   const [tourStep, setTourStep] = useState(-1)
   const tourTimer = useRef<number | undefined>(undefined)
-  const tourGeneration = useRef(0)
+  const tourGeneration = useRef({ value: 0 })
   const [tourLabel, setTourLabel] = useState('')
   const landmarkTourStops = useMemo(() => {
     const seen = new Set<string>()
@@ -386,9 +386,10 @@ export default function CityMap3D() {
       setStatus('A map resource failed to load')
     })
 
+    const generationState = tourGeneration.current
     return () => {
       disposed = true
-      tourGeneration.current++
+      generationState.value++
       window.clearTimeout(tourTimer.current)
       tileRequest?.abort()
       tileCache.clear()
@@ -580,7 +581,7 @@ export default function CityMap3D() {
   }, [ready, showShadows, showBuildings, lighting, solar, visibleBuildings, minHeight])
 
   function stopTour() {
-    tourGeneration.current++
+    tourGeneration.current.value++
     window.clearTimeout(tourTimer.current)
     setTourStep(-1)
     setTourLabel('')
@@ -594,10 +595,10 @@ export default function CityMap3D() {
     const stops: (typeof tourStops[number] & {landmark?: Landmark})[] = mode === 'landmarks' ? landmarkTourStops : tourStops
     if (!stops.length) return
     if (mode === 'landmarks') { setShowLandmarks(true); setSelected(null) }
-    const generation = tourGeneration.current
+    const generation = tourGeneration.current.value
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const advance = (index: number) => {
-      if (generation !== tourGeneration.current || mapRef.current !== map) return
+      if (generation !== tourGeneration.current.value || mapRef.current !== map) return
       if (index >= stops.length) { setTourStep(-1); setTourLabel('Tour complete'); return }
       setTourStep(index)
       const {center, zoom, pitch, bearing, landmark, name} = stops[index]
