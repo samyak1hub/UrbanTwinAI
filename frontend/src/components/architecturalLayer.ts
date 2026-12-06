@@ -1,10 +1,10 @@
-import { AmbientLight, BufferGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
+import { AmbientLight, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
 import { createArchitecturalGeometry } from './architecturalGeometry'
 
-export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}): CustomLayerInterface {
+export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}, sunPath: {elevation: number; azimuth: number}[] = [], center: [number, number] = [79.0882, 21.1458]): CustomLayerInterface {
   const origin = MercatorCoordinate.fromLngLat([79.0882, 21.1458])
   const scale = origin.meterInMercatorCoordinateUnits()
   const transform = new Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(
@@ -57,6 +57,28 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   const sun = new DirectionalLight(lighting === 'warm' ? 0xffd0a0 : 0xfff2dd, night ? 0 : lighting === 'soft' ? 0.5 : 1.8 * Math.sin(elevation))
   sun.position.set(Math.sin(azimuth)*Math.cos(elevation), Math.cos(azimuth)*Math.cos(elevation), Math.sin(elevation)).multiplyScalar(250)
   scene.add(sun)
+  // Diagrammatic local sky dome, not a physical distance to the sun.
+  const skyCenter = MercatorCoordinate.fromLngLat(center)
+  const anchor = new Vector3((skyCenter.x-origin.x)/scale, (origin.y-skyCenter.y)/scale, 0)
+  const skyPoint = (p: {elevation: number; azimuth: number}) => {
+    const e = Math.max(0,p.elevation)*Math.PI/180
+    const a = p.azimuth*Math.PI/180
+    return new Vector3(Math.sin(a)*Math.cos(e),Math.cos(a)*Math.cos(e),Math.sin(e)).multiplyScalar(220).add(anchor)
+  }
+  const skyGeometry = new BufferGeometry().setFromPoints(sunPath.filter(p => p.elevation >= 0).map(skyPoint))
+  const skyMaterial = new LineDashedMaterial({color:0xe5ad45,dashSize:5,gapSize:4,depthTest:true})
+  const arc = new Line(skyGeometry,skyMaterial)
+  arc.computeLineDistances()
+  const markerGeometry = new SphereGeometry(7,16,12)
+  const markerMaterial = new MeshBasicMaterial({color:0xffce58})
+  const marker = new Mesh(markerGeometry,markerMaterial)
+  if (lighting === 'solar') {
+    if (sunPath.filter(p => p.elevation >= 0).length > 1) scene.add(arc)
+    if (solar.elevation > 0) {
+      marker.position.copy(skyPoint(solar))
+      scene.add(marker)
+    }
+  }
   return {
     id: 'architectural-three-preview',
     type: 'custom',
@@ -129,6 +151,10 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
         mesh.geometry.dispose()
       }
       meshes.length = 0
+      skyGeometry.dispose()
+      skyMaterial.dispose()
+      markerGeometry.dispose()
+      markerMaterial.dispose()
       roof.dispose()
       walls.forEach(material => material.dispose())
       textures.forEach(texture => texture.dispose())

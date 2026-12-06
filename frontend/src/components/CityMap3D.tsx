@@ -266,7 +266,7 @@ export default function CityMap3D() {
       })
 
       map.addSource('building-shadows', {type: 'geojson', data: {type: 'FeatureCollection', features: []}})
-      map.addLayer({id: 'building-shadows', type: 'fill', source: 'building-shadows', minzoom: 14.5, paint: {'fill-color': '#26332e', 'fill-opacity': 0.24}})
+      map.addLayer({id: 'building-shadows', type: 'fill', source: 'building-shadows', minzoom: 14.5, paint: {'fill-color': '#344b69', 'fill-opacity': 0.34}})
       map.addLayer({
         id: '3d-buildings',
         type: 'fill-extrusion',
@@ -501,7 +501,7 @@ export default function CityMap3D() {
           layers.forEach((name,i) => { if (map.getLayer(name)) map.setFilter(name,filters[i] ?? null) })
         }
         try {
-          map.addLayer(createArchitecturalLayer(candidates.map(c => c.f), lighting, solar))
+          map.addLayer(createArchitecturalLayer(candidates.map(c => c.f), lighting, solar, sunPath, [center.lng, center.lat]))
           const exclude: maplibregl.FilterSpecification = ['!', ['in', ['to-string',['get','building_id']], ['literal',candidates.map(c=>c.key)]]]
           layers.forEach((name,i) => map.setFilter(name, filters[i] ? (['all', filters[i], exclude] as maplibregl.FilterSpecification) : exclude))
           map.triggerRepaint()
@@ -522,7 +522,7 @@ export default function CityMap3D() {
         restore?.()
       }
     }
-  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar])
+  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar, sunPath])
 
   // A thin solid cap masks the facade pattern on horizontal roof surfaces.
   useEffect(() => {
