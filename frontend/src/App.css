@@ -1331,3 +1331,28 @@ footer {
 .dashboard[data-theme="dark"] main footer {color:#B6C3B9;border-color:var(--ut-line);}
 .dashboard[data-theme="dark"] main footer :is(span,p,small) {color:#B6C3B9;}
 .dashboard main #agentic fieldset select {min-width:0;width:100%;text-overflow:ellipsis;}
+
+/* Forest / sand / violet design system. Semantic risk colours remain untouched. */
+.dashboard { --ut-paper:#E6DDC5; --ut-stone:#DCD1B7; --ut-surface:#F8F4E9; --ut-line:#C8BFA8; --ut-forest:#193D2C; --ut-ai:#7040CF; --ut-ai-soft:#E9DFFB; }
+.dashboard[data-theme="dark"] { --ut-ai:#C2A5FF; --ut-ai-soft:#392D50; }
+.dashboard[data-theme="light"] > .sidebar { background:#193D2C; color:#F8F4E9; border-color:#315744; }
+.dashboard[data-theme="light"] .sidebar :is(.brand h2,.sidebar-bottom strong,.nav-group a) { color:#F8F4E9; }
+.dashboard[data-theme="light"] .sidebar :is(.brand p,.nav-group small,.sidebar-bottom p) { color:#C6D5C8; }
+.dashboard[data-theme="light"] .sidebar :is(.nav-group,.sidebar-bottom) { border-color:#42614E; }
+.dashboard[data-theme="light"] .sidebar .collapse-button { color:#F8F4E9; border-color:#76917E; }
+.dashboard[data-theme="light"] .sidebar nav a:hover { background:#315744; color:white; }
+.dashboard[data-theme="light"] .sidebar nav a.active { background:#365E46; color:white; box-shadow:inset 3px 0 #BCA2FF; }
+.dashboard[data-theme="light"] .brand h2 span { color:#BCA2FF; }
+.dashboard main:is([data-workspace="agentic"],[data-workspace="explainability"]) { --domain-accent:var(--ut-ai); }
+.dashboard #agentic .agent-experiment { border-left-color:var(--ut-ai); }
+.dashboard #agentic .agent-meter i.filled { background:var(--ut-ai); }
+.dashboard main[data-workspace="explainability"] .attribution-track { background:var(--ut-ai-soft); }
+.dashboard main:is([data-workspace="agentic"],[data-workspace="explainability"]) :is(input[type=range],progress,meter) { accent-color:var(--ut-ai); }
+.dashboard[data-theme="light"] main :is(button,a,input,select,textarea):focus-visible { outline-color:var(--ut-ai); }
+.dashboard[data-theme="light"] .segmented button.selected { background:var(--ut-ai); color:white; }
+.dashboard[data-theme="light"] .metrics article { background:var(--ut-surface); }
+.dashboard[data-theme="light"] .workspace-launcher button:hover { background:var(--ut-surface); }
+.dashboard[data-theme="light"] .city-atlas-copy p { color:#435346; }
+.dashboard > main > .panel { padding:clamp(16px,2.5vw,32px); }
+@media(min-width:761px) { .dashboard > main > header { padding-block:36px; } .dashboard .workspace-launcher button { min-height:76px; } }
+@media(max-width:760px) { .dashboard > main > .panel { padding:14px; } }
