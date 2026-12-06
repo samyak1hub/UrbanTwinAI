@@ -1,4 +1,4 @@
-import { AmbientLight, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
+import { AmbientLight, BoxGeometry, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
@@ -14,6 +14,8 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   const scene = new Scene()
   const camera = new Camera()
   const roof = new MeshLambertMaterial({color: 0xe1ded5})
+  const rooftopMaterial = new MeshLambertMaterial({color:0xb7b9b4})
+  const rooftopParts: BufferGeometry[] = []
   const textures: CanvasTexture[] = []
   const walls = [
     {wall:'#e6dfd1',glass:'#668b9c',columns:2},
@@ -29,6 +31,8 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     ctx.fillRect(0,0,256,256)
     const bay = 256/style.columns
     for (let x=0;x<256;x+=bay) {
+      ctx.fillStyle='#777f82'
+      ctx.fillRect(x+3,14,bay-6,220)
       ctx.fillStyle='#a6adae'
       ctx.fillRect(x+5,16,bay-10,210)
       const glass=ctx.createLinearGradient(x,16,x+bay,226)
@@ -40,6 +44,10 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
       ctx.fillStyle='#d5d9d7'
       ctx.fillRect(x+bay/2,20,2,202)
       ctx.fillRect(x+5,226,bay-10,4)
+      ctx.fillStyle='#f0ede5'
+      ctx.fillRect(x+3,12,bay-6,3)
+      ctx.fillStyle='#56636a'
+      ctx.fillRect(x+9,218,bay-18,5)
     }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
@@ -96,9 +104,47 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           const geometry = createArchitecturalGeometry(polygon, origin, height)
           if (!geometry) continue
           batches[height < 15 ? 0 : height < 35 ? 1 : 2].push(geometry)
+          // Only add illustrative equipment to rectangular, hole-free roofs.
+          // Test all corners against the actual footprint to avoid overhangs.
+          const bounds = geometry.boundingBox
+          if (height >= 12 && polygon.length === 1 && polygon[0].length === 5 && bounds) {
+            const ring = polygon[0].slice(0,-1).map(p => {
+              const m = MercatorCoordinate.fromLngLat([p[0],p[1]])
+              return [(m.x-origin.x)/scale,(origin.y-m.y)/scale]
+            })
+            const inside = (x:number,y:number) => {
+              let hit = false
+              for (let i=0,j=ring.length-1;i<ring.length;j=i++) {
+                const [xi,yi]=ring[i], [xj,yj]=ring[j]
+                if ((yi>y)!==(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) hit=!hit
+              }
+              return hit
+            }
+            const w=Math.min(5,(bounds.max.x-bounds.min.x)*0.22)
+            const d=Math.min(4,(bounds.max.y-bounds.min.y)*0.22)
+            const x=(bounds.min.x+bounds.max.x)/2
+            const y=(bounds.min.y+bounds.max.y)/2
+            if (w>=1.5 && d>=1.5 && [-1,1].every(i=>[-1,1].every(j=>inside(x+i*w/2,y+j*d/2)))) {
+              const h=Math.min(1.8,height*0.08)
+              const part=new BoxGeometry(w,d,h).toNonIndexed()
+              part.translate(x,y,height+h/2)
+              rooftopParts.push(part)
+            }
+          }
           count++
         }
       }
+      for (let offset=0;offset<rooftopParts.length;offset+=64) {
+        const chunk=rooftopParts.slice(offset,offset+64)
+        const merged=mergeGeometries(chunk,false)
+        if (merged) {
+          const mesh=new Mesh(merged,rooftopMaterial)
+          meshes.push(mesh)
+          scene.add(mesh)
+        }
+        chunk.forEach(part=>part.dispose())
+      }
+      rooftopParts.length=0
       // Merge in bounded chunks, separating cap and wall groups to avoid
       // retaining one draw call per original extrusion group.
       for (let family = 0; family < batches.length; family++) {
@@ -155,6 +201,9 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
       skyMaterial.dispose()
       markerGeometry.dispose()
       markerMaterial.dispose()
+      rooftopParts.forEach(part=>part.dispose())
+      rooftopParts.length=0
+      rooftopMaterial.dispose()
       roof.dispose()
       walls.forEach(material => material.dispose())
       textures.forEach(texture => texture.dispose())
