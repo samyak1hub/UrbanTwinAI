@@ -111,6 +111,9 @@ export default function CityMap3D() {
     return { elevation, azimuth }
   }, [solarDate, solarHour])
   const [showShadows, setShowShadows] = useState(false)
+  const [measuring, setMeasuring] = useState(false)
+  const [measurement, setMeasurement] = useState<[number, number][]>([])
+  const distance = measurement.slice(1).reduce((total, point, i) => total + new maplibregl.LngLat(...measurement[i]).distanceTo(new maplibregl.LngLat(...point)), 0)
   const [terrainEnabled, setTerrainEnabled] = useState(false)
   const [terrainScale, setTerrainScale] = useState(1)
   const [terrainError, setTerrainError] = useState(false)
@@ -399,6 +402,33 @@ export default function CityMap3D() {
 
   useEffect(() => {
     const map = mapRef.current
+    if (!ready || !map || !measuring) return
+    const collect = (event: maplibregl.MapMouseEvent) => {
+      const point: [number, number] = [event.lngLat.lng, event.lngLat.lat]
+      setMeasurement(previous => previous.length >= 100 ? previous : [...previous, point])
+    }
+    map.on('click', collect)
+    return () => { map.off('click', collect) }
+  }, [ready, measuring])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    const data: GeoJSON.FeatureCollection = {type: 'FeatureCollection', features: [
+      ...measurement.map(point => ({type: 'Feature' as const, properties: {}, geometry: {type: 'Point' as const, coordinates: point}})),
+      ...(measurement.length > 1 ? [{type: 'Feature' as const, properties: {}, geometry: {type: 'LineString' as const, coordinates: measurement}}] : [])
+    ]}
+    const source = map.getSource('distance-measurement') as maplibregl.GeoJSONSource | undefined
+    if (source) source.setData(data)
+    else {
+      map.addSource('distance-measurement', {type: 'geojson', data})
+      map.addLayer({id: 'distance-line', type: 'line', source: 'distance-measurement', filter: ['==', '$type', 'LineString'], paint: {'line-color': '#b45309', 'line-width': 4}})
+      map.addLayer({id: 'distance-points', type: 'circle', source: 'distance-measurement', filter: ['==', '$type', 'Point'], paint: {'circle-radius': 5, 'circle-color': '#b45309', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2}})
+    }
+  }, [ready, measurement])
+
+  useEffect(() => {
+    const map = mapRef.current
     if (!ready || !map) return
     if (!terrainEnabled) {
       if (map.getTerrain()) map.setTerrain(null)
@@ -598,6 +628,14 @@ export default function CityMap3D() {
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainError && <p role="status">Elevation unavailable. Flat map restored; retry when connected.</p>}
           <p>Mapzen / AWS Open Data elevation. Visual preview only; not surveyed elevation or flood analysis.</p>
+        </div>
+        <div>
+          <h4>Distance measurement</h4>
+          <button disabled={!ready} aria-pressed={measuring} onClick={() => setMeasuring(!measuring)}>{measuring ? 'Finish measurement' : 'Measure distance'}</button>
+          <button disabled={!measurement.length} onClick={() => setMeasurement([])}>Clear measurement</button>
+          <button disabled={!measurement.length} onClick={() => setMeasurement(points => points.slice(0, -1))}>Undo point</button>
+          <p>{measurement.length} points · {distance >= 1000 ? (distance / 1000).toFixed(2) + ' km' : distance.toFixed(1) + ' m'}</p>
+          <p>Click map locations to measure a path (up to 100 points). Horizontal geodesic distance, not terrain-following or surveyed distance.</p>
         </div>
         <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
         <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85); setShowShadows(false); setTerrainEnabled(false); setTerrainScale(1); setTerrainError(false)}}>Reset appearance</button>
