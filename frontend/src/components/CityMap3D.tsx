@@ -15,6 +15,7 @@ type Building = {
   height_source: string
   osm_id: number
   osm_type?: string
+  building_id?: string
 }
 
 // Decorative pilot: block lettering built from geographic polygons, not building data.
@@ -140,7 +141,7 @@ export default function CityMap3D() {
           return response.json() as Promise<GeoJSON.FeatureCollection>
         }))
         if (disposed || request.signal.aborted) return
-        const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id, f])).values()]
+        const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id ?? `${f.properties?.osm_type ?? 'way'}/${f.properties?.osm_id ?? JSON.stringify(f.geometry)}`, f])).values()]
         source.setData({type: 'FeatureCollection', features})
         setStatus(map.getZoom() < 13 ? 'Zoom in to view 3D buildings' : `${features.length.toLocaleString()} buildings loaded · ${manifest.building_count.toLocaleString()} available`)
       } catch {
@@ -258,6 +259,7 @@ export default function CityMap3D() {
         const feature = event.features?.[0]
 
         if (feature?.properties) {
+          setActiveLandmark(null)
           setSelected(feature.properties as Building)
         }
       })
@@ -293,7 +295,7 @@ export default function CityMap3D() {
       'fill-extrusion-color',
       [
         'case',
-        ['==', ['get', 'osm_id'], selected?.osm_id ?? -1],
+        selected ? ['all', ['==', ['get', 'osm_id'], selected.osm_id], ['==', ['coalesce', ['get', 'osm_type'], 'way'], selected.osm_type ?? 'way']] : ['==', 1, 0],
         '#c58d59',
         [
           'interpolate',
@@ -334,6 +336,7 @@ export default function CityMap3D() {
 
     setShowBuildings(true)
     setMinHeight(0)
+    setActiveLandmark(null)
     setSelected(building)
 
     map.flyTo({
