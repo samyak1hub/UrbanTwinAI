@@ -30,13 +30,14 @@ jobs:
           map.on('load',()=>{
             const features=[{type:'Feature',properties:{height:24,building_id:'test'},geometry:{type:'Polygon',coordinates:[[[79.088,21.1456],[79.0884,21.1456],[79.0884,21.146],[79.088,21.146],[79.088,21.1456]]]}}];
             const layer=createArchitecturalLayer(features);
+            window.architecturalFrameCount=0;
             const render=layer.render;
-            layer.render=function(...args){render.apply(this,args);window.frames=(window.frames||0)+1};
+            layer.render=function(...args){render.apply(this,args);window.architecturalFrameCount=(window.architecturalFrameCount||0)+1};
             window.testMap=map;
             window.testLayer=layer;
             map.addLayer(layer);
             map.on('render',()=>{window.mapFrames=(window.mapFrames||0)+1});
-            const repaint=setInterval(()=>{if(window.frames>0||window.failure)clearInterval(repaint);else map.triggerRepaint()},100);
+            const repaint=setInterval(()=>{if(window.architecturalFrameCount>0||window.failure)clearInterval(repaint);else map.triggerRepaint()},100);
             map.triggerRepaint();
           });
           </script>
@@ -53,9 +54,10 @@ jobs:
             page.on('console',m=>console.log('browser:',m.type(),m.text()));
             page.on('requestfailed',r=>console.error('request failed:',r.url(),r.failure()));
             for(let i=0;i<30;i++){try{await page.goto('http://127.0.0.1:5173/architectural-smoke.html');break}catch{await new Promise(r=>setTimeout(r,1000))}}
-            try { await page.waitForFunction(()=>window.frames>0||window.failure,{},{timeout:30000,polling:100}); } catch(e) { await page.screenshot({path:'architectural-smoke.png'}); console.error('page errors:',errors); console.error(await page.evaluate(()=>({frames:window.frames,mapFrames:window.mapFrames,loaded:window.testMap?.loaded(),layer:!!window.testMap?.getLayer('architectural-three-preview'),style:window.testMap?.getStyle()?.layers?.map(l=>l.id)}))); throw e; }
+            try { await page.waitForFunction(()=>window.architecturalFrameCount>0||window.failure,{},{timeout:30000,polling:100}); } catch(e) { await page.screenshot({path:'architectural-smoke.png'}); console.error('page errors:',errors); console.error(await page.evaluate(()=>({frames:window.architecturalFrameCount,mapFrames:window.mapFrames,loaded:window.testMap?.loaded(),layer:!!window.testMap?.getLayer('architectural-three-preview'),style:window.testMap?.getStyle()?.layers?.map(l=>l.id)}))); throw e; }
             assert.equal(await page.evaluate(()=>window.failure),undefined);
             assert.deepEqual(errors,[]);
+            assert.ok(await page.evaluate(()=>Number.isInteger(window.architecturalFrameCount)&&window.architecturalFrameCount>0));
             await page.screenshot({path:'architectural-smoke.png'});
             await page.evaluate(()=>window.testMap.removeLayer('architectural-three-preview'));
             assert.deepEqual(errors,[]);
