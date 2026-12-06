@@ -431,28 +431,45 @@ export default function CityMap3D() {
       map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', undefined)
       return
     }
-    const key = 'architectural-facade-v1'
-    if (!map.hasImage(key)) {
+    const styles = [
+      {key: 'facade-residential-v2', wall: '#e5dfd2', glass: '#557787', columns: 2},
+      {key: 'facade-office-v2', wall: '#dce2e1', glass: '#456c83', columns: 4},
+      {key: 'facade-tower-v2', wall: '#c9d0d1', glass: '#365c75', columns: 4},
+    ]
+    for (const style of styles) {
+      if (map.hasImage(style.key)) continue
       const canvas = document.createElement('canvas')
-      canvas.width = 64
-      canvas.height = 64
+      canvas.width = 128
+      canvas.height = 128
       const ctx = canvas.getContext('2d')
       if (!ctx) return
-      ctx.fillStyle = '#e8e4db'
-      ctx.fillRect(0, 0, 64, 64)
-      for (let y = 6; y < 64; y += 32) for (let x = 6; x < 64; x += 32) {
-        ctx.fillStyle = '#b8b9b4'
-        ctx.fillRect(x, y, 22, 24)
-        ctx.fillStyle = '#54788b'
-        ctx.fillRect(x + 2, y + 2, 18, 19)
-        ctx.fillStyle = '#9ebac7'
-        ctx.fillRect(x + 3, y + 3, 7, 17)
-        ctx.fillStyle = '#d6d9d6'
-        ctx.fillRect(x + 10, y + 2, 1, 19)
+      ctx.fillStyle = style.wall
+      ctx.fillRect(0, 0, 128, 128)
+      const bay = 128 / style.columns
+      for (let y = 0; y < 128; y += 32) {
+        ctx.fillStyle = '#b4b8b5'
+        ctx.fillRect(0, y + 28, 128, 3)
+        for (let x = 0; x < 128; x += bay) {
+          const w = bay - 10
+          ctx.fillStyle = '#a5aaa8'
+          ctx.fillRect(x + 4, y + 3, w + 2, 24)
+          const glass = ctx.createLinearGradient(x, y, x + bay, y + 24)
+          glass.addColorStop(0, '#b1c9d2')
+          glass.addColorStop(0.35, style.glass)
+          glass.addColorStop(1, '#294958')
+          ctx.fillStyle = glass
+          ctx.fillRect(x + 6, y + 5, w - 2, 20)
+          ctx.fillStyle = '#d9dfdd'
+          ctx.fillRect(x + bay / 2, y + 5, 1, 20)
+          ctx.fillRect(x + 3, y + 26, w + 4, 2)
+        }
       }
-      map.addImage(key, ctx.getImageData(0, 0, 64, 64), {pixelRatio: 2})
+      map.addImage(style.key, ctx.getImageData(0, 0, 128, 128), {pixelRatio: 2})
     }
-    map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', ['step', ['zoom'], '', 16, key])
+    map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', [
+      'step', ['zoom'], '', 16,
+      ['step', ['to-number', ['get', 'height'], 0], styles[0].key, 15, styles[1].key, 35, styles[2].key]
+    ])
   }, [ready, material])
 
 
