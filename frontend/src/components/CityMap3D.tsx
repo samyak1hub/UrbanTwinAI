@@ -1,6 +1,6 @@
 import BuildingSearch from './BuildingSearch'
 import type { SearchBuilding } from './BuildingSearch'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -58,8 +58,8 @@ export default function CityMap3D() {
   const [category, setCategory] = useState('')
   const [search, setSearch] = useState('')
   const [activeLandmark, setActiveLandmark] = useState<Landmark | null>(null)
-  const filtered = landmarks.filter(l => (!category || l.properties.category === category) && l.properties.name.toLowerCase().includes(search.toLowerCase()))
-  const categories = [...new Set(landmarks.map(l => l.properties.category))].sort()
+  const filtered = useMemo(() => landmarks.filter(l => (!category || l.properties.category === category) && `${l.properties.name} ${l.properties.osm_id}`.toLowerCase().includes(search.trim().toLowerCase())), [landmarks, category, search])
+  const categories = useMemo(() => [...new Set(landmarks.map(l => l.properties.category))].sort(), [landmarks])
   useEffect(() => {
     const controller = new AbortController()
     fetch('/data/landmarks.geojson', {signal: controller.signal}).then(r => {
@@ -234,8 +234,17 @@ export default function CityMap3D() {
         }
       })
 
-      map.addSource('landmarks', {type: 'geojson', data: {type: 'FeatureCollection', features: []}})
-      map.addLayer({id: 'landmark-points', type: 'circle', source: 'landmarks', paint: {'circle-radius': 6, 'circle-color': '#d59a40', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}})
+      map.addSource('landmarks', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 45, clusterMaxZoom: 15})
+      map.addLayer({id: 'landmark-clusters', type: 'circle', source: 'landmarks', filter: ['has', 'point_count'], paint: {'circle-radius': ['step', ['get', 'point_count'], 14, 30, 19, 100, 24], 'circle-color': '#365b48', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}})
+      map.on('click', 'landmark-clusters', async e => {
+        const feature = e.features?.[0]
+        if (feature?.geometry.type !== 'Point') return
+        try {
+          const zoom = await (map.getSource('landmarks') as maplibregl.GeoJSONSource).getClusterExpansionZoom(Number(feature.properties.cluster_id))
+          if (!disposed) map.easeTo({center: feature.geometry.coordinates as [number, number], zoom, duration: 900})
+        } catch { /* Cluster may have changed during filtering. */ }
+      })
+      map.addLayer({id: 'landmark-points', type: 'circle', source: 'landmarks', filter: ['!', ['has', 'point_count']], paint: {'circle-radius': 6, 'circle-color': '#d59a40', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}})
       map.on('click', 'landmark-points', e => {
         const feature = e.features?.[0]
         if (feature?.geometry.type === 'Point') setActiveLandmark({type:'Feature', geometry: {type:'Point', coordinates: feature.geometry.coordinates as [number, number]}, properties: feature.properties as Landmark['properties']})
@@ -303,9 +312,10 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map?.getLayer('landmark-points')) return
     const source = map.getSource('landmarks') as maplibregl.GeoJSONSource
-    source.setData({type:'FeatureCollection', features: landmarks.filter(l => (!category || l.properties.category === category) && l.properties.name.toLowerCase().includes(search.toLowerCase()))})
+    source.setData({type:'FeatureCollection', features: filtered})
     map.setLayoutProperty('landmark-points','visibility',showLandmarks ? 'visible' : 'none')
-  }, [ready, landmarks, category, search, showLandmarks])
+      map.setLayoutProperty('landmark-clusters','visibility',showLandmarks ? 'visible' : 'none')
+  }, [ready, filtered, showLandmarks])
 
   useEffect(() => {
     const map = mapRef.current
@@ -378,12 +388,13 @@ export default function CityMap3D() {
       <div className="advanced-controls">
         <h3>Landmarks · {landmarks.length} OSM records</h3>
         {landmarkError && <p role="alert">{landmarkError}</p>}
-        <label><input type="checkbox" checked={showLandmarks} onChange={e => setShowLandmarks(e.target.checked)}/> Show landmarks</label>
-        <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name"/></label>
+        <label><input type="checkbox" checked={showLandmarks} onChange={e => { setShowLandmarks(e.target.checked); if (!e.target.checked) setActiveLandmark(null) }}/> Show landmarks</label>
+        <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <p>{filtered.length} matching records</p>
+        {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
-        {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={`${l.properties.osm_type ?? 'node'}/${l.properties.osm_id}`} disabled={!ready} onClick={() => {setShowLandmarks(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17,pitch:0})}}>{l.properties.name}</button>)}</div>}
+        {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={`${l.properties.osm_type ?? 'node'}/${l.properties.osm_id}`} disabled={!ready} onClick={() => {setShowLandmarks(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17,pitch:35,duration:1200})}}>{l.properties.name}</button>)}</div>}
         {activeLandmark && <article><strong>{activeLandmark.properties.name}</strong><p>{activeLandmark.properties.category} · {activeLandmark.geometry.coordinates.join(', ')}</p><a href={`https://www.openstreetmap.org/${activeLandmark.properties.osm_type ?? 'node'}/${activeLandmark.properties.osm_id}`} target="_blank" rel="noreferrer">View OSM record</a> <button onClick={() => setActiveLandmark(null)}>Close</button></article>}
         <p>© OpenStreetMap contributors · ODbL 1.0 · Locations not independently verified.</p>
       </div>
