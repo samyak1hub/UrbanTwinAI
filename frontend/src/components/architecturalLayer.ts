@@ -63,11 +63,11 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[]): CustomLay
       renderer.autoClear = false
       const batches: BufferGeometry[][] = [[], [], []]
       let count = 0
-      for (const f of features.slice(0, 600)) {
+      for (const f of features.slice(0, 1800)) {
         const height = Number(f.properties?.height)
         const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
         for (const polygon of polygons) {
-          if (count >= 600) break
+          if (count >= 1800) break
           const geometry = createArchitecturalGeometry(polygon, origin, height)
           if (!geometry) continue
           batches[height < 15 ? 0 : height < 35 ? 1 : 2].push(geometry)
