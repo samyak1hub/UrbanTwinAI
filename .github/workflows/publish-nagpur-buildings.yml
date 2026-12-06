@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: nagpur-building-tiles
@@ -46,4 +48,9 @@ jobs:
           git add -f frontend/public/data/city-buildings
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Publish validated greater Nagpur building tiles"
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
