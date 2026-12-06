@@ -592,15 +592,16 @@ export default function CityMap3D() {
       />
 
       <div className="height-legend">
-        <strong>Building height</strong>
+        {material === 'height' ? <><strong>Building height</strong>
         <span><i style={{background: '#b5b9a8'}}/> 0 m</span>
         <span><i style={{background: '#8daa91'}}/> 10 m</span>
         <span><i style={{background: '#587568'}}/> 25 m</span>
-        <span><i style={{background: '#25483e'}}/> 60+ m</span>
+        <span><i style={{background: '#25483e'}}/> 60+ m</span></> : <><strong>Illustrative material</strong><span><i style={{background: material === 'stone' ? '#c5c0b2' : '#b98b70'}}/> {material === 'stone' ? 'Architectural stone' : 'Clay model'}</span></>}
+        {selected && <span><i style={{background: '#c58d59'}}/> Selected building</span>}
       </div>
       <p>
         OpenStreetMap building footprints.
-        Heights may be estimated. Colours interpolate between legend values. Extrusion gradually reaches modelled height at zoom 14.5.
+        Heights may be estimated. {material === 'height' ? 'Colours interpolate between legend values.' : 'Material colours are illustrative.'} Extrusion gradually reaches modelled height at zoom 14.5.
       </p>
 
       {selected && (
