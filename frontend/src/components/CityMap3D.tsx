@@ -428,7 +428,7 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map?.getLayer('3d-buildings')) return
     if (material !== 'architectural') {
-      map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', null)
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', undefined)
       return
     }
     const key = 'architectural-facade-v1'
