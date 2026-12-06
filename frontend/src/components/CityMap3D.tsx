@@ -493,6 +493,59 @@ export default function CityMap3D() {
     map.setPaintProperty(id, 'fill-extrusion-opacity', buildingOpacity / 100)
   }, [ready, material, showBuildings, minHeight, buildingOpacity])
 
+  // Illustrative rooftop service cores, restricted to convex, hole-free footprints.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    const id = 'architectural-roof-structures'
+    const refresh = () => {
+      const features: GeoJSON.Feature<GeoJSON.Polygon>[] = []
+      if (material === 'architectural' && showBuildings && map.getZoom() >= 17) {
+        const bounds = map.getBounds()
+        for (const feature of visibleBuildings) {
+          if (features.length >= 1200) break
+          const h = Number(feature.properties?.height)
+          if (!Number.isFinite(h) || h < Math.max(8, minHeight)) continue
+          if (feature.geometry.type !== 'Polygon' || feature.geometry.coordinates.length !== 1) continue
+          const ring = feature.geometry.coordinates[0].slice(0, -1)
+          if (ring.length < 3 || ring.length > 32) continue
+          let sign = 0
+          let convex = true
+          for (let i = 0; i < ring.length; i++) {
+            const a = ring[i], b = ring[(i + 1) % ring.length], c = ring[(i + 2) % ring.length]
+            const cross = (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])
+            if (Math.abs(cross) < 1e-15) continue
+            if (sign && Math.sign(cross) !== sign) { convex = false; break }
+            sign = Math.sign(cross)
+          }
+          if (!convex || !sign) continue
+          const x = ring.reduce((sum,p) => sum+p[0],0)/ring.length
+          const y = ring.reduce((sum,p) => sum+p[1],0)/ring.length
+          if (!bounds.contains([x,y])) continue
+          const width = (Math.max(...ring.map(p=>p[0]))-Math.min(...ring.map(p=>p[0])))*111320*Math.cos(y*Math.PI/180)
+          const depth = (Math.max(...ring.map(p=>p[1]))-Math.min(...ring.map(p=>p[1])))*111320
+          if (Math.min(width,depth) < 9) continue
+          const scale = Math.min(0.32, 5 / Math.max(width,depth))
+          const core = ring.map(p => [x+(p[0]-x)*scale,y+(p[1]-y)*scale])
+          core.push(core[0])
+          features.push({type:'Feature',properties:{base:h+0.06,top:h+Math.min(2.5,Math.max(1.2,h*0.08))},geometry:{type:'Polygon',coordinates:[core]}})
+        }
+      }
+      const data: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {type:'FeatureCollection',features}
+      const source = map.getSource(id) as maplibregl.GeoJSONSource | undefined
+      if (source) source.setData(data)
+      else {
+        map.addSource(id,{type:'geojson',data})
+        map.addLayer({id,type:'fill-extrusion',source:id,minzoom:17,paint:{'fill-extrusion-color':'#b5b9b6','fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top'],'fill-extrusion-opacity':1}})
+      }
+      map.setPaintProperty(id,'fill-extrusion-opacity',buildingOpacity/100)
+    }
+    refresh()
+    map.on('moveend',refresh)
+    return () => { map.off('moveend',refresh) }
+  }, [ready, material, showBuildings, minHeight, buildingOpacity, visibleBuildings])
+
+
 
 
   useEffect(() => {
