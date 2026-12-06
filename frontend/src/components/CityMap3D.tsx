@@ -114,6 +114,8 @@ export default function CityMap3D() {
     let tileRequest: AbortController | undefined
     let manifest: { zoom: number; tiles: string[]; building_count: number } | undefined
     let disposed = false
+    const tileCache = new Map<string, GeoJSON.FeatureCollection>()
+    const maxCachedTiles = 48
     const loadVisibleBuildings = async () => {
       tileRequest?.abort()
       const request = new AbortController()
@@ -136,9 +138,24 @@ export default function CityMap3D() {
           return tx >= x(bounds.getWest()) - 1 && tx <= x(bounds.getEast()) + 1 && ty >= y(bounds.getNorth()) - 1 && ty <= y(bounds.getSouth()) + 1
         })
         const collections = await Promise.all(tiles.map(async tile => {
+          const cached = tileCache.get(tile)
+          if (cached) {
+            tileCache.delete(tile)
+            tileCache.set(tile, cached)
+            return cached
+          }
           const response = await fetch(`/data/city-buildings/${tile}`, {signal: request.signal})
           if (!response.ok) throw new Error('Building tile unavailable')
-          return response.json() as Promise<GeoJSON.FeatureCollection>
+          const collection = await response.json() as GeoJSON.FeatureCollection
+          if (!disposed && !request.signal.aborted) {
+            tileCache.set(tile, collection)
+            while (tileCache.size > maxCachedTiles) {
+              const oldest = tileCache.keys().next().value
+              if (oldest === undefined) break
+              tileCache.delete(oldest)
+            }
+          }
+          return collection
         }))
         if (disposed || request.signal.aborted) return
         const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id ?? `${f.properties?.osm_type ?? 'way'}/${f.properties?.osm_id ?? JSON.stringify(f.geometry)}`, f])).values()]
@@ -280,6 +297,7 @@ export default function CityMap3D() {
     return () => {
       disposed = true
       tileRequest?.abort()
+      tileCache.clear()
       mapRef.current = null
       map.remove()
     }
