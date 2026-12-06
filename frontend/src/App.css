@@ -1431,3 +1431,20 @@ footer {
 .dashboard .spatial-tools .advanced-controls > div:not(.map-controls) > button { display:block; width:100%; text-align:left; margin:4px 0; font-size:13px; line-height:1.4; }
 .dashboard .spatial-tools .map-controls { display:flex; flex-wrap:wrap; gap:6px; }
 .dashboard .spatial-tools .map-controls button { margin:0; }
+
+/* Forecast workspace: accessible sand KPI surfaces and forest inspector. */
+.dashboard .predictive-traffic .predictive-kpis > div { background:#E6DDC5; color:#193D2C; border-color:#C8BFA8; }
+.dashboard .predictive-traffic .predictive-kpis > div :is(span,small,p) { color:#435346; }
+.dashboard .predictive-traffic .predictive-kpis > div svg { color:#365B48; }
+.dashboard .predictive-traffic .predictive-inspector { background:var(--ut-surface); color:var(--ut-ink); border-color:var(--ut-line); scrollbar-color:var(--ut-line) var(--ut-surface); }
+.dashboard .predictive-traffic .predictive-inspector :is(h3,label) { color:var(--ut-ink); }
+.dashboard .predictive-traffic .predictive-inspector input { width:100%; box-sizing:border-box; padding:10px; background:var(--ut-stone); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; }
+.dashboard .predictive-traffic .predictive-hotspot small { color:inherit; }
+.dashboard[data-theme="dark"] .predictive-traffic .predictive-hotspot { background:#452C2B; color:#FFC4B9; border-color:#89544E; }
+.dashboard[data-theme="dark"] .predictive-traffic .predictive-hotspot:hover { background:#563634; border-color:#D78D81; }
+.dashboard .predictive-traffic .predictive-toggle button.active { background:#7040CF; color:white; border-color:#7040CF; }
+.dashboard .predictive-traffic .predictive-controls input { accent-color:var(--ut-ai); }
+.dashboard .predictive-traffic :is(.predictive-controls label,.predictive-model-metrics strong,.predictive-eyebrow,.predictive-footer) { color:var(--ut-ink); }
+.dashboard .predictive-traffic .predictive-bar { background:var(--ut-stone); }
+.dashboard .predictive-traffic .predictive-tag { background:var(--ut-ai-soft); color:var(--ut-ai); border-color:var(--ut-line); }
+.dashboard .predictive-traffic :is(button,input,select):focus-visible { outline-color:var(--ut-ai); }
