@@ -91,6 +91,9 @@ export default function CityMap3D() {
     {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
     {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
+  const [material, setMaterial] = useState<'height' | 'stone' | 'clay'>('height')
+  const [lighting, setLighting] = useState<'day' | 'warm' | 'soft'>('day')
+  const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
   const [selected, setSelected] = useState<Building | null>(null)
@@ -351,7 +354,7 @@ export default function CityMap3D() {
         'case',
         selected ? ['all', ['==', ['get', 'osm_id'], selected.osm_id], ['==', ['coalesce', ['get', 'osm_type'], 'way'], selected.osm_type ?? 'way']] : ['==', 1, 0],
         '#c58d59',
-        [
+        material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
           'interpolate',
           ['linear'],
           ['get', 'height'],
@@ -362,7 +365,19 @@ export default function CityMap3D() {
         ]
       ]
     )
-  }, [selected, ready])
+  }, [selected, ready, material])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getLayer('3d-buildings')) return
+    const presets = {
+      day: {color: '#ffffff', intensity: 0.5, position: [1.5, 210, 35] as [number, number, number]},
+      warm: {color: '#ffe0b5', intensity: 0.65, position: [1.5, 255, 65] as [number, number, number]},
+      soft: {color: '#e5edff', intensity: 0.25, position: [1.5, 180, 20] as [number, number, number]}
+    }
+    map.setLight({anchor: 'map', ...presets[lighting]})
+    map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', buildingOpacity / 100)
+  }, [ready, lighting, buildingOpacity])
 
   useEffect(() => {
     const map = mapRef.current
@@ -490,6 +505,11 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
+        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
+        <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option></select></label>
+        <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
+        <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85)}}>Reset appearance</button>
+        <p>Illustrative materials and lighting; not surveyed facade colours or simulated cast shadows.</p>
         <div data-tour-controls>
           <h4>Cinematic city tour</h4>
           <button disabled={!ready || tourStep >= 0} onClick={() => startTour()}>Start city tour</button>
