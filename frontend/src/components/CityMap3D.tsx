@@ -55,7 +55,7 @@ export default function CityMap3D() {
   const mapRef = useRef<maplibregl.Map | null>(null)
   const [landmarks, setLandmarks] = useState<Landmark[]>([])
   const [landmarkError, setLandmarkError] = useState('')
-  const [showLandmarks, setShowLandmarks] = useState(true)
+  const [showLandmarks, setShowLandmarks] = useState(false)
   const [category, setCategory] = useState('')
   const [search, setSearch] = useState('')
   const [activeLandmark, setActiveLandmark] = useState<Landmark | null>(null)
@@ -339,7 +339,7 @@ export default function CityMap3D() {
         }
       })
 
-      map.addSource('landmarks', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: true, clusterRadius: 45, clusterMaxZoom: 15})
+      map.addSource('landmarks', {type: 'geojson', data: {type: 'FeatureCollection', features: []}, cluster: false})
       map.addLayer({id: 'landmark-clusters', type: 'circle', source: 'landmarks', filter: ['has', 'point_count'], paint: {'circle-radius': ['step', ['get', 'point_count'], 14, 30, 19, 100, 24], 'circle-color': '#365b48', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}})
       map.on('click', 'landmark-clusters', async e => {
         const feature = e.features?.[0]
@@ -573,10 +573,10 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map?.getLayer('landmark-points')) return
     const source = map.getSource('landmarks') as maplibregl.GeoJSONSource
-    source.setData({type:'FeatureCollection', features: filtered})
+    source.setData({type:'FeatureCollection', features: showLandmarks && activeLandmark ? [activeLandmark] : []})
     map.setLayoutProperty('landmark-points','visibility',showLandmarks ? 'visible' : 'none')
-      map.setLayoutProperty('landmark-clusters','visibility',showLandmarks ? 'visible' : 'none')
-  }, [ready, filtered, showLandmarks])
+      map.setLayoutProperty('landmark-clusters','visibility','none')
+  }, [ready, activeLandmark, showLandmarks])
 
   useEffect(() => {
     const map = mapRef.current
@@ -716,7 +716,7 @@ export default function CityMap3D() {
       <div className="advanced-controls">
         <h3>Landmarks · {landmarks.length} OSM records</h3>
         {landmarkError && <p role="alert">{landmarkError}</p>}
-        <label><input type="checkbox" checked={showLandmarks} onChange={e => { setShowLandmarks(e.target.checked); if (!e.target.checked) setActiveLandmark(null) }}/> Show landmarks</label>
+        <label><input type="checkbox" checked={showLandmarks} onChange={e => { setShowLandmarks(e.target.checked); if (!e.target.checked) setActiveLandmark(null) }}/> Show selected landmark</label>
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label><input type="checkbox" checked={showLandmarkVolumes} disabled={!ready || !showLandmarks} onChange={e => setShowLandmarkVolumes(e.target.checked)}/> Highlight landmark building volumes</label>
