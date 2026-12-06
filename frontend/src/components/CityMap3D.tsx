@@ -135,12 +135,17 @@ export default function CityMap3D() {
         const x = (lon: number) => Math.floor((lon + 180) / 360 * n)
         const y = (lat: number) => Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n)
         const bounds = map.getBounds()
-        const tiles = map.getZoom() < 13 ? [] : manifest.tiles.filter(tile => {
+        const zoom = map.getZoom()
+        const padding = zoom >= 15 ? 1 : 0
+        const tiles = zoom < 13 ? [] : manifest.tiles.filter(tile => {
           const [tx, ty] = tile.replace('.geojson', '').split('-').map(Number)
-          return tx >= x(bounds.getWest()) - 1 && tx <= x(bounds.getEast()) + 1 && ty >= y(bounds.getNorth()) - 1 && ty <= y(bounds.getSouth()) + 1
+          return tx >= x(bounds.getWest()) - padding && tx <= x(bounds.getEast()) + padding && ty >= y(bounds.getNorth()) - padding && ty <= y(bounds.getSouth()) + padding
         })
         const tileKey = tiles.join('|')
-        if (tileKey === renderedTileKey) return
+        if (tileKey === renderedTileKey) {
+          if (zoom < 13) setStatus('Zoom in to view 3D buildings')
+          return
+        }
         const collections: GeoJSON.FeatureCollection[] = []
         const loadTile = async (tile: string) => {
           const cached = tileCache.get(tile)
@@ -214,7 +219,7 @@ export default function CityMap3D() {
             25, '#587568',
             60, '#25483e'
           ],
-          'fill-extrusion-height': ['get', 'height'],
+          'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.5, ['get', 'height']],
           'fill-extrusion-base': 0,
           'fill-extrusion-opacity': 0.85
         }
@@ -372,7 +377,7 @@ export default function CityMap3D() {
       zoom: 17.5,
       pitch: 50,
       bearing: -25,
-      duration: 1600
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1600
     })
   }
 
@@ -381,7 +386,7 @@ export default function CityMap3D() {
       pitch,
       zoom,
       bearing: pitch === 0 ? 0 : -25,
-      duration: 1200
+      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200
     })
   }
 
@@ -514,7 +519,7 @@ export default function CityMap3D() {
       </div>
       <p>
         OpenStreetMap building footprints.
-        Heights may be estimated. Colours interpolate between legend values.
+        Heights may be estimated. Colours interpolate between legend values. Extrusion gradually reaches modelled height at zoom 14.5.
       </p>
 
       {selected && (
