@@ -21,6 +21,9 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     {wall:'#e6dfd1',glass:'#668b9c',columns:2},
     {wall:'#d5d9d6',glass:'#456b80',columns:3},
     {wall:'#bac5ca',glass:'#355d76',columns:4},
+    {wall:'#d4c2a9',glass:'#647b83',columns:2},
+    {wall:'#eeeae0',glass:'#527d91',columns:3},
+    {wall:'#c8d3d7',glass:'#42677e',columns:5},
   ].map(style => {
     const canvas = document.createElement('canvas')
     canvas.width = 256
@@ -53,6 +56,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     texture.colorSpace = SRGBColorSpace
     texture.wrapS = texture.wrapT = RepeatWrapping
     texture.repeat.set(1/8,1/3.2)
+    texture.anisotropy = 4
     textures.push(texture)
     return new MeshLambertMaterial({map:texture})
   })
@@ -94,7 +98,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     onAdd(map, gl) {
       renderer = new WebGLRenderer({canvas: map.getCanvas(), context: gl as WebGL2RenderingContext})
       renderer.autoClear = false
-      const batches: BufferGeometry[][] = [[], [], []]
+      const batches: BufferGeometry[][] = walls.map(() => [])
       let count = 0
       for (const f of features.slice(0, 1800)) {
         const height = Number(f.properties?.height)
@@ -103,7 +107,11 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           if (count >= 1800) break
           const geometry = createArchitecturalGeometry(polygon, origin, height)
           if (!geometry) continue
-          batches[height < 15 ? 0 : height < 35 ? 1 : 2].push(geometry)
+          const key = String(f.properties?.building_id ?? polygon[0]?.[0]?.join(',') ?? '')
+          let hash = 0
+          for (let i=0;i<key.length;i++) hash = (Math.imul(hash,31)+key.charCodeAt(i)) >>> 0
+          const family = height < 15 ? 0 : height < 35 ? 1 : 2
+          batches[family + (hash % 3 === 0 ? 3 : 0)].push(geometry)
           // Only add illustrative equipment to rectangular, hole-free roofs.
           // Test all corners against the actual footprint to avoid overhangs.
           const bounds = geometry.boundingBox
@@ -126,7 +134,9 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
             const y=(bounds.min.y+bounds.max.y)/2
             if (w>=1.5 && d>=1.5 && [-1,1].every(i=>[-1,1].every(j=>inside(x+i*w/2,y+j*d/2)))) {
               const h=Math.min(1.8,height*0.08)
-              const part=new BoxGeometry(w,d,h).toNonIndexed()
+              const box=new BoxGeometry(w,d,h)
+              const part=box.toNonIndexed()
+              box.dispose()
               part.translate(x,y,height+h/2)
               rooftopParts.push(part)
             }
