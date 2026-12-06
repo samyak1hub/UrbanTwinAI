@@ -1,4 +1,5 @@
-import { AmbientLight, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
+import { AmbientLight, BufferGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
 import { createArchitecturalGeometry } from './architecturalGeometry'
@@ -60,14 +61,52 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[]): CustomLay
     onAdd(map, gl) {
       renderer = new WebGLRenderer({canvas: map.getCanvas(), context: gl as WebGL2RenderingContext})
       renderer.autoClear = false
+      const batches: BufferGeometry[][] = [[], [], []]
+      let count = 0
       for (const f of features.slice(0, 600)) {
         const height = Number(f.properties?.height)
         const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
         for (const polygon of polygons) {
-          if (meshes.length >= 600) break
+          if (count >= 600) break
           const geometry = createArchitecturalGeometry(polygon, origin, height)
           if (!geometry) continue
-          const mesh = new Mesh(geometry, [roof, walls[height < 15 ? 0 : height < 35 ? 1 : 2]])
+          batches[height < 15 ? 0 : height < 35 ? 1 : 2].push(geometry)
+          count++
+        }
+      }
+      // Merge in bounded chunks, separating cap and wall groups to avoid
+      // retaining one draw call per original extrusion group.
+      for (let family = 0; family < batches.length; family++) {
+        const batch = batches[family]
+        for (let offset = 0; offset < batch.length; offset += 64) {
+          const chunk = batch.slice(offset, offset + 64)
+          const merged = mergeGeometries(chunk, false)
+          if (!merged) {
+            for (const geometry of chunk) {
+              const mesh = new Mesh(geometry, [roof, walls[family]])
+              meshes.push(mesh)
+              scene.add(mesh)
+            }
+            continue
+          }
+          // Reorder merged non-indexed triangles by material using an index buffer.
+          const caps: number[] = []
+          const sides: number[] = []
+          let base = 0
+          for (const geometry of chunk) {
+            for (const group of geometry.groups) {
+              const target = group.materialIndex === 0 ? caps : sides
+              for (let i = group.start; i < group.start + group.count; i++) target.push(base + i)
+            }
+            base += geometry.getAttribute('position').count
+            geometry.dispose()
+          }
+          merged.setIndex(caps.concat(sides))
+          merged.clearGroups()
+          merged.addGroup(0, caps.length, 0)
+          merged.addGroup(caps.length, sides.length, 1)
+          merged.computeBoundingSphere()
+          const mesh = new Mesh(merged, [roof, walls[family]])
           meshes.push(mesh)
           scene.add(mesh)
         }
