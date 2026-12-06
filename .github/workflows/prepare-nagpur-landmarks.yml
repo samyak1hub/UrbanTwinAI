@@ -1,0 +1,35 @@
+name: Prepare Nagpur landmarks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prepare-nagpur-landmarks.yml'
+      - 'scripts/prepare_city_landmarks.py'
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+          python -m pip install osmium shapely
+      - name: Extract region
+        run: |
+          curl --fail --location --retry 3 https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf -o region.osm.pbf
+          osmium extract --bbox 78.95,21.00,79.25,21.30 --strategy smart region.osm.pbf -o nagpur.osm.pbf
+      - name: Generate landmarks
+        run: python scripts/prepare_city_landmarks.py nagpur.osm.pbf landmarks.geojson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nagpur-landmarks
+          path: landmarks.geojson
+          if-no-files-found: error
