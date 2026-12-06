@@ -105,7 +105,7 @@ const assert = require('node:assert/strict');
 
     console.log("PASS: Building visibility toggle");
 
-    const height = map.locator('input[type="range"]');
+    const height = map.getByRole('slider', { name: /^Minimum building height:/ });
 
     await height.fill('20');
 
@@ -117,6 +117,14 @@ const assert = require('node:assert/strict');
     console.log("PASS: Building height filter");
 
     await height.fill('0');
+
+    const opacity = map.getByRole('slider', { name: /^Building opacity/ });
+    await opacity.fill('60');
+    assert.equal(await opacity.inputValue(), '60');
+    assert.match(await map.innerText(), /Building opacity · 60%/);
+    await map.getByRole('button', { name: 'Reset appearance', exact: true }).click();
+    assert.equal(await opacity.inputValue(), '85');
+    console.log('PASS: Building opacity and appearance reset');
 
     await map.getByRole('button', {
       name: 'Aerial View',
