@@ -75,6 +75,16 @@ export default function CityMap3D() {
   const [tourStep, setTourStep] = useState(-1)
   const tourTimer = useRef<number | undefined>(undefined)
   const tourGeneration = useRef(0)
+  const [tourLabel, setTourLabel] = useState('')
+  const landmarkTourStops = useMemo(() => {
+    const seen = new Set<string>()
+    return filtered.filter(l => {
+      const name = l.properties.name.trim().toLowerCase()
+      if (!name || seen.has(name) || !l.geometry.coordinates.every(Number.isFinite)) return false
+      seen.add(name)
+      return true
+    }).slice(0, 6).map(l => ({name: l.properties.name, center: l.geometry.coordinates, zoom: 17, pitch: 45, bearing: -25, landmark: l}))
+  }, [filtered])
   const tourStops = [
     {name: 'City overview', center: [79.0882, 21.1458] as [number, number], zoom: 12, pitch: 0, bearing: 0},
     {name: 'Central Nagpur', center: [79.0882, 21.1458] as [number, number], zoom: 15.5, pitch: 45, bearing: -25},
@@ -373,20 +383,26 @@ export default function CityMap3D() {
     tourGeneration.current++
     window.clearTimeout(tourTimer.current)
     setTourStep(-1)
+    setTourLabel('')
     mapRef.current?.stop()
   }
 
-  function startTour() {
+  function startTour(mode: 'city' | 'landmarks' = 'city') {
     const map = mapRef.current
     if (!map || !ready) return
     stopTour()
+    const stops: (typeof tourStops[number] & {landmark?: Landmark})[] = mode === 'landmarks' ? landmarkTourStops : tourStops
+    if (!stops.length) return
+    if (mode === 'landmarks') { setShowLandmarks(true); setSelected(null) }
     const generation = tourGeneration.current
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const advance = (index: number) => {
       if (generation !== tourGeneration.current || mapRef.current !== map) return
-      if (index >= tourStops.length) { setTourStep(-1); return }
+      if (index >= stops.length) { setTourStep(-1); setTourLabel('Tour complete'); return }
       setTourStep(index)
-      const {center, zoom, pitch, bearing} = tourStops[index]
+      const {center, zoom, pitch, bearing, landmark, name} = stops[index]
+      setTourLabel(`${index + 1}/${stops.length} · ${name}`)
+      if (landmark) setActiveLandmark(landmark)
       if (reduced) map.jumpTo({center, zoom, pitch, bearing})
       else map.flyTo({center, zoom, pitch, bearing, duration: 2400})
       tourTimer.current = window.setTimeout(() => advance(index + 1), reduced ? 3500 : 6000)
@@ -476,9 +492,10 @@ export default function CityMap3D() {
         <h3>3D Visualization Controls</h3>
         <div data-tour-controls>
           <h4>Cinematic city tour</h4>
-          <button disabled={!ready || tourStep >= 0} onClick={startTour}>Start city tour</button>
+          <button disabled={!ready || tourStep >= 0} onClick={() => startTour()}>Start city tour</button>
+          <button disabled={!ready || tourStep >= 0 || !landmarkTourStops.length} onClick={() => startTour('landmarks')}>Tour matching landmarks ({landmarkTourStops.length})</button>
           <button disabled={tourStep < 0} onClick={stopTour}>Stop tour</button>
-          <p role="status">{tourStep >= 0 ? `${tourStep + 1}/${tourStops.length} · ${tourStops[tourStep].name}` : 'Explore four viewpoints automatically.'}</p>
+          <p role="status">{tourLabel || 'Explore four viewpoints or up to six matching OSM landmarks.'}</p>
         </div>
         <button disabled={!ready} aria-pressed={showCityTitle} onClick={() => {
           if (!showCityTitle) mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 15.5, pitch: 45, bearing: 0})
@@ -590,7 +607,10 @@ export default function CityMap3D() {
             <dd>{selected.height} m</dd>
 
             <dt>Height source</dt>
-            <dd>{selected.height_source}</dd>
+            <dd>{selected.height_source || 'Not recorded'}</dd>
+
+            <dt>OSM feature type</dt>
+            <dd>{selected.osm_type ?? 'way (default)'}</dd>
 
             <dt>OSM ID</dt>
             <dd>{selected.osm_id}</dd>
