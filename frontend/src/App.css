@@ -1356,3 +1356,31 @@ footer {
 .dashboard > main > .panel { padding:clamp(16px,2.5vw,32px); }
 @media(min-width:761px) { .dashboard > main > header { padding-block:36px; } .dashboard .workspace-launcher button { min-height:76px; } }
 @media(max-width:760px) { .dashboard > main > .panel { padding:14px; } }
+
+/* Visual refinement: analytical controls, chart surfaces and map chrome. */
+.dashboard { --ut-ai-button:#7040CF; --ut-chart-grid:var(--ut-line); }
+.dashboard[data-theme="dark"] { --ut-ai-button:#7040CF; }
+.dashboard main :is(#agentic fieldset button,#explainability button) { background:var(--ut-ai-button); color:white; border-radius:3px; }
+.dashboard main :is(#agentic,#explainability) :focus-visible { outline-color:var(--ut-ai); }
+.dashboard main #agentic .agent-kicker { color:var(--ut-ai); }
+.dashboard main #agentic .agent-hero { border-top:3px solid var(--ut-ai); }
+.dashboard main #explainability progress { accent-color:var(--ut-ai); }
+.dashboard main #explainability .explain-kpis { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+.dashboard main #agentic fieldset label { min-width:min(100%,145px); }
+.dashboard main :is(.environment-panel,.energy-panel) select option { background:var(--ut-surface); color:var(--ut-ink); }
+.dashboard main .environment-chart button[aria-pressed=true] span { outline-color:var(--ut-ai); }
+.dashboard main .recharts-cartesian-grid line { stroke:var(--ut-chart-grid); }
+.dashboard main .recharts-default-tooltip { background:var(--ut-surface) !important; border-color:var(--ut-line) !important; color:var(--ut-ink) !important; }
+.dashboard main .recharts-tooltip-item { color:var(--ut-ink) !important; }
+.dashboard main :is(.leaflet-control-zoom a,.maplibregl-ctrl-group button) { background-color:var(--ut-surface); color:var(--ut-ink); }
+.dashboard main .leaflet-control-zoom a { border-color:var(--ut-line); }
+.dashboard main :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip) { background:var(--ut-surface); color:var(--ut-ink); }
+.dashboard main .leaflet-control-attribution { background:var(--ut-surface); color:var(--ut-ink); }
+.dashboard main .leaflet-control-attribution a { color:var(--ut-ink); text-decoration:underline; }
+.dashboard[data-theme="dark"] main .maplibregl-ctrl-icon { filter:invert(1); }
+.dashboard main :is(.traffic-chart,.analytics-charts article,.energy-chart,.environment-chart) { min-width:0; }
+@media(max-width:600px) {
+ .dashboard main .energy-hour { grid-template-columns:70px minmax(0,1fr) 70px; gap:5px; }
+ .dashboard main #agentic fieldset button { width:100%; }
+ .dashboard main .theme-toggle { min-height:40px; }
+}
