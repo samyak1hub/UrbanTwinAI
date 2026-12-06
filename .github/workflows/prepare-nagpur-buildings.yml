@@ -1,6 +1,11 @@
 name: Prepare Nagpur building dataset
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prepare-nagpur-buildings.yml'
+      - 'scripts/prepare_city_buildings.py'
 permissions:
   contents: read
 jobs:
