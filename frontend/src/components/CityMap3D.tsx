@@ -528,7 +528,17 @@ export default function CityMap3D() {
           const scale = Math.min(0.32, 5 / Math.max(width,depth))
           const core = ring.map(p => [x+(p[0]-x)*scale,y+(p[1]-y)*scale])
           core.push(core[0])
-          features.push({type:'Feature',properties:{base:h+0.06,top:h+Math.min(2.5,Math.max(1.2,h*0.08))},geometry:{type:'Polygon',coordinates:[core]}})
+          // Convex inset ring: a continuous parapet with an open roof interior.
+          const insetScale = 1 - Math.min(0.18, 0.8 / Math.min(width,depth))
+          const outer = ring.map(p => [p[0],p[1]])
+          outer.push(outer[0])
+          const inner = ring.map(p => [x+(p[0]-x)*insetScale,y+(p[1]-y)*insetScale]).reverse()
+          inner.push(inner[0])
+          if (features.length < 1199) {
+            features.push({type:'Feature',properties:{base:h+0.06,top:h+0.65,kind:'parapet'},geometry:{type:'Polygon',coordinates:[outer,inner]}})
+          }
+
+          features.push({type:'Feature',properties:{base:h+0.06,top:h+Math.min(2.5,Math.max(1.2,h*0.08)),kind:'service-core'},geometry:{type:'Polygon',coordinates:[core]}})
         }
       }
       const data: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {type:'FeatureCollection',features}
@@ -536,7 +546,7 @@ export default function CityMap3D() {
       if (source) source.setData(data)
       else {
         map.addSource(id,{type:'geojson',data})
-        map.addLayer({id,type:'fill-extrusion',source:id,minzoom:17,paint:{'fill-extrusion-color':'#b5b9b6','fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top'],'fill-extrusion-opacity':1}})
+        map.addLayer({id,type:'fill-extrusion',source:id,minzoom:17,paint:{'fill-extrusion-color':['match',['get','kind'],'parapet','#e0ddd4','#b5b9b6'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top'],'fill-extrusion-opacity':1}})
       }
       map.setPaintProperty(id,'fill-extrusion-opacity',buildingOpacity/100)
     }
