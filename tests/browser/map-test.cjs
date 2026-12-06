@@ -126,6 +126,19 @@ const assert = require('node:assert/strict');
     assert.equal(await opacity.inputValue(), '85');
     console.log('PASS: Building opacity and appearance reset');
 
+    const lighting = map.getByRole('combobox', { name: 'Lighting', exact: true });
+    await lighting.selectOption('solar');
+    await map.getByLabel('Solar date', { exact: true }).fill('2026-06-21');
+    const solarTime = map.getByRole('slider', { name: 'Local solar preview time (IST)', exact: true });
+    await solarTime.fill('12');
+    assert.match(await map.innerText(), /12:00 IST · Sun elevation [0-9.]+° · Azimuth [0-9.]+° · Above horizon/);
+    await solarTime.fill('0');
+    assert.match(await map.innerText(), /00:00 IST · Sun elevation -[0-9.]+° · Azimuth [0-9.]+° · Below horizon/);
+    await map.getByRole('button', { name: 'Reset appearance', exact: true }).click();
+    assert.equal(await lighting.inputValue(), 'day');
+    assert.equal(await solarTime.count(), 0);
+    console.log('PASS: Solar date, daytime, nighttime and lighting reset');
+
     await map.getByRole('button', {
       name: 'Aerial View',
       exact: true
