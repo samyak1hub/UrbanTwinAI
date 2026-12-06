@@ -1384,3 +1384,19 @@ footer {
  .dashboard main #agentic fieldset button { width:100%; }
  .dashboard main .theme-toggle { min-height:40px; }
 }
+
+/* Spatial explorer: theme-aware search, compact map-first layout. */
+.dashboard main[data-workspace="city-map"] > header { padding-block:18px; margin-bottom:16px; }
+.dashboard main[data-workspace="city-map"] .map-panel .panel-heading { padding-bottom:12px; }
+.dashboard .spatial-tools :is(.search-field,.search-results,.advanced-controls) { background:var(--ut-surface); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; }
+.dashboard .spatial-tools .search-field input { background:transparent; border:0; color:var(--ut-ink); min-width:0; }
+.dashboard .spatial-tools :is(.search-field button,.search-results button,.search-results strong,.search-results small,.search-results p) { color:var(--ut-ink); }
+.dashboard .spatial-tools .search-results button { background:var(--ut-surface); border-color:var(--ut-line); }
+.dashboard .spatial-tools .search-results button:hover { background:var(--ut-stone); }
+.dashboard .spatial-tools .search-field:focus-within { border-color:var(--ut-ai); }
+.dashboard main[data-workspace="city-map"] .segmented { background:var(--ut-stone); border:1px solid var(--ut-line); border-radius:4px; }
+.dashboard .spatial-tools .advanced-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block:12px; }
+.dashboard .spatial-tools .advanced-controls label :is(input:not([type=checkbox]),select) { flex:1 1 100%; width:100%; min-height:36px; padding:7px 9px; background:var(--ut-surface); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; }
+.dashboard .spatial-tools .advanced-controls input[type=checkbox] { width:16px; height:16px; margin:0; accent-color:var(--ut-ai); }
+.dashboard .spatial-tools .advanced-controls select option { background:var(--ut-surface); color:var(--ut-ink); }
+.dashboard[data-theme="dark"] .spatial-canvas > p[role=status] { color:#B6C3B9; }
