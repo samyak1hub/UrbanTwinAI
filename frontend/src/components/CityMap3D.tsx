@@ -111,6 +111,9 @@ export default function CityMap3D() {
     return { elevation, azimuth }
   }, [solarDate, solarHour])
   const [showShadows, setShowShadows] = useState(false)
+  const [terrainEnabled, setTerrainEnabled] = useState(false)
+  const [terrainScale, setTerrainScale] = useState(1)
+  const [terrainError, setTerrainError] = useState(false)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [showBuildings, setShowBuildings] = useState(true)
@@ -349,7 +352,12 @@ export default function CityMap3D() {
       })
     })
 
-    map.on('error', () => {
+    map.on('error', (event) => {
+      if ('sourceId' in event && event.sourceId === 'nagpur-elevation') {
+        setTerrainError(true)
+        setTerrainEnabled(false)
+        return
+      }
       setStatus('A map resource failed to load')
     })
 
@@ -388,6 +396,26 @@ export default function CityMap3D() {
       ]
     )
   }, [selected, ready, material])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    if (!terrainEnabled) {
+      if (map.getTerrain()) map.setTerrain(null)
+      return
+    }
+    try {
+      if (!map.getSource('nagpur-elevation')) map.addSource('nagpur-elevation', {
+        type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        tileSize: 256, maxzoom: 15, encoding: 'terrarium',
+        attribution: 'Mapzen terrain tiles · AWS Open Data · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a>'
+      })
+      map.setTerrain({source: 'nagpur-elevation', exaggeration: terrainScale})
+    } catch {
+      setTerrainError(true)
+      setTerrainEnabled(false)
+    }
+  }, [ready, terrainEnabled, terrainScale])
 
   useEffect(() => {
     const map = mapRef.current
@@ -563,9 +591,16 @@ export default function CityMap3D() {
         <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
         {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
-        {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
+        {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
+        <div>
+          <h4>Terrain elevation</h4>
+          <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
+          {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
+          {terrainError && <p role="status">Elevation unavailable. Flat map restored; retry when connected.</p>}
+          <p>Mapzen / AWS Open Data elevation. Visual preview only; not surveyed elevation or flood analysis.</p>
+        </div>
         <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
-        <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85); setShowShadows(false)}}>Reset appearance</button>
+        <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85); setShowShadows(false); setTerrainEnabled(false); setTerrainScale(1); setTerrainError(false)}}>Reset appearance</button>
         <p>Illustrative materials and lighting; not surveyed facade colours or validated shadow analysis.</p>
         <div data-tour-controls>
           <h4>Cinematic city tour</h4>
