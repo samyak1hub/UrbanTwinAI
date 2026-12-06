@@ -453,9 +453,12 @@ export default function CityMap3D() {
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return
+    const identities = new Set(filtered.filter(l => l.properties.osm_type === 'way' || l.properties.osm_type === 'relation').map(l => `${l.properties.osm_type}/${l.properties.osm_id}`))
+    const names = new Set(filtered.map(l => l.properties.name.trim().toLowerCase()).filter(Boolean))
     const data: GeoJSON.FeatureCollection = {type: 'FeatureCollection', features: showLandmarkVolumes && showLandmarks ? visibleBuildings.filter(feature => {
       const name = String(feature.properties?.name ?? '').trim().toLowerCase()
-      return name.length > 0 && filtered.some(landmark => landmark.properties.name.trim().toLowerCase() === name)
+      const identity = `${feature.properties?.osm_type ?? 'way'}/${feature.properties?.osm_id}`
+      return identities.has(identity) || (name.length > 0 && names.has(name))
     }) : []}
     const source = map.getSource('landmark-volumes') as maplibregl.GeoJSONSource | undefined
     if (source) source.setData(data)
@@ -683,7 +686,7 @@ export default function CityMap3D() {
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label><input type="checkbox" checked={showLandmarkVolumes} disabled={!ready || !showLandmarks} onChange={e => setShowLandmarkVolumes(e.target.checked)}/> Highlight landmark building volumes</label>
-        {showLandmarkVolumes && <p>Matches named loaded OSM building footprints to landmark names. Estimated heights; not detailed architectural replicas.</p>}
+        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Heights may be estimated; not detailed architectural replicas.</p>}
         <p>{filtered.length} matching records</p>
         {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
