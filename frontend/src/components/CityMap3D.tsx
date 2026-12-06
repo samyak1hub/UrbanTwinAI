@@ -470,6 +470,40 @@ export default function CityMap3D() {
 
   useEffect(() => {
     const map = mapRef.current
+    if (!ready || !map || !showLandmarkVolumes || !showLandmarks || activeLandmark?.properties.osm_type !== 'way') return
+    const id = activeLandmark.properties.osm_id
+    if (!Number.isSafeInteger(id) || id <= 0) return
+    if (visibleBuildings.some(f => (f.properties?.osm_type ?? 'way') === 'way' && String(f.properties?.osm_id) === String(id))) return
+    const controller = new AbortController()
+    const query = `[out:json][timeout:15];way(${id})["building"];out geom;`
+    fetch('https://overpass-api.de/api/interpreter', {method:'POST',body:new URLSearchParams({data:query}),signal:controller.signal})
+      .then(response => {if (!response.ok) throw new Error('Landmark unavailable'); return response.json()})
+      .then((data: {elements?: {id:number;tags?:Record<string,string>;geometry?:{lat:number;lon:number}[]}[]}) => {
+        if (controller.signal.aborted) return
+        const item = data.elements?.find(e => e.id === id)
+        const coordinates = item?.geometry?.map(p => [p.lon,p.lat]) ?? []
+        if (coordinates.length < 4 || coordinates.length > 10000 || !coordinates.every(p => p.every(Number.isFinite)) || coordinates[0][0] !== coordinates[coordinates.length-1][0] || coordinates[0][1] !== coordinates[coordinates.length-1][1]) return
+        const raw = item?.tags?.height?.trim()
+        const measured = raw && /^\\d+(\\.\\d+)?(\\s*m)?$/.test(raw) ? parseFloat(raw) : NaN
+        const levels = Number(item?.tags?.['building:levels'])
+        const height = Number.isFinite(measured) && measured > 0 && measured <= 1000 ? measured : Number.isFinite(levels) && levels > 0 && levels <= 100 ? levels * 3 : 9
+        const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features:[{type:'Feature',properties:{height},geometry:{type:'Polygon',coordinates:[coordinates]}}]}
+        const source = map.getSource('selected-landmark-footprint') as maplibregl.GeoJSONSource | undefined
+        if (source) source.setData(data)
+        else {
+          map.addSource('selected-landmark-footprint',{type:'geojson',data,attribution:'© OpenStreetMap contributors'})
+          map.addLayer({id:'selected-landmark-footprint',type:'fill-extrusion',source:'selected-landmark-footprint',paint:{'fill-extrusion-color':'#c58d59','fill-extrusion-height':['get','height'],'fill-extrusion-opacity':0.85}})
+        }
+      }).catch(() => { /* Existing landmark point remains available. */ })
+    return () => {
+      controller.abort()
+      if (mapRef.current === map) (map.getSource('selected-landmark-footprint') as maplibregl.GeoJSONSource | undefined)?.setData({type:'FeatureCollection',features:[]})
+    }
+  }, [ready, showLandmarkVolumes, showLandmarks, activeLandmark, visibleBuildings])
+
+
+  useEffect(() => {
+    const map = mapRef.current
     if (!ready || !map || !geographyMode) return
     const controller = new AbortController()
     const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"="park"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
@@ -686,7 +720,7 @@ export default function CityMap3D() {
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label><input type="checkbox" checked={showLandmarkVolumes} disabled={!ready || !showLandmarks} onChange={e => setShowLandmarkVolumes(e.target.checked)}/> Highlight landmark building volumes</label>
-        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Heights may be estimated; not detailed architectural replicas.</p>}
+        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Selected building ways can retrieve missing footprints from Overpass. Heights may be estimated; not detailed architectural replicas.</p>}
         <p>{filtered.length} matching records</p>
         {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
