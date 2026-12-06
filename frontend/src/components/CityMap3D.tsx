@@ -480,23 +480,55 @@ export default function CityMap3D() {
     let cancelled = false
     const id = 'architectural-three-preview'
     let restore: (() => void) | undefined
+    let refresh: (() => void) | undefined
     void import('./architecturalLayer').then(({createArchitecturalLayer}) => {
       if (cancelled || mapRef.current !== map) return
-      const features = visibleBuildings.filter(f => Number(f.properties?.height) >= minHeight && Number(f.properties?.height) > 0).slice(0, 600)
-      if (!features.length) return
-      const layers = ['3d-buildings', 'architectural-roof-caps', 'architectural-roof-structures'].filter(name => map.getLayer(name))
-      const visibility = layers.map(name => map.getLayoutProperty(name, 'visibility') ?? 'visible')
-      restore = () => {
-        if (map.getLayer(id)) map.removeLayer(id)
-        layers.forEach((name, i) => { if (map.getLayer(name)) map.setLayoutProperty(name, 'visibility', visibility[i]) })
+      refresh = () => {
+        restore?.()
+        restore = undefined
+        if (map.getZoom() < 16) return
+        const center = map.getCenter()
+        const bounds = map.getBounds()
+        const candidates = visibleBuildings.flatMap(f => {
+          if (f.geometry.type !== 'Polygon' || !f.geometry.coordinates.length) return []
+          const h = Number(f.properties?.height)
+          const key = f.properties?.building_id
+          const ring = f.geometry.coordinates[0]
+          if (key == null || !Number.isFinite(h) || h <= 0 || h < minHeight || ring.length < 4 || ring.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[1]) >= 85)) return []
+          const x = ring.reduce((sum,p) => sum+p[0],0)/ring.length
+          const y = ring.reduce((sum,p) => sum+p[1],0)/ring.length
+          if (!bounds.contains([x,y])) return []
+          return [{f,key:String(key),distance:(x-center.lng)**2+(y-center.lat)**2}]
+        }).sort((a,b) => a.distance-b.distance).slice(0, map.getZoom() >= 17 ? 600 : 250)
+        if (!candidates.length) return
+        const layers = ['3d-buildings','architectural-roof-caps'].filter(name => map.getLayer(name))
+        const filters = layers.map(name => map.getFilter(name))
+        restore = () => {
+          if (map.getLayer(id)) map.removeLayer(id)
+          layers.forEach((name,i) => { if (map.getLayer(name)) map.setFilter(name,filters[i] ?? null) })
+        }
+        try {
+          map.addLayer(createArchitecturalLayer(candidates.map(c => c.f)))
+          const exclude: maplibregl.FilterSpecification = ['!', ['in', ['to-string',['get','building_id']], ['literal',candidates.map(c=>c.key)]]]
+          layers.forEach((name,i) => map.setFilter(name, filters[i] ? ['all',filters[i],exclude] : exclude))
+          map.triggerRepaint()
+        } catch {
+          restore?.()
+          restore = undefined
+        }
       }
-      map.addLayer(createArchitecturalLayer(features))
-      layers.forEach(name => map.setLayoutProperty(name, 'visibility', 'none'))
-      map.triggerRepaint()
+      refresh()
+      map.on('moveend',refresh)
     }).catch(() => {
       if (!cancelled && mapRef.current === map) { restore?.(); setThreePreview(false) }
     })
-    return () => { cancelled = true; if (mapRef.current === map) restore?.() }
+    return () => {
+      cancelled = true
+      if (mapRef.current === map) {
+        if (refresh) map.off('moveend',refresh)
+        restore?.()
+      }
+    }
   }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight])
 
   // A thin solid cap masks the facade pattern on horizontal roof surfaces.
@@ -893,7 +925,7 @@ export default function CityMap3D() {
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
         <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade (preview)</option></select></label>
-        {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Experimental Three.js mesh preview (up to 600 buildings)</label>}
+        {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Experimental Three.js detail near camera (250–600 meshes; native buildings elsewhere)</label>}
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
         {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
         {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
