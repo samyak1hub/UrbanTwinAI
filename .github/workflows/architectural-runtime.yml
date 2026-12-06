@@ -32,9 +32,12 @@ jobs:
             const layer=createArchitecturalLayer(features);
             const render=layer.render;
             layer.render=function(...args){render.apply(this,args);window.frames=(window.frames||0)+1};
-            map.addLayer(layer);
-            map.triggerRepaint();
             window.testMap=map;
+            window.testLayer=layer;
+            map.addLayer(layer);
+            map.on('render',()=>{window.mapFrames=(window.mapFrames||0)+1});
+            const repaint=setInterval(()=>{if(window.frames>0||window.failure)clearInterval(repaint);else map.triggerRepaint()},100);
+            map.triggerRepaint();
           });
           </script>
           EOF
@@ -50,7 +53,7 @@ jobs:
             page.on('console',m=>console.log('browser:',m.type(),m.text()));
             page.on('requestfailed',r=>console.error('request failed:',r.url(),r.failure()));
             for(let i=0;i<30;i++){try{await page.goto('http://127.0.0.1:5173/architectural-smoke.html');break}catch{await new Promise(r=>setTimeout(r,1000))}}
-            try { await page.waitForFunction(()=>window.frames>0||window.failure,{},{timeout:30000}); } catch(e) { await page.screenshot({path:'architectural-smoke.png'}); console.error('page errors:',errors); console.error(await page.content()); throw e; }
+            try { await page.waitForFunction(()=>window.frames>0||window.failure,{},{timeout:30000,polling:100}); } catch(e) { await page.screenshot({path:'architectural-smoke.png'}); console.error('page errors:',errors); console.error(await page.evaluate(()=>({frames:window.frames,mapFrames:window.mapFrames,loaded:window.testMap?.loaded(),layer:!!window.testMap?.getLayer('architectural-three-preview'),style:window.testMap?.getStyle()?.layers?.map(l=>l.id)}))); throw e; }
             assert.equal(await page.evaluate(()=>window.failure),undefined);
             assert.deepEqual(errors,[]);
             await page.screenshot({path:'architectural-smoke.png'});
