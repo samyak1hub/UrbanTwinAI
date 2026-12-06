@@ -111,6 +111,8 @@ export default function CityMap3D() {
     return { elevation, azimuth }
   }, [solarDate, solarHour])
   const [showShadows, setShowShadows] = useState(false)
+  const [geographyMode, setGeographyMode] = useState(false)
+  const [geographyStatus, setGeographyStatus] = useState('')
   const [showLandmarkVolumes, setShowLandmarkVolumes] = useState(false)
   const [measuring, setMeasuring] = useState(false)
   const [measurement, setMeasurement] = useState<[number, number][]>([])
@@ -123,6 +125,25 @@ export default function CityMap3D() {
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
   const [selected, setSelected] = useState<Building | null>(null)
+  const selectedFootprint = useMemo(() => {
+    if (!selected) return null
+    const feature = visibleBuildings.find(f => String(f.properties?.osm_id) === String(selected.osm_id) && (f.properties?.osm_type ?? 'way') === (selected.osm_type ?? 'way'))
+    if (!feature || (feature.geometry.type !== 'Polygon' && feature.geometry.type !== 'MultiPolygon')) return null
+    const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates
+    let area = 0, perimeter = 0
+    for (const polygon of polygons) for (const [index, ring] of polygon.entries()) {
+      if (ring.length < 4) continue
+      const origin = ring[0], scale = 111320 * Math.cos(origin[1] * Math.PI / 180)
+      let sum = 0
+      for (let i = 1; i < ring.length; i++) {
+        const a = ring[i - 1], b = ring[i]
+        sum += (a[0]-origin[0])*scale*(b[1]-origin[1])*111320 - (b[0]-origin[0])*scale*(a[1]-origin[1])*111320
+        perimeter += new maplibregl.LngLat(a[0], a[1]).distanceTo(new maplibregl.LngLat(b[0], b[1]))
+      }
+      area += (index === 0 ? 1 : -1) * Math.abs(sum / 2)
+    }
+    return {area: Math.max(0, area), perimeter}
+  }, [selected, visibleBuildings])
   const [status, setStatus] = useState('Loading 3D map...')
 
   useEffect(() => {
@@ -445,6 +466,41 @@ export default function CityMap3D() {
 
   useEffect(() => {
     const map = mapRef.current
+    if (!ready || !map || !geographyMode) return
+    const controller = new AbortController()
+    const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"="park"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
+    fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: new URLSearchParams({data: query}), signal: controller.signal})
+      .then(response => {if (!response.ok) throw new Error('Geography unavailable'); return response.json()})
+      .then((data: {elements: {id: number; tags?: Record<string,string>; geometry?: {lat:number;lon:number}[]}[]}) => {
+        if (controller.signal.aborted) return
+        const features: GeoJSON.Feature[] = []
+        for (const item of data.elements.slice(0,2500)) {
+          const coords = item.geometry?.map(p => [p.lon,p.lat]) ?? []
+          if (coords.length < 2 || !coords.every(p => p.every(Number.isFinite))) continue
+          const kind = item.tags?.highway ? 'road' : item.tags?.natural === 'water' ? 'water' : 'green'
+          const closed = coords.length >= 4 && coords[0][0] === coords[coords.length-1][0] && coords[0][1] === coords[coords.length-1][1]
+          if (kind !== 'road' && !closed) continue
+          features.push({type:'Feature', properties:{kind, osm_id:item.id}, geometry:kind === 'road' ? {type:'LineString',coordinates:coords} : {type:'Polygon',coordinates:[coords]}})
+        }
+        const collection: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
+        const source = map.getSource('city-geography') as maplibregl.GeoJSONSource | undefined
+        if (source) source.setData(collection)
+        else {
+          map.addSource('city-geography',{type:'geojson',data:collection,attribution:'© OpenStreetMap contributors'})
+          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['!=',['get','kind'],'road'],paint:{'fill-color':['match',['get','kind'],'water','#568ba8','#70956c'],'fill-opacity':0.55}},'3d-buildings')
+          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],paint:{'line-color':'#c39b65','line-width':2}},'3d-buildings')
+        }
+        setGeographyStatus(features.length + ' geographic features loaded')
+      }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available.')})
+    return () => {
+      controller.abort()
+      const source = map.getSource('city-geography') as maplibregl.GeoJSONSource | undefined
+      source?.setData({type:'FeatureCollection',features:[]})
+    }
+  }, [ready, geographyMode])
+
+  useEffect(() => {
+    const map = mapRef.current
     if (!ready || !map) return
     if (!terrainEnabled) {
       if (map.getTerrain()) map.setTerrain(null)
@@ -648,6 +704,12 @@ export default function CityMap3D() {
           <p>Mapzen / AWS Open Data elevation. Visual preview only; not surveyed elevation or flood analysis.</p>
         </div>
         <div>
+          <h4>Geographic features</h4>
+          <label><input type="checkbox" disabled={!ready} checked={geographyMode} onChange={e => {setGeographyStatus(e.target.checked ? 'Loading geographic features…' : ''); setGeographyMode(e.target.checked)}}/> Roads, water, parks and vegetation</label>
+          {geographyMode && <p role="status">{geographyStatus}</p>}
+          <p>Optional OSM overlay for central Nagpur, capped at 2,500 ways; not complete city coverage.</p>
+        </div>
+        <div>
           <h4>Distance measurement</h4>
           <button disabled={!ready} aria-pressed={measuring} onClick={() => setMeasuring(!measuring)}>{measuring ? 'Finish measurement' : 'Measure distance'}</button>
           <button disabled={!measurement.length} onClick={() => setMeasurement([])}>Clear measurement</button>
@@ -775,6 +837,10 @@ export default function CityMap3D() {
             <dt>Modelled height</dt>
             <dd>{selected.height} m</dd>
 
+            <dt>Approximate footprint area</dt>
+            <dd>{selectedFootprint ? selectedFootprint.area.toFixed(0) + ' m²' : 'Footprint not loaded'}</dd>
+            <dt>Approximate boundary length</dt>
+            <dd>{selectedFootprint ? selectedFootprint.perimeter.toFixed(1) + ' m' : 'Footprint not loaded'}</dd>
             <dt>Height source</dt>
             <dd>{selected.height_source || 'Not recorded'}</dd>
 
