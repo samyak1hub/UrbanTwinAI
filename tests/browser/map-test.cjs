@@ -132,11 +132,23 @@ const assert = require('node:assert/strict');
     const solarTime = map.getByRole('slider', { name: 'Local solar preview time (IST)', exact: true });
     await solarTime.fill('12');
     assert.match(await map.innerText(), /12:00 IST · Sun elevation [0-9.]+° · Azimuth [0-9.]+° · Above horizon/);
+    const shadows = map.getByRole('checkbox', { name: 'Show approximate building shadows', exact: true });
+    assert.equal(await shadows.isChecked(), false);
+    await shadows.check();
+    assert.match(await map.innerText(), /Illustrative flat-ground shadows/);
+    await shadows.uncheck();
+    assert.equal(await shadows.isChecked(), false);
+    await shadows.check();
     await solarTime.fill('0');
+    assert.match(await map.innerText(), /Shadows hidden below 5° solar elevation/);
     assert.match(await map.innerText(), /00:00 IST · Sun elevation -[0-9.]+° · Azimuth [0-9.]+° · Below horizon/);
     await map.getByRole('button', { name: 'Reset appearance', exact: true }).click();
     assert.equal(await lighting.inputValue(), 'day');
     assert.equal(await solarTime.count(), 0);
+    await lighting.selectOption('solar');
+    assert.equal(await shadows.isChecked(), false);
+    await map.getByRole('button', { name: 'Reset appearance', exact: true }).click();
+    console.log('PASS: Shadow toggle, nighttime notice and appearance reset');
     console.log('PASS: Solar date, daytime, nighttime and lighting reset');
 
     await map.getByRole('button', {
