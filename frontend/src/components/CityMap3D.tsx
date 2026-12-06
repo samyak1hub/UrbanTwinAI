@@ -108,6 +108,8 @@ export default function CityMap3D() {
     const azimuth = (Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat)) / rad + 180) % 360
     return { elevation, azimuth }
   }, [solarDate, solarHour])
+  const [showShadows, setShowShadows] = useState(false)
+  const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
@@ -211,6 +213,7 @@ export default function CityMap3D() {
         if (disposed || request.signal.aborted) return
         const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id ?? `${f.properties?.osm_type ?? 'way'}/${f.properties?.osm_id ?? JSON.stringify(f.geometry)}`, f])).values()]
         source.setData({type: 'FeatureCollection', features})
+        setVisibleBuildings(features)
         renderedTileKey = tileKey
         setStatus(map.getZoom() < 13 ? 'Zoom in to view 3D buildings' : `${features.length.toLocaleString()} buildings loaded · ${manifest.building_count.toLocaleString()} available`)
       } catch {
@@ -241,6 +244,8 @@ export default function CityMap3D() {
         data: '/data/nagpur_buildings.geojson'
       })
 
+      map.addSource('building-shadows', {type: 'geojson', data: {type: 'FeatureCollection', features: []}})
+      map.addLayer({id: 'building-shadows', type: 'fill', source: 'building-shadows', minzoom: 14.5, paint: {'fill-color': '#26332e', 'fill-opacity': 0.24}})
       map.addLayer({
         id: '3d-buildings',
         type: 'fill-extrusion',
@@ -409,6 +414,36 @@ export default function CityMap3D() {
     map.setLayoutProperty('city-title-trial', 'visibility', showCityTitle ? 'visible' : 'none')
   }, [ready, showCityTitle])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getSource('building-shadows')) return
+    const source = map.getSource('building-shadows') as maplibregl.GeoJSONSource
+    const features: GeoJSON.Feature<GeoJSON.Polygon>[] = []
+    if (showShadows && showBuildings && lighting === 'solar' && solar.elevation >= 5) {
+      const angle = solar.azimuth * Math.PI / 180
+      const tangent = Math.tan(solar.elevation * Math.PI / 180)
+      for (const f of visibleBuildings.slice(0, 2000)) {
+        const height = Number(f.properties?.height)
+        if (!Number.isFinite(height) || height <= 0 || height < minHeight) continue
+        const length = Math.min(250, height / tangent)
+        const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
+        for (const polygon of polygons) {
+          const ring = polygon[0]
+          if (!ring || ring.length < 4) continue
+          const dx = -Math.sin(angle) * length / (111320 * Math.cos(ring[0][1] * Math.PI / 180))
+          const dy = -Math.cos(angle) * length / 111320
+          const shifted = ring.map(p => [p[0] + dx, p[1] + dy])
+          for (let i = 1; i < ring.length && features.length < 30000; i++) {
+            features.push({type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [[ring[i-1], ring[i], shifted[i], shifted[i-1], ring[i-1]]]}})
+          }
+          if (features.length < 30000) features.push({type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [shifted]}})
+        }
+        if (features.length >= 30000) break
+      }
+    }
+    source.setData({type: 'FeatureCollection', features})
+  }, [ready, showShadows, showBuildings, lighting, solar, visibleBuildings, minHeight])
+
   function stopTour() {
     tourGeneration.current++
     window.clearTimeout(tourTimer.current)
@@ -522,10 +557,11 @@ export default function CityMap3D() {
         <h3>3D Visualization Controls</h3>
         <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
-        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting preview only; no cast-shadow or irradiance simulation.</p></div>}
+        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
+        {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
         <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
-        <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85)}}>Reset appearance</button>
-        <p>Illustrative materials and lighting; not surveyed facade colours or simulated cast shadows.</p>
+        <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85); setShowShadows(false)}}>Reset appearance</button>
+        <p>Illustrative materials and lighting; not surveyed facade colours or validated shadow analysis.</p>
         <div data-tour-controls>
           <h4>Cinematic city tour</h4>
           <button disabled={!ready || tourStep >= 0} onClick={() => startTour()}>Start city tour</button>
