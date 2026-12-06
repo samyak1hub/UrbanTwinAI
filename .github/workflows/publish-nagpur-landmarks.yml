@@ -1,0 +1,64 @@
+name: Publish Nagpur landmarks
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-nagpur-landmarks.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-nagpur-landmarks
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: nagpur-landmarks
+          run-id: 47624115005
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/nagpur-landmarks
+      - name: Validate dataset
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('/tmp/nagpur-landmarks/landmarks.geojson')
+          data = json.loads(p.read_text())
+          assert data['type'] == 'FeatureCollection'
+          features = data['features']
+          assert len(features) > 379
+          keys = set()
+          for f in features:
+              assert f['type'] == 'Feature'
+              assert f['geometry']['type'] == 'Point'
+              x, y = f['geometry']['coordinates']
+              assert 78.95 <= x <= 79.25 and 21 <= y <= 21.30
+              props = f['properties']
+              assert props['name'].strip() and props['category']
+              assert props['osm_type'] in ('node', 'way', 'relation')
+              key = (props['osm_type'], props['osm_id'])
+              assert key not in keys
+              keys.add(key)
+          print(f'Validated {len(features)} landmarks')
+          Path('frontend/public/data/landmarks.geojson').write_bytes(p.read_bytes())
+          PY
+      - name: Publish dataset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f frontend/public/data/landmarks.geojson
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish expanded Nagpur landmarks"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main || exit 1
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 3
+          done
+          exit 1
