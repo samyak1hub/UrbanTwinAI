@@ -472,6 +472,28 @@ export default function CityMap3D() {
     ])
   }, [ready, material])
 
+  // A thin solid cap masks the facade pattern on horizontal roof surfaces.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getLayer('3d-buildings')) return
+    const id = 'architectural-roof-caps'
+    if (!map.getLayer(id)) {
+      map.addLayer({
+        id, type: 'fill-extrusion', source: 'buildings', minzoom: 16,
+        paint: {
+          'fill-extrusion-color': ['step', ['to-number', ['get', 'height'], 0], '#d7d0c2', 15, '#e2e1da', 35, '#cbd2d3'],
+          'fill-extrusion-base': ['max', 0, ['-', ['to-number', ['get', 'height'], 0], 0.12]],
+          'fill-extrusion-height': ['+', ['to-number', ['get', 'height'], 0], 0.06],
+          'fill-extrusion-opacity': 1
+        }
+      })
+    }
+    map.setLayoutProperty(id, 'visibility', material === 'architectural' && showBuildings ? 'visible' : 'none')
+    map.setFilter(id, ['all', ['>', ['get', 'height'], 0], ['>=', ['get', 'height'], minHeight]])
+    map.setPaintProperty(id, 'fill-extrusion-opacity', buildingOpacity / 100)
+  }, [ready, material, showBuildings, minHeight, buildingOpacity])
+
+
 
   useEffect(() => {
     const map = mapRef.current
