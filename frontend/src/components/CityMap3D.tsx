@@ -6,7 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 
 maplibregl.setWorkerUrl('/workers/maplibre-gl-worker.mjs')
 
-type Landmark = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: { name: string; category: string; osm_id: number } }
+type Landmark = { type: 'Feature'; geometry: { type: 'Point'; coordinates: [number, number] }; properties: { name: string; category: string; osm_id: number; osm_type?: 'node' | 'way' | 'relation' } }
 
 type Building = {
   name: string
@@ -382,9 +382,9 @@ export default function CityMap3D() {
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <p>{filtered.length} matching records</p>
-        {(search || category) && filtered.length === 0 && <p>No matching landmarks in the current pilot dataset.</p>}
-        {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={l.properties.osm_id} disabled={!ready} onClick={() => {setShowLandmarks(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17,pitch:0})}}>{l.properties.name}</button>)}</div>}
-        {activeLandmark && <article><strong>{activeLandmark.properties.name}</strong><p>{activeLandmark.properties.category} · {activeLandmark.geometry.coordinates.join(', ')}</p><a href={`https://www.openstreetmap.org/node/${activeLandmark.properties.osm_id}`} target="_blank" rel="noreferrer">View OSM record</a> <button onClick={() => setActiveLandmark(null)}>Close</button></article>}
+        {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
+        {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={`${l.properties.osm_type ?? 'node'}/${l.properties.osm_id}`} disabled={!ready} onClick={() => {setShowLandmarks(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17,pitch:0})}}>{l.properties.name}</button>)}</div>}
+        {activeLandmark && <article><strong>{activeLandmark.properties.name}</strong><p>{activeLandmark.properties.category} · {activeLandmark.geometry.coordinates.join(', ')}</p><a href={`https://www.openstreetmap.org/${activeLandmark.properties.osm_type ?? 'node'}/${activeLandmark.properties.osm_id}`} target="_blank" rel="noreferrer">View OSM record</a> <button onClick={() => setActiveLandmark(null)}>Close</button></article>}
         <p>© OpenStreetMap contributors · ODbL 1.0 · Locations not independently verified.</p>
       </div>
       <div className="advanced-controls">
