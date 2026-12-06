@@ -1,0 +1,33 @@
+name: Prepare Nagpur building dataset
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install processing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool
+          python -m pip install osmium shapely
+      - name: Download and extract Nagpur region
+        run: |
+          curl --fail --location --retry 3 https://download.geofabrik.de/asia/india/western-zone-latest.osm.pbf -o region.osm.pbf
+          osmium extract --bbox 78.95,21.00,79.25,21.30 --strategy smart region.osm.pbf -o nagpur.osm.pbf
+          osmium fileinfo -e nagpur.osm.pbf
+      - name: Generate building tiles
+        run: |
+          python scripts/prepare_city_buildings.py nagpur.osm.pbf city-buildings --zoom 15
+          python -c 'import json; m=json.load(open("city-buildings/manifest.json")); print(m); assert m["building_count"] > 2789, "Expanded coverage not established"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nagpur-building-tiles
+          path: city-buildings/
+          if-no-files-found: error
