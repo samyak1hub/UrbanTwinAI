@@ -111,6 +111,7 @@ export default function CityMap3D() {
     return { elevation, azimuth }
   }, [solarDate, solarHour])
   const [showShadows, setShowShadows] = useState(false)
+  const [showLandmarkVolumes, setShowLandmarkVolumes] = useState(false)
   const [measuring, setMeasuring] = useState(false)
   const [measurement, setMeasurement] = useState<[number, number][]>([])
   const distance = measurement.slice(1).reduce((total, point, i) => total + new maplibregl.LngLat(...measurement[i]).distanceTo(new maplibregl.LngLat(...point)), 0)
@@ -430,6 +431,21 @@ export default function CityMap3D() {
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map) return
+    const data: GeoJSON.FeatureCollection = {type: 'FeatureCollection', features: showLandmarkVolumes && showLandmarks ? visibleBuildings.filter(feature => {
+      const name = String(feature.properties?.name ?? '').trim().toLowerCase()
+      return name.length > 0 && filtered.some(landmark => landmark.properties.name.trim().toLowerCase() === name)
+    }) : []}
+    const source = map.getSource('landmark-volumes') as maplibregl.GeoJSONSource | undefined
+    if (source) source.setData(data)
+    else {
+      map.addSource('landmark-volumes', {type: 'geojson', data})
+      map.addLayer({id: 'landmark-volumes', type: 'fill-extrusion', source: 'landmark-volumes', minzoom: 14.5, paint: {'fill-extrusion-color': '#c58d59', 'fill-extrusion-height': ['max', 0, ['to-number', ['get', 'height'], 0]], 'fill-extrusion-opacity': 0.85}})
+    }
+  }, [ready, showLandmarkVolumes, showLandmarks, visibleBuildings, filtered])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
     if (!terrainEnabled) {
       if (map.getTerrain()) map.setTerrain(null)
       return
@@ -442,8 +458,8 @@ export default function CityMap3D() {
       })
       map.setTerrain({source: 'nagpur-elevation', exaggeration: terrainScale})
     } catch {
-      setTerrainError(true)
-      setTerrainEnabled(false)
+      const timer = window.setTimeout(() => { setTerrainError(true); setTerrainEnabled(false) }, 0)
+      return () => window.clearTimeout(timer)
     }
   }, [ready, terrainEnabled, terrainScale])
 
@@ -609,6 +625,8 @@ export default function CityMap3D() {
         <label><input type="checkbox" checked={showLandmarks} onChange={e => { setShowLandmarks(e.target.checked); if (!e.target.checked) setActiveLandmark(null) }}/> Show landmarks</label>
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label><input type="checkbox" checked={showLandmarkVolumes} disabled={!ready || !showLandmarks} onChange={e => setShowLandmarkVolumes(e.target.checked)}/> Highlight landmark building volumes</label>
+        {showLandmarkVolumes && <p>Matches named loaded OSM building footprints to landmark names. Estimated heights; not detailed architectural replicas.</p>}
         <p>{filtered.length} matching records</p>
         {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
