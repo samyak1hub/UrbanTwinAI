@@ -19,9 +19,28 @@ jobs:
           run-id: 47622208402
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: frontend/public/data/city-buildings
+      - name: Install geometry dependency
+        run: python -m pip install shapely
       - name: Validate and publish assets
         run: |
           python -c 'import json; from pathlib import Path; p=Path("frontend/public/data/city-buildings"); m=json.loads((p/"manifest.json").read_text()); assert m["building_count"] == 65928; assert all((p/t).is_file() for t in m["tiles"])'
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from shapely.geometry import shape
+          p = Path("frontend/public/data/city-buildings")
+          records = {}
+          for tile in json.loads((p/"manifest.json").read_text())["tiles"]:
+              for f in json.loads((p/tile).read_text())["features"]:
+                  props = f["properties"]
+                  key = props["building_id"]
+                  if key in records:
+                      continue
+                  point = shape(f["geometry"]).representative_point()
+                  records[key] = {**props, "longitude": point.x, "latitude": point.y}
+          assert len(records) == 65928
+          (p/"search-index.json").write_text(json.dumps(list(records.values()), ensure_ascii=False, separators=(",",":")))
+          PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f frontend/public/data/city-buildings
