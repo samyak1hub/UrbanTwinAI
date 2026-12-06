@@ -72,6 +72,15 @@ export default function CityMap3D() {
   }, [])
   const [showCityTitle, setShowCityTitle] = useState(false)
   const [ready, setReady] = useState(false)
+  const [tourStep, setTourStep] = useState(-1)
+  const tourTimer = useRef<number | undefined>(undefined)
+  const tourGeneration = useRef(0)
+  const tourStops = [
+    {name: 'City overview', center: [79.0882, 21.1458] as [number, number], zoom: 12, pitch: 0, bearing: 0},
+    {name: 'Central Nagpur', center: [79.0882, 21.1458] as [number, number], zoom: 15.5, pitch: 45, bearing: -25},
+    {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
+    {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
+  ]
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
   const [selected, setSelected] = useState<Building | null>(null)
@@ -311,6 +320,8 @@ export default function CityMap3D() {
 
     return () => {
       disposed = true
+      tourGeneration.current++
+      window.clearTimeout(tourTimer.current)
       tileRequest?.abort()
       tileCache.clear()
       mapRef.current = null
@@ -358,7 +369,33 @@ export default function CityMap3D() {
     map.setLayoutProperty('city-title-trial', 'visibility', showCityTitle ? 'visible' : 'none')
   }, [ready, showCityTitle])
 
+  function stopTour() {
+    tourGeneration.current++
+    window.clearTimeout(tourTimer.current)
+    setTourStep(-1)
+    mapRef.current?.stop()
+  }
+
+  function startTour() {
+    const map = mapRef.current
+    if (!map || !ready) return
+    stopTour()
+    const generation = tourGeneration.current
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const advance = (index: number) => {
+      if (generation !== tourGeneration.current || mapRef.current !== map) return
+      if (index >= tourStops.length) { setTourStep(-1); return }
+      setTourStep(index)
+      const {center, zoom, pitch, bearing} = tourStops[index]
+      if (reduced) map.jumpTo({center, zoom, pitch, bearing})
+      else map.flyTo({center, zoom, pitch, bearing, duration: 2400})
+      tourTimer.current = window.setTimeout(() => advance(index + 1), reduced ? 3500 : 6000)
+    }
+    advance(0)
+  }
+
   function locateBuilding(building: SearchBuilding) {
+    stopTour()
     const map = mapRef.current
     if (!map?.getLayer('3d-buildings')) return
 
@@ -382,6 +419,7 @@ export default function CityMap3D() {
   }
 
   function changeCamera(pitch: number, zoom: number) {
+    stopTour()
     mapRef.current?.easeTo({
       pitch,
       zoom,
@@ -414,7 +452,7 @@ export default function CityMap3D() {
   }
 
   return (
-    <div className="spatial-studio">
+    <div className="spatial-studio" onPointerDownCapture={e => { if (tourStep >= 0 && !(e.target as HTMLElement).closest('[data-tour-controls]')) stopTour() }} onKeyDownCapture={e => { if (tourStep >= 0 && e.key === 'Escape') stopTour() }} onWheelCapture={() => { if (tourStep >= 0) stopTour() }}>
       <aside className="spatial-tools" aria-label="Spatial exploration controls">
       <BuildingSearch
         onSelect={locateBuilding}
@@ -436,6 +474,12 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
+        <div data-tour-controls>
+          <h4>Cinematic city tour</h4>
+          <button disabled={!ready || tourStep >= 0} onClick={startTour}>Start city tour</button>
+          <button disabled={tourStep < 0} onClick={stopTour}>Stop tour</button>
+          <p role="status">{tourStep >= 0 ? `${tourStep + 1}/${tourStops.length} · ${tourStops[tourStep].name}` : 'Explore four viewpoints automatically.'}</p>
+        </div>
         <button disabled={!ready} aria-pressed={showCityTitle} onClick={() => {
           if (!showCityTitle) mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 15.5, pitch: 45, bearing: 0})
           setShowCityTitle(!showCityTitle)
