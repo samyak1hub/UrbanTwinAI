@@ -92,7 +92,22 @@ export default function CityMap3D() {
     {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
   const [material, setMaterial] = useState<'height' | 'stone' | 'clay'>('height')
-  const [lighting, setLighting] = useState<'day' | 'warm' | 'soft'>('day')
+  const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
+  const [solarHour, setSolarHour] = useState(12)
+  const [solarDate, setSolarDate] = useState('2026-12-06')
+  const solar = useMemo(() => {
+    const rad = Math.PI / 180
+    const date = new Date(`${solarDate}T00:00:00Z`)
+    const day = Math.floor((date.getTime() - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000) + 1
+    const gamma = 2 * Math.PI / 365 * (day - 1 + (solarHour - 12) / 24)
+    const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma))
+    const dec = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma)
+    const lat = 21.1458 * rad
+    const ha = ((solarHour * 60 + eq + 4 * 79.0882 - 330) / 4 - 180) * rad
+    const elevation = Math.asin(Math.max(-1, Math.min(1, Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)))) / rad
+    const azimuth = (Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(lat) - Math.tan(dec) * Math.cos(lat)) / rad + 180) % 360
+    return { elevation, azimuth }
+  }, [solarDate, solarHour])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
@@ -375,9 +390,9 @@ export default function CityMap3D() {
       warm: {color: '#ffe0b5', intensity: 0.65, position: [1.5, 255, 65] as [number, number, number]},
       soft: {color: '#e5edff', intensity: 0.25, position: [1.5, 180, 20] as [number, number, number]}
     }
-    map.setLight({anchor: 'map', ...presets[lighting]})
+    map.setLight({anchor: 'map', ...(lighting === 'solar' ? {color: solar.elevation > 0 ? '#fff4df' : '#a5b8db', intensity: Math.max(0.08, 0.7 * Math.sin(Math.max(0, solar.elevation) * Math.PI / 180)), position: [1.5, solar.azimuth, 90 - Math.max(0, solar.elevation)] as [number, number, number]} : presets[lighting])})
     map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', buildingOpacity / 100)
-  }, [ready, lighting, buildingOpacity])
+  }, [ready, lighting, buildingOpacity, solar])
 
   useEffect(() => {
     const map = mapRef.current
@@ -506,7 +521,8 @@ export default function CityMap3D() {
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
         <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
-        <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option></select></label>
+        <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
+        {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting preview only; no cast-shadow or irradiance simulation.</p></div>}
         <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
         <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85)}}>Reset appearance</button>
         <p>Illustrative materials and lighting; not surveyed facade colours or simulated cast shadows.</p>
