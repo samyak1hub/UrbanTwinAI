@@ -14,6 +14,7 @@ type Building = {
   height: number
   height_source: string
   osm_id: number
+  osm_type?: string
 }
 
 export default function CityMap3D() {
@@ -76,6 +77,43 @@ export default function CityMap3D() {
     })
 
     mapRef.current = map
+    let tileRequest: AbortController | undefined
+    let manifest: { zoom: number; tiles: string[]; building_count: number } | undefined
+    let disposed = false
+    const loadVisibleBuildings = async () => {
+      tileRequest?.abort()
+      const request = new AbortController()
+      tileRequest = request
+      try {
+        if (!manifest) {
+          const response = await fetch('/data/city-buildings/manifest.json', {signal: request.signal})
+          if (!response.ok) throw new Error('Manifest unavailable')
+          manifest = await response.json()
+        }
+        if (!manifest || disposed || request.signal.aborted) return
+        const source = map.getSource('buildings') as maplibregl.GeoJSONSource
+        if (!source) return
+        const n = 2 ** manifest.zoom
+        const x = (lon: number) => Math.floor((lon + 180) / 360 * n)
+        const y = (lat: number) => Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n)
+        const bounds = map.getBounds()
+        const tiles = map.getZoom() < 13 ? [] : manifest.tiles.filter(tile => {
+          const [tx, ty] = tile.replace('.geojson', '').split('-').map(Number)
+          return tx >= x(bounds.getWest()) - 1 && tx <= x(bounds.getEast()) + 1 && ty >= y(bounds.getNorth()) - 1 && ty <= y(bounds.getSouth()) + 1
+        })
+        const collections = await Promise.all(tiles.map(async tile => {
+          const response = await fetch(`/data/city-buildings/${tile}`, {signal: request.signal})
+          if (!response.ok) throw new Error('Building tile unavailable')
+          return response.json() as Promise<GeoJSON.FeatureCollection>
+        }))
+        if (disposed || request.signal.aborted) return
+        const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id, f])).values()]
+        source.setData({type: 'FeatureCollection', features})
+        setStatus(map.getZoom() < 13 ? 'Zoom in to view 3D buildings' : `${features.length.toLocaleString()} buildings loaded · ${manifest.building_count.toLocaleString()} available`)
+      } catch {
+        if (!disposed && !request.signal.aborted) setStatus('Expanded building data unavailable; showing last loaded coverage')
+      }
+    }
 
     map.addControl(
       new maplibregl.NavigationControl({
@@ -158,6 +196,8 @@ export default function CityMap3D() {
       })
       setStatus('3D map initialized')
       setReady(true)
+      map.on('moveend', loadVisibleBuildings)
+      void loadVisibleBuildings()
 
       map.on('click', '3d-buildings', (event: maplibregl.MapLayerMouseEvent) => {
         const feature = event.features?.[0]
@@ -181,6 +221,8 @@ export default function CityMap3D() {
     })
 
     return () => {
+      disposed = true
+      tileRequest?.abort()
       mapRef.current = null
       map.remove()
     }
@@ -314,7 +356,7 @@ export default function CityMap3D() {
             Study Area
           </button>
           <button disabled={!ready} onClick={() => mapRef.current?.flyTo({center:[79.0882,21.1458],zoom:11.5,pitch:0,bearing:0})}>City overview</button>
-          <p>3D building coverage is currently limited to the pilot study area.</p>
+          <p>Expanded OSM building coverage loads as you navigate. The outlined area remains the original research pilot.</p>
 
           <button disabled={!ready}
             onClick={() => changeCamera(0, 14.5)}>
@@ -412,7 +454,7 @@ export default function CityMap3D() {
 
           <div className="inspector-actions">
             <a
-              href={`https://www.openstreetmap.org/way/${selected.osm_id}`}
+              href={`https://www.openstreetmap.org/${selected.osm_type === 'relation' ? 'relation' : 'way'}/${selected.osm_id}`}
               target="_blank"
               rel="noopener noreferrer"
             >
