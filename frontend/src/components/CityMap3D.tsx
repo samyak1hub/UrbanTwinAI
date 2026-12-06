@@ -93,7 +93,7 @@ export default function CityMap3D() {
     {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
     {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
-  const [material, setMaterial] = useState<'height' | 'stone' | 'clay'>('height')
+  const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural'>('height')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
   const [solarDate, setSolarDate] = useState('2026-12-06')
@@ -122,6 +122,7 @@ export default function CityMap3D() {
   const [terrainError, setTerrainError] = useState(false)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
+  const [threePreview, setThreePreview] = useState(false)
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
   const [selected, setSelected] = useState<Building | null>(null)
@@ -410,7 +411,7 @@ export default function CityMap3D() {
         'case',
         selected ? ['all', ['==', ['get', 'osm_id'], selected.osm_id], ['==', ['coalesce', ['get', 'osm_type'], 'way'], selected.osm_type ?? 'way']] : ['==', 1, 0],
         '#c58d59',
-        material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
+        material === 'architectural' ? '#e8e4db' : material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
           'interpolate',
           ['linear'],
           ['get', 'height'],
@@ -422,6 +423,167 @@ export default function CityMap3D() {
       ]
     )
   }, [selected, ready, material])
+
+  // GPU-native repeating facade prototype; no additional per-window geometry.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getLayer('3d-buildings')) return
+    if (material !== 'architectural') {
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', undefined)
+      return
+    }
+    const styles = [
+      {key: 'facade-residential-v2', wall: '#e5dfd2', glass: '#557787', columns: 2},
+      {key: 'facade-office-v2', wall: '#dce2e1', glass: '#456c83', columns: 4},
+      {key: 'facade-tower-v2', wall: '#c9d0d1', glass: '#365c75', columns: 4},
+    ]
+    for (const style of styles) {
+      if (map.hasImage(style.key)) continue
+      const canvas = document.createElement('canvas')
+      canvas.width = 128
+      canvas.height = 128
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.fillStyle = style.wall
+      ctx.fillRect(0, 0, 128, 128)
+      const bay = 128 / style.columns
+      for (let y = 0; y < 128; y += 32) {
+        ctx.fillStyle = '#b4b8b5'
+        ctx.fillRect(0, y + 28, 128, 3)
+        for (let x = 0; x < 128; x += bay) {
+          const w = bay - 10
+          ctx.fillStyle = '#a5aaa8'
+          ctx.fillRect(x + 4, y + 3, w + 2, 24)
+          const glass = ctx.createLinearGradient(x, y, x + bay, y + 24)
+          glass.addColorStop(0, '#b1c9d2')
+          glass.addColorStop(0.35, style.glass)
+          glass.addColorStop(1, '#294958')
+          ctx.fillStyle = glass
+          ctx.fillRect(x + 6, y + 5, w - 2, 20)
+          ctx.fillStyle = '#d9dfdd'
+          ctx.fillRect(x + bay / 2, y + 5, 1, 20)
+          ctx.fillRect(x + 3, y + 26, w + 4, 2)
+        }
+      }
+      map.addImage(style.key, ctx.getImageData(0, 0, 128, 128), {pixelRatio: 2})
+    }
+    map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', [
+      'step', ['zoom'], '', 16,
+      ['step', ['to-number', ['get', 'height'], 0], styles[0].key, 15, styles[1].key, 35, styles[2].key]
+    ])
+  }, [ready, material])
+
+  // Experimental renderer is loaded only on demand; restore the native layer on exit.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !threePreview || terrainEnabled || !showBuildings || material !== 'architectural') return
+    let cancelled = false
+    const id = 'architectural-three-preview'
+    let restore: (() => void) | undefined
+    void import('./architecturalLayer').then(({createArchitecturalLayer}) => {
+      if (cancelled || mapRef.current !== map) return
+      const features = visibleBuildings.filter(f => Number(f.properties?.height) >= minHeight && Number(f.properties?.height) > 0).slice(0, 600)
+      if (!features.length) return
+      const layers = ['3d-buildings', 'architectural-roof-caps', 'architectural-roof-structures'].filter(name => map.getLayer(name))
+      const visibility = layers.map(name => map.getLayoutProperty(name, 'visibility') ?? 'visible')
+      restore = () => {
+        if (map.getLayer(id)) map.removeLayer(id)
+        layers.forEach((name, i) => { if (map.getLayer(name)) map.setLayoutProperty(name, 'visibility', visibility[i]) })
+      }
+      map.addLayer(createArchitecturalLayer(features))
+      layers.forEach(name => map.setLayoutProperty(name, 'visibility', 'none'))
+      map.triggerRepaint()
+    }).catch(() => {
+      if (!cancelled && mapRef.current === map) { restore?.(); setThreePreview(false) }
+    })
+    return () => { cancelled = true; if (mapRef.current === map) restore?.() }
+  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight])
+
+  // A thin solid cap masks the facade pattern on horizontal roof surfaces.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getLayer('3d-buildings')) return
+    const id = 'architectural-roof-caps'
+    if (!map.getLayer(id)) {
+      map.addLayer({
+        id, type: 'fill-extrusion', source: 'buildings', minzoom: 16,
+        paint: {
+          'fill-extrusion-color': ['step', ['to-number', ['get', 'height'], 0], '#d7d0c2', 15, '#e2e1da', 35, '#cbd2d3'],
+          'fill-extrusion-base': ['max', 0, ['-', ['to-number', ['get', 'height'], 0], 0.12]],
+          'fill-extrusion-height': ['+', ['to-number', ['get', 'height'], 0], 0.06],
+          'fill-extrusion-opacity': 1
+        }
+      })
+    }
+    map.setLayoutProperty(id, 'visibility', material === 'architectural' && showBuildings ? 'visible' : 'none')
+    map.setFilter(id, ['all', ['>', ['get', 'height'], 0], ['>=', ['get', 'height'], minHeight]])
+    map.setPaintProperty(id, 'fill-extrusion-opacity', buildingOpacity / 100)
+  }, [ready, material, showBuildings, minHeight, buildingOpacity])
+
+  // Illustrative rooftop service cores, restricted to convex, hole-free footprints.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    const id = 'architectural-roof-structures'
+    const refresh = () => {
+      const features: GeoJSON.Feature<GeoJSON.Polygon>[] = []
+      if (material === 'architectural' && showBuildings && map.getZoom() >= 17) {
+        const bounds = map.getBounds()
+        for (const feature of visibleBuildings) {
+          if (features.length >= 1200) break
+          const h = Number(feature.properties?.height)
+          if (!Number.isFinite(h) || h < Math.max(8, minHeight)) continue
+          if (feature.geometry.type !== 'Polygon' || feature.geometry.coordinates.length !== 1) continue
+          const ring = feature.geometry.coordinates[0].slice(0, -1)
+          if (ring.length < 3 || ring.length > 32) continue
+          let sign = 0
+          let convex = true
+          for (let i = 0; i < ring.length; i++) {
+            const a = ring[i], b = ring[(i + 1) % ring.length], c = ring[(i + 2) % ring.length]
+            const cross = (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])
+            if (Math.abs(cross) < 1e-15) continue
+            if (sign && Math.sign(cross) !== sign) { convex = false; break }
+            sign = Math.sign(cross)
+          }
+          if (!convex || !sign) continue
+          const x = ring.reduce((sum,p) => sum+p[0],0)/ring.length
+          const y = ring.reduce((sum,p) => sum+p[1],0)/ring.length
+          if (!bounds.contains([x,y])) continue
+          const width = (Math.max(...ring.map(p=>p[0]))-Math.min(...ring.map(p=>p[0])))*111320*Math.cos(y*Math.PI/180)
+          const depth = (Math.max(...ring.map(p=>p[1]))-Math.min(...ring.map(p=>p[1])))*111320
+          if (Math.min(width,depth) < 9) continue
+          const scale = Math.min(0.32, 5 / Math.max(width,depth))
+          const core = ring.map(p => [x+(p[0]-x)*scale,y+(p[1]-y)*scale])
+          core.push(core[0])
+          // Convex inset ring: a continuous parapet with an open roof interior.
+          const insetScale = 1 - Math.min(0.18, 0.8 / Math.min(width,depth))
+          const outer = ring.map(p => [p[0],p[1]])
+          outer.push(outer[0])
+          const inner = ring.map(p => [x+(p[0]-x)*insetScale,y+(p[1]-y)*insetScale]).reverse()
+          inner.push(inner[0])
+          if (features.length < 1199) {
+            features.push({type:'Feature',properties:{base:h+0.06,top:h+0.65,kind:'parapet'},geometry:{type:'Polygon',coordinates:[outer,inner]}})
+          }
+
+          features.push({type:'Feature',properties:{base:h+0.06,top:h+Math.min(2.5,Math.max(1.2,h*0.08)),kind:'service-core'},geometry:{type:'Polygon',coordinates:[core]}})
+        }
+      }
+      const data: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {type:'FeatureCollection',features}
+      const source = map.getSource(id) as maplibregl.GeoJSONSource | undefined
+      if (source) source.setData(data)
+      else {
+        map.addSource(id,{type:'geojson',data})
+        map.addLayer({id,type:'fill-extrusion',source:id,minzoom:17,paint:{'fill-extrusion-color':['match',['get','kind'],'parapet','#e0ddd4','#b5b9b6'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','top'],'fill-extrusion-opacity':1}})
+      }
+      map.setPaintProperty(id,'fill-extrusion-opacity',buildingOpacity/100)
+    }
+    refresh()
+    map.on('moveend',refresh)
+    return () => { map.off('moveend',refresh) }
+  }, [ready, material, showBuildings, minHeight, buildingOpacity, visibleBuildings])
+
+
+
 
   useEffect(() => {
     const map = mapRef.current
@@ -730,7 +892,8 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
-        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
+        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade (preview)</option></select></label>
+        {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Experimental Three.js mesh preview (up to 600 buildings)</label>}
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
         {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
         {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
@@ -756,7 +919,7 @@ export default function CityMap3D() {
           <p>Click map locations to measure a path (up to 100 points). Horizontal geodesic distance, not terrain-following or surveyed distance.</p>
         </div>
         <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
-        <button onClick={() => {setMaterial('height'); setLighting('day'); setBuildingOpacity(85); setShowShadows(false); setTerrainEnabled(false); setTerrainScale(1); setTerrainError(false)}}>Reset appearance</button>
+        <button onClick={() => {setMaterial('height'); setThreePreview(false); setLighting('day'); setBuildingOpacity(85); setShowShadows(false); setTerrainEnabled(false); setTerrainScale(1); setTerrainError(false)}}>Reset appearance</button>
         <p>Illustrative materials and lighting; not surveyed facade colours or validated shadow analysis.</p>
         <div data-tour-controls>
           <h4>Cinematic city tour</h4>
@@ -844,7 +1007,7 @@ export default function CityMap3D() {
         <span><i style={{background: '#b5b9a8'}}/> 0 m</span>
         <span><i style={{background: '#8daa91'}}/> 10 m</span>
         <span><i style={{background: '#587568'}}/> 25 m</span>
-        <span><i style={{background: '#25483e'}}/> 60+ m</span></> : <><strong>Illustrative material</strong><span><i style={{background: material === 'stone' ? '#c5c0b2' : '#b98b70'}}/> {material === 'stone' ? 'Architectural stone' : 'Clay model'}</span></>}
+        <span><i style={{background: '#25483e'}}/> 60+ m</span></> : <><strong>Illustrative material</strong><span><i style={{background: material === 'architectural' ? '#e8e4db' : material === 'stone' ? '#c5c0b2' : '#b98b70'}}/> {material === 'architectural' ? 'Procedural facade preview' : material === 'stone' ? 'Architectural stone' : 'Clay model'}</span></>}
         {selected && <span><i style={{background: '#c58d59'}}/> Selected building</span>}
       </div>
       <p>
