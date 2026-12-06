@@ -93,7 +93,7 @@ export default function CityMap3D() {
     {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
     {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
-  const [material, setMaterial] = useState<'height' | 'stone' | 'clay'>('height')
+  const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural'>('height')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
   const [solarDate, setSolarDate] = useState('2026-12-06')
@@ -410,7 +410,7 @@ export default function CityMap3D() {
         'case',
         selected ? ['all', ['==', ['get', 'osm_id'], selected.osm_id], ['==', ['coalesce', ['get', 'osm_type'], 'way'], selected.osm_type ?? 'way']] : ['==', 1, 0],
         '#c58d59',
-        material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
+        material === 'architectural' ? '#e8e4db' : material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
           'interpolate',
           ['linear'],
           ['get', 'height'],
@@ -422,6 +422,39 @@ export default function CityMap3D() {
       ]
     )
   }, [selected, ready, material])
+
+  // GPU-native repeating facade prototype; no additional per-window geometry.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map?.getLayer('3d-buildings')) return
+    if (material !== 'architectural') {
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', null)
+      return
+    }
+    const key = 'architectural-facade-v1'
+    if (!map.hasImage(key)) {
+      const canvas = document.createElement('canvas')
+      canvas.width = 64
+      canvas.height = 64
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.fillStyle = '#e8e4db'
+      ctx.fillRect(0, 0, 64, 64)
+      for (let y = 6; y < 64; y += 32) for (let x = 6; x < 64; x += 32) {
+        ctx.fillStyle = '#b8b9b4'
+        ctx.fillRect(x, y, 22, 24)
+        ctx.fillStyle = '#54788b'
+        ctx.fillRect(x + 2, y + 2, 18, 19)
+        ctx.fillStyle = '#9ebac7'
+        ctx.fillRect(x + 3, y + 3, 7, 17)
+        ctx.fillStyle = '#d6d9d6'
+        ctx.fillRect(x + 10, y + 2, 1, 19)
+      }
+      map.addImage(key, ctx.getImageData(0, 0, 64, 64), {pixelRatio: 2})
+    }
+    map.setPaintProperty('3d-buildings', 'fill-extrusion-pattern', ['step', ['zoom'], '', 16, key])
+  }, [ready, material])
+
 
   useEffect(() => {
     const map = mapRef.current
@@ -730,7 +763,7 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
-        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
+        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade (preview)</option></select></label>
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
         {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
         {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
@@ -844,7 +877,7 @@ export default function CityMap3D() {
         <span><i style={{background: '#b5b9a8'}}/> 0 m</span>
         <span><i style={{background: '#8daa91'}}/> 10 m</span>
         <span><i style={{background: '#587568'}}/> 25 m</span>
-        <span><i style={{background: '#25483e'}}/> 60+ m</span></> : <><strong>Illustrative material</strong><span><i style={{background: material === 'stone' ? '#c5c0b2' : '#b98b70'}}/> {material === 'stone' ? 'Architectural stone' : 'Clay model'}</span></>}
+        <span><i style={{background: '#25483e'}}/> 60+ m</span></> : <><strong>Illustrative material</strong><span><i style={{background: material === 'architectural' ? '#e8e4db' : material === 'stone' ? '#c5c0b2' : '#b98b70'}}/> {material === 'architectural' ? 'Procedural facade preview' : material === 'stone' ? 'Architectural stone' : 'Clay model'}</span></>}
         {selected && <span><i style={{background: '#c58d59'}}/> Selected building</span>}
       </div>
       <p>
