@@ -71,6 +71,8 @@ export default function CityMap3D() {
     return () => controller.abort()
   }, [])
   const [showCityTitle, setShowCityTitle] = useState(false)
+  const [titleHeight, setTitleHeight] = useState(100)
+  const [titleColor, setTitleColor] = useState('#c58d59')
   const [ready, setReady] = useState(false)
   const [tourStep, setTourStep] = useState(-1)
   const tourTimer = useRef<number | undefined>(undefined)
@@ -412,7 +414,10 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map?.getLayer('city-title-trial')) return
     map.setLayoutProperty('city-title-trial', 'visibility', showCityTitle ? 'visible' : 'none')
-  }, [ready, showCityTitle])
+    map.setPaintProperty('city-title-trial', 'fill-extrusion-height', titleHeight + 18)
+    map.setPaintProperty('city-title-trial', 'fill-extrusion-base', titleHeight)
+    map.setPaintProperty('city-title-trial', 'fill-extrusion-color', titleColor)
+  }, [ready, showCityTitle, titleHeight, titleColor])
 
   useEffect(() => {
     const map = mapRef.current
@@ -429,7 +434,7 @@ export default function CityMap3D() {
         const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
         for (const polygon of polygons) {
           const ring = polygon[0]
-          if (!ring || ring.length < 4) continue
+          if (!ring || ring.length < 4 || !ring.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]) && Math.abs(p[1]) < 85)) continue
           const dx = -Math.sin(angle) * length / (111320 * Math.cos(ring[0][1] * Math.PI / 180))
           const dy = -Math.cos(angle) * length / 111320
           const shifted = ring.map(p => [p[0] + dx, p[1] + dy])
@@ -570,10 +575,10 @@ export default function CityMap3D() {
           <p role="status">{tourLabel || 'Explore four viewpoints or up to six matching OSM landmarks.'}</p>
         </div>
         <button disabled={!ready} aria-pressed={showCityTitle} onClick={() => {
-          if (!showCityTitle) mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 15.5, pitch: 45, bearing: 0})
+          if (!showCityTitle) mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 15.5, pitch: 45, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
           setShowCityTitle(!showCityTitle)
         }}>{showCityTitle ? 'Hide' : 'Show'} 3D NAGPUR title</button>
-        {showCityTitle && <p>Decorative trial lettering · not a real structure · visible at zoom 13–17.</p>}
+        {showCityTitle && <div><label>Title elevation · {titleHeight} m<input aria-label="Title elevation" type="range" min={100} max={250} step={10} value={titleHeight} onChange={e => setTitleHeight(Number(e.target.value))}/></label><label>Title finish<select value={titleColor} onChange={e => setTitleColor(e.target.value)}><option value="#c58d59">Bronze</option><option value="#e6e4dc">Ivory</option><option value="#365b48">Forest green</option></select></label><button onClick={() => {setTitleHeight(100); setTitleColor('#c58d59')}}>Reset title</button><p>Decorative trial lettering · not a real structure · visible at zoom 13–17.</p></div>}
 
         <div className="map-controls">
           <button
