@@ -1448,3 +1448,36 @@ footer {
 .dashboard .predictive-traffic .predictive-bar { background:var(--ut-stone); }
 .dashboard .predictive-traffic .predictive-tag { background:var(--ut-ai-soft); color:var(--ut-ai); border-color:var(--ut-line); }
 .dashboard .predictive-traffic :is(button,input,select):focus-visible { outline-color:var(--ut-ai); }
+
+/* Shared accessible application chrome; data encodings remain component-owned. */
+.dashboard[data-theme="light"] { --ut-muted:#4C6053; --ut-control:#F8F4E9; --ut-action:#7040CF; --ut-on-action:#FFF; --ut-selected:#E9DFFB; --ut-danger:#96392F; }
+.dashboard[data-theme="dark"] { --ut-muted:#C0CEC0; --ut-control:#23392D; --ut-action:#7040CF; --ut-on-action:#FFF; --ut-selected:#392D50; --ut-danger:#FFC4B9; }
+.dashboard main :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) { background:var(--ut-control); color:var(--ut-ink); border:1px solid var(--ut-line); border-radius:3px; font:inherit; max-width:100%; box-sizing:border-box; }
+.dashboard main :is(input,textarea)::placeholder { color:var(--ut-muted); opacity:1; }
+.dashboard main select option { background:var(--ut-control); color:var(--ut-ink); }
+.dashboard main :is(input[type=checkbox],input[type=radio],input[type=range]) { accent-color:var(--ut-ai); }
+.dashboard main :is(button,a,input,select,textarea):focus-visible { outline:2px solid var(--ut-ai); outline-offset:3px; }
+.dashboard main :is(.environment-note,.scenario-notice,.agent-notice,.scenario-controls,#agentic fieldset,#explainability form) { background:var(--ut-stone); color:var(--ut-ink); border-color:var(--ut-line); }
+.dashboard main :is(.scenario-controls label,.scenario-results strong,#agentic legend,#agentic fieldset label,#agentic .agent-value,#agentic summary,#agentic .agent-card-top,#explainability .explain-kpis article,#explainability) { color:var(--ut-ink); }
+.dashboard main :is(#agentic .agent-section-heading span,#agentic .agent-grid p,#agentic .agent-notice,#agentic .agent-empty,.predictive-footer,.mobility-footer) { color:var(--ut-muted); }
+.dashboard main #agentic .agent-hero :is(p,.agent-hero-stat span) { color:var(--ut-muted); }
+.dashboard main #agentic .agent-hero .agent-kicker { color:var(--ut-ai); }
+.dashboard main .environment-metrics button[aria-pressed=true] { background:var(--ut-selected); color:var(--ut-ink); border-color:var(--ut-ai); }
+.dashboard main #emergency tbody tr:hover { background:var(--ut-stone); color:var(--ut-ink); }
+.dashboard main #emergency [role=alert], .dashboard main #explainability [role=alert] { color:var(--ut-danger); }
+.dashboard main :is(.energy-controls button,.analytics-export,.traffic-tabs button.active,.predictive-toggle button.active) { background:var(--ut-action); color:var(--ut-on-action); border-color:var(--ut-action); }
+.dashboard main :is(.traffic-metric,.analytics-metrics article,.energy-metrics article,.scenario-results article,.mobility-kpi) { min-width:0; overflow-wrap:anywhere; }
+.dashboard main :is(.traffic-chart,.analytics-charts article,.predictive-panel,.mobility-inspector,.building-inspector) { background:var(--ut-surface); color:var(--ut-ink); border-color:var(--ut-line); }
+.dashboard main .recharts-cartesian-axis-tick-value { fill:var(--ut-muted); }
+.dashboard main .recharts-legend-item-text { color:var(--ut-ink) !important; }
+.dashboard main .maplibregl-popup-content { background:var(--ut-surface); color:var(--ut-ink); }
+.dashboard main .maplibregl-popup-close-button { color:var(--ut-ink); }
+.dashboard main .maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color:var(--ut-surface); }
+.dashboard main .maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color:var(--ut-surface); }
+.dashboard main .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color:var(--ut-surface); }
+.dashboard main .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color:var(--ut-surface); }
+.dashboard main .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,.dashboard main .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color:var(--ut-surface); }
+.dashboard main .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,.dashboard main .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color:var(--ut-surface); }
+.dashboard[data-theme="dark"] main .metrics article { background:#E6DDC5; color:#193D2C; }
+.dashboard[data-theme="dark"] main .metrics article :is(h2,p,.metric-label,svg) { color:#193D2C; }
+.dashboard main .metrics article { min-width:0; overflow-wrap:anywhere; }
