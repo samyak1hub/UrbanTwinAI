@@ -285,9 +285,10 @@ export default function CityMap3D() {
         <h3>Landmarks · {landmarks.length} OSM records</h3>
         {landmarkError && <p role="alert">{landmarkError}</p>}
         <label><input type="checkbox" checked={showLandmarks} onChange={e => setShowLandmarks(e.target.checked)}/> Show landmarks</label>
-        <label>Search landmarks<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Landmark name"/></label>
-        <label>Category<select value={category} onChange={e => setCategory(e.target.value)}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
+        <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name"/></label>
+        <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <p>{filtered.length} matching records</p>
+        {(search || category) && filtered.length === 0 && <p>No matching landmarks in the current pilot dataset.</p>}
         {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={l.properties.osm_id} disabled={!ready} onClick={() => {setShowLandmarks(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17,pitch:0})}}>{l.properties.name}</button>)}</div>}
         {activeLandmark && <article><strong>{activeLandmark.properties.name}</strong><p>{activeLandmark.properties.category} · {activeLandmark.geometry.coordinates.join(', ')}</p><a href={`https://www.openstreetmap.org/node/${activeLandmark.properties.osm_id}`} target="_blank" rel="noreferrer">View OSM record</a> <button onClick={() => setActiveLandmark(null)}>Close</button></article>}
         <p>© OpenStreetMap contributors · ODbL 1.0 · Locations not independently verified.</p>
@@ -312,6 +313,8 @@ export default function CityMap3D() {
           >
             Study Area
           </button>
+          <button disabled={!ready} onClick={() => mapRef.current?.flyTo({center:[79.0882,21.1458],zoom:11.5,pitch:0,bearing:0})}>City overview</button>
+          <p>3D building coverage is currently limited to the pilot study area.</p>
 
           <button disabled={!ready}
             onClick={() => changeCamera(0, 14.5)}>
@@ -385,7 +388,7 @@ export default function CityMap3D() {
             </button>
           </div>
 
-          <h3>{selected.name}</h3>
+          <h3>{selected.name || `Unnamed building · OSM ${selected.osm_id}`}</h3>
 
           <dl>
             <dt>Building type</dt>
