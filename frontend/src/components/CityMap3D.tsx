@@ -478,9 +478,9 @@ export default function CityMap3D() {
     const query = `[out:json][timeout:15];way(${id})["building"];out geom;`
     fetch('https://overpass-api.de/api/interpreter', {method:'POST',body:new URLSearchParams({data:query}),signal:controller.signal})
       .then(response => {if (!response.ok) throw new Error('Landmark unavailable'); return response.json()})
-      .then((data: {elements?: {id:number;tags?:Record<string,string>;geometry?:{lat:number;lon:number}[]}[]}) => {
+      .then((responseData: {elements?: {id:number;tags?:Record<string,string>;geometry?:{lat:number;lon:number}[]}[]}) => {
         if (controller.signal.aborted) return
-        const item = data.elements?.find(e => e.id === id)
+        const item = responseData.elements?.find(e => e.id === id)
         const coordinates = item?.geometry?.map(p => [p.lon,p.lat]) ?? []
         if (coordinates.length < 4 || coordinates.length > 10000 || !coordinates.every(p => p.every(Number.isFinite)) || coordinates[0][0] !== coordinates[coordinates.length-1][0] || coordinates[0][1] !== coordinates[coordinates.length-1][1]) return
         const raw = item?.tags?.height?.trim()
