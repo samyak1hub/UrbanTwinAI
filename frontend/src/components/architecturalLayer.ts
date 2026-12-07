@@ -33,6 +33,12 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     ctx.fillStyle = style.wall
     ctx.fillRect(0,0,256,256)
     const residential = style.columns === 2
+    const masonry = style.columns === 3
+    // Subtle deterministic plaster grain, shared by all buildings in this family.
+    for (let i=0;i<900;i++) {
+      ctx.fillStyle = i%2 ? 'rgba(70,55,40,0.045)' : 'rgba(255,255,255,0.09)'
+      ctx.fillRect((i*73)%256,(i*137+Math.floor(i/256)*19)%256,2,2)
+    }
     const bay = 256/style.columns
     for (let x=0;x<256;x+=bay) {
       if (residential) {
@@ -43,6 +49,21 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
         ctx.fillStyle='#e5dfd1'
         ctx.fillRect(x+bay*0.49,54,3,126)
         ctx.fillRect(x+bay*0.19,190,bay*0.62,9)
+        continue
+      }
+      if (masonry) {
+        ctx.fillStyle='#a59b89'
+        ctx.fillRect(x+bay*0.15,42,bay*0.7,164)
+        ctx.fillStyle=style.glass
+        ctx.fillRect(x+bay*0.21,48,bay*0.58,148)
+        ctx.fillStyle='#e5dfd1'
+        ctx.fillRect(x+bay*0.49,48,3,148)
+        ctx.fillRect(x+bay*0.12,200,bay*0.76,7)
+        if (style.wall === '#e8d8bf') {
+          ctx.fillStyle='#777b76'
+          ctx.fillRect(x+bay*0.12,155,bay*0.76,4)
+          for (let rail=x+bay*0.15;rail<x+bay*0.85;rail+=9) ctx.fillRect(rail,159,2,40)
+        }
         continue
       }
       ctx.fillStyle='#777f82'
@@ -136,7 +157,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           for (let i=0;i<key.length;i++) hash = (Math.imul(hash,31)+key.charCodeAt(i)) >>> 0
           // Height-based visual archetypes, not verified building occupancy.
           const family = height < 15 ? 0 : height < 35 ? 1 : 2
-          batches[family + (hash % 3 === 0 ? 3 : 0)].push(geometry)
+          batches[family + (hash % 2 === 0 ? 3 : 0)].push(geometry)
           // Only add illustrative equipment to rectangular, hole-free roofs.
           // Test all corners against the actual footprint to avoid overhangs.
           const bounds = geometry.boundingBox
