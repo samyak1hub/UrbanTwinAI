@@ -968,7 +968,16 @@ export default function CityMap3D() {
           <h3>Quick visualization</h3>
           <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
-          <button disabled={!ready} onClick={() => changeCamera(0, 15)}>Top-down overview</button>
+          <div role="group" aria-label="Camera presets">
+            <h4>Camera presets</h4>
+            <button disabled={!ready} onClick={() => {
+              stopTour()
+              mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 11.5, pitch: 0, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
+            }}>City overview</button>
+            <button disabled={!ready} onClick={() => changeCamera(0, 15)}>Top-down overview</button>
+            <button disabled={!ready} onClick={() => changeCamera(50, 16)}>Aerial view</button>
+            <button disabled={!ready} onClick={() => changeCamera(65, 17.5)}>Low-angle view</button>
+          </div>
         </div>
       <BuildingSearch
         onSelect={locateBuilding}
