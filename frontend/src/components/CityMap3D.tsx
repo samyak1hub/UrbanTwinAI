@@ -768,15 +768,15 @@ export default function CityMap3D() {
           const kind = item.tags?.highway ? 'road' : item.tags?.natural === 'water' ? 'water' : 'green'
           const closed = coords.length >= 4 && coords[0][0] === coords[coords.length-1][0] && coords[0][1] === coords[coords.length-1][1]
           if (kind !== 'road' && !closed) continue
-          features.push({type:'Feature', properties:{kind, osm_id:item.id}, geometry:kind === 'road' ? {type:'LineString',coordinates:coords} : {type:'Polygon',coordinates:[coords]}})
+          features.push({type:'Feature', properties:{kind, highway:item.tags?.highway ?? '', osm_id:item.id}, geometry:kind === 'road' ? {type:'LineString',coordinates:coords} : {type:'Polygon',coordinates:[coords]}})
         }
         const collection: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
         const source = map.getSource('city-geography') as maplibregl.GeoJSONSource | undefined
         if (source) source.setData(collection)
         else {
           map.addSource('city-geography',{type:'geojson',data:collection,attribution:'© OpenStreetMap contributors'})
-          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['!=',['get','kind'],'road'],paint:{'fill-color':['match',['get','kind'],'water','#568ba8','#70956c'],'fill-opacity':0.55}},'3d-buildings')
-          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],paint:{'line-color':'#c39b65','line-width':2}},'3d-buildings')
+          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['!=',['get','kind'],'road'],paint:{'fill-color':['match',['get','kind'],'water','#82b4c4','#9bb88c'],'fill-opacity':0.48,'fill-outline-color':'#8b9e91'}},'3d-buildings')
+          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#bda27d','primary','#cbb38f','secondary','#ddd0b8','#e6dfd1'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',5,'primary',4,'secondary',3,2],19,['match',['get','highway'],'trunk',10,'primary',8,'secondary',6,4]],'line-opacity':0.85}},'3d-buildings')
         }
         setGeographyStatus(features.length + ' geographic features loaded')
       }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available.')})
