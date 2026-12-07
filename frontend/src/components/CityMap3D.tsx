@@ -480,7 +480,13 @@ export default function CityMap3D() {
         const center = map.getCenter()
         const bounds = map.getBounds()
         const cores = navigator.hardwareConcurrency || 4
-        const ceiling = cores <= 4 ? 600 : cores <= 8 ? 1200 : 1800
+        const cpuCeiling = cores <= 4 ? 600 : cores <= 8 ? 1200 : 1800
+        // Device memory is a coarse, optional browser hint, not GPU VRAM.
+        const memory = (navigator as Navigator & {deviceMemory?: number}).deviceMemory
+        const memoryCeiling = typeof memory === 'number' && Number.isFinite(memory) && memory > 0
+          ? memory <= 2 ? 300 : memory <= 4 ? 600 : 1800
+          : 1800
+        const ceiling = Math.min(cpuCeiling, memoryCeiling)
         const budget = Math.min(ceiling, map.getZoom() >= 18 ? 1800 : map.getZoom() >= 17 ? 1200 : 400)
         const candidates = visibleBuildings.flatMap(f => {
           if (f.geometry.type !== 'Polygon' || !f.geometry.coordinates.length) return []
