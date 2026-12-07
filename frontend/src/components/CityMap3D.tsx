@@ -778,7 +778,7 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map || !geographyMode) return
     const controller = new AbortController()
-    const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"="park"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
+    const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"~"^(park|garden|recreation_ground|pitch)$"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
     fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: new URLSearchParams({data: query}), signal: controller.signal})
       .then(response => {if (!response.ok) throw new Error('Geography unavailable'); return response.json()})
       .then((data: {elements: {id: number; tags?: Record<string,string>; geometry?: {lat:number;lon:number}[]}[]}) => {
@@ -790,12 +790,12 @@ export default function CityMap3D() {
           const kind = item.tags?.highway ? 'road' : item.tags?.natural === 'water' ? 'water' : 'green'
           const closed = coords.length >= 4 && coords[0][0] === coords[coords.length-1][0] && coords[0][1] === coords[coords.length-1][1]
           if (kind !== 'road' && !closed) continue
-          features.push({type:'Feature', properties:{kind, highway:item.tags?.highway ?? '', osm_id:item.id}, geometry:kind === 'road' ? {type:'LineString',coordinates:coords} : {type:'Polygon',coordinates:[coords]}})
+          features.push({type:'Feature', properties:{kind, highway:item.tags?.highway ?? '', osm_id:item.id, landscape:item.tags?.leisure ?? item.tags?.landuse ?? item.tags?.natural ?? ''}, geometry:kind === 'road' ? {type:'LineString',coordinates:coords} : {type:'Polygon',coordinates:[coords]}})
         }
         // Bounded, deterministic illustrative canopy points inside mapped green polygons.
         const canopies: GeoJSON.Feature[] = []
         for (const feature of features) {
-          if (feature.properties?.kind !== 'green' || feature.geometry.type !== 'Polygon') continue
+          if (feature.properties?.kind !== 'green' || feature.geometry.type !== 'Polygon' || ['pitch','recreation_ground'].includes(feature.properties?.landscape)) continue
           const ring = feature.geometry.coordinates[0]
           const xs = ring.map(p => p[0]), ys = ring.map(p => p[1])
           const minX = Math.min(...xs), maxX = Math.max(...xs)
@@ -819,7 +819,8 @@ export default function CityMap3D() {
         if (source) source.setData(collection)
         else {
           map.addSource('city-geography',{type:'geojson',data:collection,attribution:'© OpenStreetMap contributors'})
-          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['in',['get','kind'],['literal',['water','green']]],paint:{'fill-color':['match',['get','kind'],'water','#79a8b6','#91ab80'],'fill-opacity':0.48,'fill-outline-color':'#8b9e91'}},'3d-buildings')
+          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['in',['get','kind'],['literal',['water','green']]],paint:{'fill-color':['case',['==',['get','kind'],'water'],'#619bab',['match',['get','landscape'],'forest','#66865b','wood','#66865b','park','#9bb786','garden','#b0c58e','pitch','#a9bd94','recreation_ground','#a9bd94','#a5b996']],'fill-opacity':['match',['get','kind'],'water',0.78,0.62],'fill-outline-color':['match',['get','kind'],'water','#477e91','#78956b']}},'3d-buildings')
+          map.addLayer({id:'city-geography-shorelines',type:'line',source:'city-geography',minzoom:14,filter:['==',['get','kind'],'water'],paint:{'line-color':'#477e91','line-width':['interpolate',['linear'],['zoom'],14,0.7,19,2],'line-opacity':0.8}},'3d-buildings')
           map.addLayer({id:'city-geography-road-casing',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#817e75','line-width':['interpolate',['linear'],['zoom'],13,1.5,17,['match',['get','highway'],'trunk',7,'primary',6,'secondary',5,4],19,['match',['get','highway'],'trunk',12,'primary',10,'secondary',8,6]],'line-opacity':0.65}},'3d-buildings')
           map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#555b60','primary','#64696c','secondary','#747879','#858887'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',5,'primary',4,'secondary',3,2],19,['match',['get','highway'],'trunk',10,'primary',8,'secondary',6,4]],'line-opacity':0.95}},'3d-buildings')
           map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,1.5,17,4,19,9],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
