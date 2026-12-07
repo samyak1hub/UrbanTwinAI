@@ -557,10 +557,11 @@ export default function CityMap3D() {
         const baseBudget = Math.min(ceiling, map.getZoom() >= 18 ? 1800 : map.getZoom() >= 17 ? 1200 : 400)
         const budget = Math.max(1, Math.floor(baseBudget * (adaptiveQuality ? [0.4, 0.7, 1][qualityTier] : 1)))
         const candidates = visibleBuildings.flatMap(f => {
-          if (f.geometry.type !== 'Polygon' || !f.geometry.coordinates.length) return []
+          const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
+          if (!polygons.length || polygons.some(p => !p.length || p.some(r => r.length < 4 || r.some(v => !Number.isFinite(v[0]) || !Number.isFinite(v[1]) || Math.abs(v[1]) >= 85)))) return []
           const h = Number(f.properties?.height)
           const key = f.properties?.building_id
-          const ring = f.geometry.coordinates[0]
+          const ring = polygons[0][0]
           if (key == null || !Number.isFinite(h) || h <= 0 || h < minHeight || ring.length < 4 || ring.some(p => !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[1]) >= 85)) return []
           const x = ring.reduce((sum,p) => sum+p[0],0)/ring.length
           const y = ring.reduce((sum,p) => sum+p[1],0)/ring.length
