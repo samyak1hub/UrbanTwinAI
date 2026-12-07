@@ -883,7 +883,7 @@ export default function CityMap3D() {
     stopTour()
     const stops: (typeof tourStops[number] & {landmark?: Landmark})[] = mode === 'landmarks' ? landmarkTourStops : tourStops
     if (!stops.length) return
-    if (mode === 'landmarks') { setShowLandmarks(true); setSelected(null) }
+    if (mode === 'landmarks') { setShowLandmarks(true); setShowLandmarkVolumes(true); setSelected(null) }
     const generation = tourGeneration.current.value
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const advance = (index: number) => {
@@ -893,9 +893,10 @@ export default function CityMap3D() {
       const {center, zoom, pitch, bearing, landmark, name} = stops[index]
       setTourLabel(`${index + 1}/${stops.length} · ${name}`)
       if (landmark) setActiveLandmark(landmark)
-      if (reduced) map.jumpTo({center, zoom, pitch, bearing})
-      else map.flyTo({center, zoom, pitch, bearing, duration: 2400})
-      tourTimer.current = window.setTimeout(() => advance(index + 1), reduced ? 3500 : 6000)
+      const view = {center, zoom: landmark ? Math.max(zoom, 17.5) : zoom, pitch: landmark ? 55 : pitch, bearing}
+      if (reduced) map.jumpTo(view)
+      else map.flyTo({...view, duration: 3200, curve: 1.35})
+      tourTimer.current = window.setTimeout(() => advance(index + 1), reduced ? 3500 : 8500)
     }
     advance(0)
   }
