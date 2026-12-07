@@ -528,12 +528,16 @@ export default function CityMap3D() {
     const id = 'architectural-three-preview'
     let restore: (() => void) | undefined
     let refresh: (() => void) | undefined
+    let activeKeys: string | undefined
     void import('./architecturalLayer').then(({createArchitecturalLayer}) => {
       if (cancelled || mapRef.current !== map) return
       refresh = () => {
-        restore?.()
-        restore = undefined
-        if (map.getZoom() < 16) return
+        if (map.getZoom() < 16) {
+          restore?.()
+          restore = undefined
+          activeKeys = undefined
+          return
+        }
         const center = map.getCenter()
         const bounds = map.getBounds()
         const cores = navigator.hardwareConcurrency || 4
@@ -557,6 +561,12 @@ export default function CityMap3D() {
           if (!bounds.contains([x,y])) return []
           return [{f,key:String(key),distance:(x-center.lng)**2+(y-center.lat)**2}]
         }).sort((a,b) => a.distance-b.distance).slice(0, budget)
+        // Reuse GPU geometry when the selected building set has not changed.
+        const nextKeys = JSON.stringify(candidates.map(c => c.key).sort())
+        if (activeKeys === nextKeys && map.getLayer(id)) return
+        restore?.()
+        restore = undefined
+        activeKeys = undefined
         if (!candidates.length) return
         const layers = ['3d-buildings','architectural-roof-caps'].filter(name => map.getLayer(name))
         const filters = layers.map(name => map.getFilter(name))
@@ -568,6 +578,7 @@ export default function CityMap3D() {
           map.addLayer(createArchitecturalLayer(candidates.map(c => c.f), lighting, solar, sunPath, [center.lng, center.lat]))
           const exclude: maplibregl.FilterSpecification = ['!', ['in', ['to-string',['get','building_id']], ['literal',candidates.map(c=>c.key)]]]
           layers.forEach((name,i) => map.setFilter(name, filters[i] ? (['all', filters[i], exclude] as maplibregl.FilterSpecification) : exclude))
+          activeKeys = nextKeys
           map.triggerRepaint()
         } catch {
           restore?.()
