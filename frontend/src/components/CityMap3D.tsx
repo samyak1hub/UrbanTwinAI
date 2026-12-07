@@ -778,7 +778,7 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map || !geographyMode) return
     const controller = new AbortController()
-    const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"~"^(park|garden|recreation_ground|pitch)$"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
+    const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk|residential|unclassified|living_street|service)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"~"^(park|garden|recreation_ground|pitch)$"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
     fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: new URLSearchParams({data: query}), signal: controller.signal})
       .then(response => {if (!response.ok) throw new Error('Geography unavailable'); return response.json()})
       .then((data: {elements: {id: number; tags?: Record<string,string>; geometry?: {lat:number;lon:number}[]}[]}) => {
@@ -822,8 +822,8 @@ export default function CityMap3D() {
           map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['in',['get','kind'],['literal',['water','green']]],paint:{'fill-color':['case',['==',['get','kind'],'water'],'#619bab',['match',['get','landscape'],'forest','#66865b','wood','#66865b','park','#9bb786','garden','#b0c58e','pitch','#a9bd94','recreation_ground','#a9bd94','#a5b996']],'fill-opacity':['match',['get','kind'],'water',0.78,0.62],'fill-outline-color':['match',['get','kind'],'water','#477e91','#78956b']}},'3d-buildings')
           map.addLayer({id:'city-geography-shorelines',type:'line',source:'city-geography',minzoom:14,filter:['==',['get','kind'],'water'],paint:{'line-color':'#477e91','line-width':['interpolate',['linear'],['zoom'],14,0.7,19,2],'line-opacity':0.8}},'3d-buildings')
           map.addLayer({id:'city-geography-road-casing',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#817e75','line-width':['interpolate',['linear'],['zoom'],13,1.5,17,['match',['get','highway'],'trunk',7,'primary',6,'secondary',5,4],19,['match',['get','highway'],'trunk',12,'primary',10,'secondary',8,6]],'line-opacity':0.65}},'3d-buildings')
-          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#555b60','primary','#64696c','secondary','#747879','#858887'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',5,'primary',4,'secondary',3,2],19,['match',['get','highway'],'trunk',10,'primary',8,'secondary',6,4]],'line-opacity':0.95}},'3d-buildings')
-          map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,1.5,17,4,19,9],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
+          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#555b60','primary','#64696c','secondary','#747879','#858887'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',8,'primary',7,'secondary',6,4],19,['match',['get','highway'],'trunk',15,'primary',13,'secondary',10,7]],'line-opacity':0.95}},'3d-buildings')
+          map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,2.5,17,6,19,12],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
           map.addLayer({id:'city-geography-road-markings',type:'line',source:'city-geography',minzoom:17,filter:['all',['==',['get','kind'],'road'],['in',['get','highway'],['literal',['trunk','primary','secondary']]]],paint:{'line-color':'#f4f0dc','line-width':['interpolate',['linear'],['zoom'],17,0.7,19,1.3],'line-dasharray':[3,3],'line-opacity':0.8}},'3d-buildings')
         }
         setGeographyStatus(features.length + ' geographic features loaded' + (canopies.length ? ' · ' + canopies.length + ' illustrative canopy markers' : ''))
@@ -1012,6 +1012,7 @@ export default function CityMap3D() {
         <p style={{margin:'4px 0',fontSize:'0.8rem'}}>Detailed facades appear from zoom 16. Building models are illustrative, not surveyed replicas.</p>
         <div className="advanced-controls" style={{gap:8,padding:10}}>
           <h3 style={{margin:0}}>Quick visualization</h3>
+          {geographyMode && <p role="status" style={{margin:0,fontSize:'0.8rem'}}>{geographyStatus}</p>}
           <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
           <div role="group" aria-label="Camera presets" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
@@ -1064,7 +1065,7 @@ export default function CityMap3D() {
         <div>
           <h4>Geographic features</h4>
           <label><input type="checkbox" disabled={!ready} checked={geographyMode} onChange={e => {setGeographyStatus(e.target.checked ? 'Loading geographic features…' : ''); setGeographyMode(e.target.checked)}}/> Roads, water, parks and vegetation</label>
-          {geographyMode && <p role="status">{geographyStatus}</p>}
+
           <p>Optional OSM overlay for central Nagpur, capped at 2,500 ways; not complete city coverage. Road widths and dashed center markings are illustrative, not surveyed lane layouts.</p>
         </div>
         <div>
