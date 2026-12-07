@@ -1,4 +1,4 @@
-import { AmbientLight, HemisphereLight, BoxGeometry, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
+import { AmbientLight, HemisphereLight, BoxGeometry, CylinderGeometry, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
@@ -176,7 +176,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           // Only add illustrative equipment to rectangular, hole-free roofs.
           // Test all corners against the actual footprint to avoid overhangs.
           const bounds = geometry.boundingBox
-          if (height >= 12 && hash % 3 !== 0 && polygon.length === 1 && polygon[0].length === 5 && bounds) {
+          if (height >= 6 && hash % 3 !== 0 && polygon.length === 1 && polygon[0].length === 5 && bounds) {
             const ring = polygon[0].slice(0,-1).map(p => {
               const m = MercatorCoordinate.fromLngLat([p[0],p[1]])
               return [(m.x-origin.x)/scale,(origin.y-m.y)/scale]
@@ -189,18 +189,24 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
               }
               return hit
             }
-            // Deterministic illustrative service rooms and low mechanical housings.
-            const serviceRoom = hash % 4 < 2
+            // Illustrative rooftop equipment; no claim of surveyed installations.
+            const kind = Math.floor(hash / 3) % 4
+            const serviceRoom = kind === 0 && height >= 12
+            const waterTank = kind === 1 || (kind === 0 && !serviceRoom)
+            const solarPanel = kind === 2
             const w=Math.min(serviceRoom ? 6 : 3,(bounds.max.x-bounds.min.x)*0.22)
             const d=Math.min(serviceRoom ? 4 : 2.5,(bounds.max.y-bounds.min.y)*0.22)
             const x=(bounds.min.x+bounds.max.x)/2
             const y=(bounds.min.y+bounds.max.y)/2
             if (w>=1.5 && d>=1.5 && [-1,1].every(i=>[-1,1].every(j=>inside(x+i*w/2,y+j*d/2)))) {
-              const h=Math.min(serviceRoom ? 2.6 : 0.85,height*0.12)
-              const box=new BoxGeometry(w,d,h)
-              const part=box.toNonIndexed()
-              box.dispose()
-              part.translate(x,y,bounds.max.z+h/2)
+              const h=Math.min(serviceRoom ? 2.6 : waterTank ? 1.5 : solarPanel ? 0.18 : 0.85,height*0.18)
+              const radius = Math.min(w,d)*0.42
+              const shape = waterTank ? new CylinderGeometry(radius,radius,h,12).rotateX(Math.PI/2) : new BoxGeometry(w,d,h)
+              const part = shape.toNonIndexed()
+              shape.dispose()
+              if (solarPanel) part.rotateX(Math.PI/12)
+              part.computeBoundingBox()
+              part.translate(x,y,bounds.max.z-(part.boundingBox?.min.z ?? -h/2))
               rooftopParts.push(part)
             }
           }
