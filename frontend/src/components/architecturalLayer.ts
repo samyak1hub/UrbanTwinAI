@@ -45,7 +45,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     const bay = 256/style.columns
     for (let x=0;x<256;x+=bay) {
       if (residential) {
-        if (style.wall === '#c89b7d') {
+        if (style.wall === '#a96347') {
           ctx.fillStyle = '#a77d63'
           for (let y=12;y<256;y+=24) ctx.fillRect(x,y,bay,2)
         }
@@ -54,17 +54,17 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
         ctx.fillStyle=style.glass
         ctx.fillRect(x+bay*0.34,71,bay*0.32,98)
         ctx.fillStyle='#e5dfd1'
-        ctx.fillRect(x+bay*0.49,54,3,126)
-        ctx.fillRect(x+bay*0.19,190,bay*0.62,9)
+        ctx.fillRect(x+bay*0.49,71,3,98)
+        ctx.fillRect(x+bay*0.26,176,bay*0.48,6)
         continue
       }
       if (masonry) {
         ctx.fillStyle='#a59b89'
         ctx.fillRect(x+bay*0.15,42,bay*0.7,164)
         ctx.fillStyle=style.glass
-        ctx.fillRect(x+bay*0.21,48,bay*0.58,148)
+        ctx.fillRect(x+bay*0.26,54,bay*0.48,136)
         ctx.fillStyle='#e5dfd1'
-        ctx.fillRect(x+bay*0.49,48,3,148)
+        ctx.fillRect(x+bay*0.49,54,3,136)
         ctx.fillRect(x+bay*0.12,200,bay*0.76,7)
         if (style.wall === '#e8d8bf') {
           ctx.fillStyle='#777b76'
@@ -172,7 +172,8 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           for (let i=0;i<key.length;i++) hash = (Math.imul(hash,31)+key.charCodeAt(i)) >>> 0
           // Height-based visual archetypes, not verified building occupancy.
           const family = height < 15 ? 0 : height < 35 ? 1 : 2
-          batches[family + (hash % 3) * 3].push(geometry)
+          const variants = [[0,3,6,4,7],[1,4,7,2],[2,5,8]][family]
+          batches[variants[hash % variants.length]].push(geometry)
           // Only add illustrative equipment to rectangular, hole-free roofs.
           // Test all corners against the actual footprint to avoid overhangs.
           const bounds = geometry.boundingBox
