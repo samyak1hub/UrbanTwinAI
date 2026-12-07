@@ -792,17 +792,40 @@ export default function CityMap3D() {
           if (kind !== 'road' && !closed) continue
           features.push({type:'Feature', properties:{kind, highway:item.tags?.highway ?? '', osm_id:item.id}, geometry:kind === 'road' ? {type:'LineString',coordinates:coords} : {type:'Polygon',coordinates:[coords]}})
         }
-        const collection: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
+        // Bounded, deterministic illustrative canopy points inside mapped green polygons.
+        const canopies: GeoJSON.Feature[] = []
+        for (const feature of features) {
+          if (feature.properties?.kind !== 'green' || feature.geometry.type !== 'Polygon') continue
+          const ring = feature.geometry.coordinates[0]
+          const xs = ring.map(p => p[0]), ys = ring.map(p => p[1])
+          const minX = Math.min(...xs), maxX = Math.max(...xs)
+          const minY = Math.min(...ys), maxY = Math.max(...ys)
+          const stepX = Math.max(0.00018, (maxX-minX)/20)
+          const stepY = Math.max(0.00018, (maxY-minY)/20)
+          for (let x=minX+stepX/2; x<maxX && canopies.length<1800; x+=stepX) {
+            for (let y=minY+stepY/2; y<maxY && canopies.length<1800; y+=stepY) {
+              let inside = false
+              for (let i=0,j=ring.length-1; i<ring.length; j=i++) {
+                const [xi,yi]=ring[i], [xj,yj]=ring[j]
+                if ((yi>y)!==(yj>y) && x<(xj-xi)*(y-yi)/(yj-yi)+xi) inside=!inside
+              }
+              if (inside) canopies.push({type:'Feature',properties:{kind:'canopy',variant:canopies.length%3},geometry:{type:'Point',coordinates:[x,y]}})
+            }
+          }
+          if (canopies.length>=1800) break
+        }
+        const collection: GeoJSON.FeatureCollection = {type:'FeatureCollection',features:[...features,...canopies]}
         const source = map.getSource('city-geography') as maplibregl.GeoJSONSource | undefined
         if (source) source.setData(collection)
         else {
           map.addSource('city-geography',{type:'geojson',data:collection,attribution:'© OpenStreetMap contributors'})
-          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['!=',['get','kind'],'road'],paint:{'fill-color':['match',['get','kind'],'water','#79a8b6','#91ab80'],'fill-opacity':0.48,'fill-outline-color':'#8b9e91'}},'3d-buildings')
+          map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['in',['get','kind'],['literal',['water','green']]],paint:{'fill-color':['match',['get','kind'],'water','#79a8b6','#91ab80'],'fill-opacity':0.48,'fill-outline-color':'#8b9e91'}},'3d-buildings')
           map.addLayer({id:'city-geography-road-casing',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#817e75','line-width':['interpolate',['linear'],['zoom'],13,1.5,17,['match',['get','highway'],'trunk',7,'primary',6,'secondary',5,4],19,['match',['get','highway'],'trunk',12,'primary',10,'secondary',8,6]],'line-opacity':0.65}},'3d-buildings')
           map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#555b60','primary','#64696c','secondary','#747879','#858887'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',5,'primary',4,'secondary',3,2],19,['match',['get','highway'],'trunk',10,'primary',8,'secondary',6,4]],'line-opacity':0.95}},'3d-buildings')
+          map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,1.5,17,4,19,9],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
           map.addLayer({id:'city-geography-road-markings',type:'line',source:'city-geography',minzoom:17,filter:['all',['==',['get','kind'],'road'],['in',['get','highway'],['literal',['trunk','primary','secondary']]]],paint:{'line-color':'#f4f0dc','line-width':['interpolate',['linear'],['zoom'],17,0.7,19,1.3],'line-dasharray':[3,3],'line-opacity':0.8}},'3d-buildings')
         }
-        setGeographyStatus(features.length + ' geographic features loaded')
+        setGeographyStatus(features.length + ' geographic features loaded · ' + canopies.length + ' illustrative canopy markers')
       }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available.')})
     return () => {
       controller.abort()
