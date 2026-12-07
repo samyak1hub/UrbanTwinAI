@@ -1,4 +1,4 @@
-import { AmbientLight, BoxGeometry, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
+import { AmbientLight, HemisphereLight, BoxGeometry, BufferGeometry, Line, LineDashedMaterial, MeshBasicMaterial, SphereGeometry, Camera, CanvasTexture, DirectionalLight, Matrix4, Mesh, MeshLambertMaterial, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
@@ -65,8 +65,13 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   const elevation = (lighting === 'solar' ? Math.max(0, solar.elevation) : 45) * Math.PI / 180
   const azimuth = (lighting === 'solar' ? solar.azimuth : 135) * Math.PI / 180
   const night = lighting === 'solar' && solar.elevation <= 0
-  scene.add(new AmbientLight(night ? 0xa5b8db : 0xffffff, night ? 0.65 : lighting === 'soft' ? 1.5 : 0.85))
-  const sun = new DirectionalLight(lighting === 'warm' ? 0xffd0a0 : 0xfff2dd, night ? 0 : lighting === 'soft' ? 0.5 : 1.8 * Math.sin(elevation))
+  // Z is up in the local architectural coordinate system.
+  const skyFill = new HemisphereLight(night ? 0xa5b8db : 0xe4efff, night ? 0x343a48 : 0xb9a58d, night ? 0.65 : lighting === 'soft' ? 1.15 : 0.7)
+  skyFill.position.set(0, 0, 1)
+  scene.add(skyFill)
+  scene.add(new AmbientLight(0xffffff, night ? 0.15 : 0.25))
+  const lowSun = lighting === 'solar' && solar.elevation < 15
+  const sun = new DirectionalLight(lighting === 'warm' || lowSun ? 0xffd0a0 : 0xfff2dd, night ? 0 : lighting === 'soft' ? 0.5 : 1.8 * Math.sin(elevation))
   sun.position.set(Math.sin(azimuth)*Math.cos(elevation), Math.cos(azimuth)*Math.cos(elevation), Math.sin(elevation)).multiplyScalar(250)
   scene.add(sun)
   // Diagrammatic local sky dome, not a physical distance to the sun.
