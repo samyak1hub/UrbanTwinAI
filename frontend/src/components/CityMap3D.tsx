@@ -94,7 +94,7 @@ export default function CityMap3D() {
     {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
     {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
-  const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural'>('height')
+  const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural'>('architectural')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
   const [solarDate, setSolarDate] = useState('2026-12-06')
@@ -112,7 +112,7 @@ export default function CityMap3D() {
   const [terrainError, setTerrainError] = useState(false)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
-  const [threePreview, setThreePreview] = useState(false)
+  const [threePreview, setThreePreview] = useState(true)
   const [renderRate, setRenderRate] = useState<number | null>(null)
   const [adaptiveQuality, setAdaptiveQuality] = useState(true)
   const [qualityTier, setQualityTier] = useState(2)
@@ -168,7 +168,7 @@ export default function CityMap3D() {
         ]
       },
       center: [79.0882, 21.1458],
-      zoom: 15.5,
+      zoom: 17.5,
       pitch: 50,
       bearing: -25,
       maxPitch: 70,
@@ -958,6 +958,8 @@ export default function CityMap3D() {
   return (
     <div className="spatial-studio" onPointerDownCapture={e => { if (tourStep >= 0 && !(e.target as HTMLElement).closest('[data-tour-controls]')) stopTour() }} onKeyDownCapture={e => { if (tourStep >= 0 && e.key === 'Escape') stopTour() }} onWheelCapture={() => { if (tourStep >= 0) stopTour() }}>
       <aside className="spatial-tools" aria-label="Spatial exploration controls">
+        <button disabled={!ready} onClick={() => { setMaterial('architectural'); setThreePreview(true); setTerrainEnabled(false); setShowBuildings(true); changeCamera(60, 18) }}>Explore detailed architecture</button>
+        <p>Detailed facades appear from zoom 16. Building models are illustrative, not surveyed replicas.</p>
       <BuildingSearch
         onSelect={locateBuilding}
         disabled={!ready}
@@ -980,10 +982,10 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
-        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade (preview)</option></select></label>
+        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade</option></select></label>
         {material === 'architectural' && threePreview && !terrainEnabled && showBuildings && <label><input type="checkbox" checked={adaptiveQuality} onChange={e => { setAdaptiveQuality(e.target.checked); qualityRef.current = 2; setQualityTier(2) }}/> Adaptive detail ({adaptiveQuality ? ['Performance', 'Balanced', 'High'][qualityTier] : 'Manual'})</label>}
         {material === 'architectural' && threePreview && !terrainEnabled && showBuildings && <span aria-live="off">Map render rate: {renderRate === null ? 'Move the map to sample' : renderRate + ' FPS (last movement sample)'}</span>}
-        {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Experimental Three.js detail near camera (up to 1,800 meshes depending on zoom, CPU and reported memory; native buildings elsewhere)</label>}
+        {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Detailed 3D facades near camera (up to 1,800 meshes depending on zoom, CPU and reported memory; native buildings elsewhere)</label>}
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
         {lighting === 'solar' && <div><label>Solar date<input type="date" value={solarDate} onChange={e => {if (e.target.value) setSolarDate(e.target.value)}}/></label><label>Local solar preview time (IST)<input type="range" min={0} max={23.75} step={0.25} value={solarHour} onChange={e => setSolarHour(Number(e.target.value))}/></label><p>{String(Math.floor(solarHour)).padStart(2, '0')}:{String(Math.round((solarHour % 1) * 60)).padStart(2, '0')} IST · Sun elevation {solar.elevation.toFixed(1)}° · Azimuth {solar.azimuth.toFixed(1)}° · {solar.elevation > 0 ? 'Above horizon' : 'Below horizon'}</p><svg viewBox="0 0 240 94" role="img" aria-label="Daily solar elevation trajectory in IST" style={{width:'100%',maxWidth:320}}><path d="M 12 72 H 228" stroke="currentColor" opacity={0.4}/><polyline fill="none" stroke="#c58d59" strokeWidth={2} strokeDasharray="3 3" points={sunPath.map((p,i) => (12+i*216/96)+','+(72-Math.max(0,p.elevation)*60/90)).join(' ')}/>{solar.elevation > 0 && <circle cx={12+solarHour*9} cy={72-solar.elevation*60/90} r={5} fill="#e6ad46"/>}<g fill="currentColor" fontSize={9}><text x={12} y={86}>00</text><text x={66} y={86}>06</text><text x={120} y={86}>12</text><text x={174} y={86}>18</text><text x={218} y={86}>24</text></g></svg><p>Approximate astronomical position for central Nagpur. Lighting and optional approximate footprint shadow preview; no irradiance simulation.</p></div>}
         {lighting === 'solar' && <><label><input type="checkbox" checked={showShadows} disabled={terrainEnabled} onChange={e => setShowShadows(e.target.checked)}/> Show approximate building shadows</label>{showShadows && <p>{solar.elevation < 5 ? 'Shadows hidden below 5° solar elevation.' : 'Illustrative flat-ground shadows at zoom 14.5+; limited to 2,000 loaded buildings, 30,000 polygons and 250 m shadow length. No terrain or occlusion modelling.'}</p>}</>}
@@ -1009,7 +1011,7 @@ export default function CityMap3D() {
           <p>Click map locations to measure a path (up to 100 points). Horizontal geodesic distance, not terrain-following or surveyed distance.</p>
         </div>
         <label>Building opacity · {buildingOpacity}%<input type="range" min={25} max={100} step={5} value={buildingOpacity} onChange={e => setBuildingOpacity(Number(e.target.value))}/></label>
-        <button onClick={() => {setMaterial('height'); setThreePreview(false); setLighting('day'); setBuildingOpacity(85); setShowShadows(false); setTerrainEnabled(false); setTerrainScale(1); setTerrainError(false)}}>Reset appearance</button>
+        <button onClick={() => {setMaterial('architectural'); setThreePreview(true); setLighting('day'); setBuildingOpacity(85); setShowShadows(false); setTerrainEnabled(false); setTerrainScale(1); setTerrainError(false)}}>Reset appearance</button>
         <p>Illustrative materials and lighting; not surveyed facade colours or validated shadow analysis.</p>
         <div data-tour-controls>
           <h4>Cinematic city tour</h4>
