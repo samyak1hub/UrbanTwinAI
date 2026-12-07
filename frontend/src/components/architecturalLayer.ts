@@ -14,17 +14,17 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   const scene = new Scene()
   const camera = new Camera()
   const roofs = [0xb6a48b, 0xb8b8ad, 0x879ba4, 0xa87858, 0xd8c9af, 0x9ca5a8, 0x9e8b78, 0xc2a58b, 0x788991].map(color => new MeshLambertMaterial({color}))
-  const rooftopMaterial = new MeshLambertMaterial({color:0xb7b9b4})
+  const rooftopMaterial = new MeshLambertMaterial({color:0x747d78})
   const rooftopParts: BufferGeometry[] = []
   const textures: CanvasTexture[] = []
   const walls = [
     {wall:'#e6dfd1',glass:'#668b9c',columns:2},
     {wall:'#d5d9d6',glass:'#456b80',columns:3},
     {wall:'#bac5ca',glass:'#355d76',columns:4},
-    {wall:'#d8b89c',glass:'#52656b',columns:2},
+    {wall:'#d6a16f',glass:'#52656b',columns:2},
     {wall:'#e8d8bf',glass:'#527d91',columns:3},
     {wall:'#c8d3d7',glass:'#42677e',columns:5},
-    {wall:'#c89b7d',glass:'#485b5c',columns:2},
+    {wall:'#a96347',glass:'#485b5c',columns:2},
     {wall:'#b9ad96',glass:'#4e6870',columns:3},
     {wall:'#899da6',glass:'#304c60',columns:6},
   ].map(style => {
@@ -50,9 +50,9 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           for (let y=12;y<256;y+=24) ctx.fillRect(x,y,bay,2)
         }
         ctx.fillStyle='#a59b89'
-        ctx.fillRect(x+bay*0.22,48,bay*0.56,142)
+        ctx.fillRect(x+bay*0.30,65,bay*0.40,110)
         ctx.fillStyle=style.glass
-        ctx.fillRect(x+bay*0.27,54,bay*0.46,126)
+        ctx.fillRect(x+bay*0.34,71,bay*0.32,98)
         ctx.fillStyle='#e5dfd1'
         ctx.fillRect(x+bay*0.49,54,3,126)
         ctx.fillRect(x+bay*0.19,190,bay*0.62,9)
@@ -194,8 +194,8 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
             const serviceRoom = kind === 0 && height >= 12
             const waterTank = kind === 1 || (kind === 0 && !serviceRoom)
             const solarPanel = kind === 2
-            const w=Math.min(serviceRoom ? 6 : 3,(bounds.max.x-bounds.min.x)*0.22)
-            const d=Math.min(serviceRoom ? 4 : 2.5,(bounds.max.y-bounds.min.y)*0.22)
+            const w=Math.min(serviceRoom ? 6 : 3,(bounds.max.x-bounds.min.x)*0.30)
+            const d=Math.min(serviceRoom ? 4 : 2.5,(bounds.max.y-bounds.min.y)*0.30)
             const x=(bounds.min.x+bounds.max.x)/2
             const y=(bounds.min.y+bounds.max.y)/2
             if (w>=1.5 && d>=1.5 && [-1,1].every(i=>[-1,1].every(j=>inside(x+i*w/2,y+j*d/2)))) {
