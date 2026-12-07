@@ -344,6 +344,7 @@ export default function CityMap3D() {
           if (!disposed) map.easeTo({center: feature.geometry.coordinates as [number, number], zoom, duration: 900})
         } catch { /* Cluster may have changed during filtering. */ }
       })
+      map.addLayer({id: 'landmark-halo', type: 'circle', source: 'landmarks', filter: ['!', ['has', 'point_count']], paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 13, 10, 18, 24], 'circle-color': '#d59a40', 'circle-opacity': 0.18, 'circle-stroke-color': '#d59a40', 'circle-stroke-width': 2, 'circle-stroke-opacity': 0.8, 'circle-pitch-alignment': 'map', 'circle-pitch-scale': 'map'}})
       map.addLayer({id: 'landmark-points', type: 'circle', source: 'landmarks', filter: ['!', ['has', 'point_count']], paint: {'circle-radius': 6, 'circle-color': '#d59a40', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5}})
       map.on('click', 'landmark-points', e => {
         const feature = e.features?.[0]
@@ -825,6 +826,7 @@ export default function CityMap3D() {
     const source = map.getSource('landmarks') as maplibregl.GeoJSONSource
     source.setData({type:'FeatureCollection', features: showLandmarks && activeLandmark ? [activeLandmark] : []})
     map.setLayoutProperty('landmark-points','visibility',showLandmarks ? 'visible' : 'none')
+    map.setLayoutProperty('landmark-halo','visibility',showLandmarks ? 'visible' : 'none')
       map.setLayoutProperty('landmark-clusters','visibility','none')
   }, [ready, activeLandmark, showLandmarks])
 
@@ -976,7 +978,7 @@ export default function CityMap3D() {
         <p>{filtered.length} matching records</p>
         {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
-        {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={`${l.properties.osm_type ?? 'node'}/${l.properties.osm_id}`} disabled={!ready} onClick={() => {setShowLandmarks(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17,pitch:35,duration:1200})}}>{l.properties.name}</button>)}</div>}
+        {(search || category) && <div>{filtered.slice(0,10).map(l => <button key={`${l.properties.osm_type ?? 'node'}/${l.properties.osm_id}`} disabled={!ready} onClick={() => {setShowLandmarks(true); setShowLandmarkVolumes(true); setActiveLandmark(l); mapRef.current?.flyTo({center:l.geometry.coordinates,zoom:17.5,pitch:50,duration:1200})}}>{l.properties.name}</button>)}</div>}
         {activeLandmark && <article><strong>{activeLandmark.properties.name}</strong><p>{activeLandmark.properties.category} · {activeLandmark.geometry.coordinates.join(', ')}</p><a href={`https://www.openstreetmap.org/${activeLandmark.properties.osm_type ?? 'node'}/${activeLandmark.properties.osm_id}`} target="_blank" rel="noreferrer">View OSM record</a> <button onClick={() => setActiveLandmark(null)}>Close</button></article>}
         <p>© OpenStreetMap contributors · ODbL 1.0 · Locations not independently verified.</p>
       </div>
