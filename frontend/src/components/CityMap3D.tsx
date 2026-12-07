@@ -113,6 +113,8 @@ export default function CityMap3D() {
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
+  const [architectureStatus, setArchitectureStatus] = useState('Waiting for map')
+  const [architectureRetry, setArchitectureRetry] = useState(0)
   const [renderRate, setRenderRate] = useState<number | null>(null)
   const [adaptiveQuality, setAdaptiveQuality] = useState(true)
   const [qualityTier, setQualityTier] = useState(2)
@@ -524,6 +526,7 @@ export default function CityMap3D() {
   useEffect(() => {
     const map = mapRef.current
     if (!ready || !map || !threePreview || terrainEnabled || !showBuildings || material !== 'architectural') return
+    setArchitectureStatus('Loading detailed renderer…')
     let cancelled = false
     const id = 'architectural-three-preview'
     let restore: (() => void) | undefined
@@ -538,6 +541,7 @@ export default function CityMap3D() {
           restore?.()
           restore = undefined
           activeKeys = undefined
+          setArchitectureStatus('Standard buildings: zoom to 16 or closer')
           return
         }
         const center = map.getCenter()
@@ -569,7 +573,7 @@ export default function CityMap3D() {
         restore?.()
         restore = undefined
         activeKeys = undefined
-        if (!candidates.length) return
+        if (!candidates.length) { setArchitectureStatus('Standard buildings: no eligible footprints in view'); return }
         const layers = ['3d-buildings','architectural-roof-caps'].filter(name => map.getLayer(name))
         const filters = layers.map(name => map.getFilter(name))
         restore = () => {
@@ -581,10 +585,12 @@ export default function CityMap3D() {
           const exclude: maplibregl.FilterSpecification = ['!', ['in', ['to-string',['get','building_id']], ['literal',candidates.map(c=>c.key)]]]
           layers.forEach((name,i) => map.setFilter(name, filters[i] ? (['all', filters[i], exclude] as maplibregl.FilterSpecification) : exclude))
           activeKeys = nextKeys
+          setArchitectureStatus(`Detailed layer installed: ${candidates.length} selected footprints`)
           map.triggerRepaint()
-        } catch {
+        } catch (error) {
           restore?.()
           restore = undefined
+          setArchitectureStatus(`Standard buildings: detailed layer failed (${error instanceof Error ? error.message : String(error)})`)
         }
       }
       scheduleRefresh = () => {
@@ -596,8 +602,8 @@ export default function CityMap3D() {
       }
       scheduleRefresh()
       map.on('moveend', scheduleRefresh)
-    }).catch(() => {
-      if (!cancelled && mapRef.current === map) { restore?.(); setThreePreview(false) }
+    }).catch((error: unknown) => {
+      if (!cancelled && mapRef.current === map) { restore?.(); setArchitectureStatus(`Standard buildings: renderer import failed (${error instanceof Error ? error.message : String(error)})`) }
     })
     return () => {
       cancelled = true
@@ -607,7 +613,7 @@ export default function CityMap3D() {
         restore?.()
       }
     }
-  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar, sunPath, adaptiveQuality, qualityTier])
+  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar, sunPath, adaptiveQuality, qualityTier, architectureRetry])
 
   // A thin solid cap masks the facade pattern on horizontal roof surfaces.
   useEffect(() => {
@@ -1054,6 +1060,8 @@ export default function CityMap3D() {
         <p style={{margin:'4px 0',fontSize:'0.8rem'}}>Detailed facades appear from zoom 16. Building models are illustrative, not surveyed replicas.</p>
         <div className="advanced-controls" style={{gap:8,padding:10}}>
           <h3 style={{margin:0}}>Quick visualization</h3>
+          <p role="status" style={{margin:0,fontSize:'0.8rem',overflowWrap:'anywhere'}}>{!ready ? 'Waiting for map' : !showBuildings ? 'Buildings hidden' : terrainEnabled ? 'Standard buildings: terrain enabled' : material !== 'architectural' || !threePreview ? 'Standard building rendering' : architectureStatus}</p>
+          {ready && threePreview && material === 'architectural' && !terrainEnabled && showBuildings && architectureStatus.includes('failed') && <button onClick={() => setArchitectureRetry(n => n + 1)}>Retry detailed renderer</button>}
           {geographyMode && <p role="status" style={{margin:0,fontSize:'0.8rem'}}>{geographyStatus}</p>}
           <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
