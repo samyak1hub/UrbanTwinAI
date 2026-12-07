@@ -92,6 +92,14 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
         ctx.fillRect(x+2,215,bay-4,12)
       }
     }
+    // Baked illustrative floor-edge occlusion: no extra meshes or shadow passes.
+    const floorShade = ctx.createLinearGradient(0,0,0,24)
+    floorShade.addColorStop(0,'rgba(35,40,38,0.24)')
+    floorShade.addColorStop(1,'rgba(35,40,38,0)')
+    ctx.fillStyle = floorShade
+    ctx.fillRect(0,0,256,24)
+    ctx.fillStyle = 'rgba(255,250,235,0.16)'
+    ctx.fillRect(0,252,256,4)
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
     texture.wrapS = texture.wrapT = RepeatWrapping
