@@ -13,7 +13,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   )
   const scene = new Scene()
   const camera = new Camera()
-  const roofs = [0xc5b7a3, 0xd4d0c6, 0xbfc5c5, 0xb69b82, 0xe1ded5, 0xaeb8ba].map(color => new MeshLambertMaterial({color}))
+  const roofs = [0xb6a48b, 0xb8b8ad, 0x879ba4, 0xa87858, 0xd8c9af, 0x9ca5a8, 0x9e8b78, 0xc2a58b, 0x788991].map(color => new MeshLambertMaterial({color}))
   const rooftopMaterial = new MeshLambertMaterial({color:0xb7b9b4})
   const rooftopParts: BufferGeometry[] = []
   const textures: CanvasTexture[] = []
@@ -24,6 +24,9 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     {wall:'#d8b89c',glass:'#52656b',columns:2},
     {wall:'#e8d8bf',glass:'#527d91',columns:3},
     {wall:'#c8d3d7',glass:'#42677e',columns:5},
+    {wall:'#c89b7d',glass:'#485b5c',columns:2},
+    {wall:'#b9ad96',glass:'#4e6870',columns:3},
+    {wall:'#899da6',glass:'#304c60',columns:6},
   ].map(style => {
     const canvas = document.createElement('canvas')
     canvas.width = 256
@@ -42,6 +45,10 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     const bay = 256/style.columns
     for (let x=0;x<256;x+=bay) {
       if (residential) {
+        if (style.wall === '#c89b7d') {
+          ctx.fillStyle = '#a77d63'
+          for (let y=12;y<256;y+=24) ctx.fillRect(x,y,bay,2)
+        }
         ctx.fillStyle='#a59b89'
         ctx.fillRect(x+bay*0.22,48,bay*0.56,142)
         ctx.fillStyle=style.glass
@@ -165,7 +172,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           for (let i=0;i<key.length;i++) hash = (Math.imul(hash,31)+key.charCodeAt(i)) >>> 0
           // Height-based visual archetypes, not verified building occupancy.
           const family = height < 15 ? 0 : height < 35 ? 1 : 2
-          batches[family + (hash % 2 === 0 ? 3 : 0)].push(geometry)
+          batches[family + (hash % 3) * 3].push(geometry)
           // Only add illustrative equipment to rectangular, hole-free roofs.
           // Test all corners against the actual footprint to avoid overhangs.
           const bounds = geometry.boundingBox
