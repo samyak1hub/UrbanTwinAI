@@ -174,16 +174,18 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
               }
               return hit
             }
-            const w=Math.min(5,(bounds.max.x-bounds.min.x)*0.22)
-            const d=Math.min(4,(bounds.max.y-bounds.min.y)*0.22)
+            // Deterministic illustrative service rooms and low mechanical housings.
+            const serviceRoom = hash % 4 < 2
+            const w=Math.min(serviceRoom ? 6 : 3,(bounds.max.x-bounds.min.x)*0.22)
+            const d=Math.min(serviceRoom ? 4 : 2.5,(bounds.max.y-bounds.min.y)*0.22)
             const x=(bounds.min.x+bounds.max.x)/2
             const y=(bounds.min.y+bounds.max.y)/2
             if (w>=1.5 && d>=1.5 && [-1,1].every(i=>[-1,1].every(j=>inside(x+i*w/2,y+j*d/2)))) {
-              const h=Math.min(1.8,height*0.08)
+              const h=Math.min(serviceRoom ? 2.6 : 0.85,height*0.12)
               const box=new BoxGeometry(w,d,h)
               const part=box.toNonIndexed()
               box.dispose()
-              part.translate(x,y,height+h/2)
+              part.translate(x,y,bounds.max.z+h/2)
               rooftopParts.push(part)
             }
           }
