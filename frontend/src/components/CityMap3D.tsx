@@ -1009,13 +1009,13 @@ export default function CityMap3D() {
     <div className="spatial-studio" onPointerDownCapture={e => { if (tourStep >= 0 && !(e.target as HTMLElement).closest('[data-tour-controls]')) stopTour() }} onKeyDownCapture={e => { if (tourStep >= 0 && e.key === 'Escape') stopTour() }} onWheelCapture={() => { if (tourStep >= 0) stopTour() }}>
       <aside className="spatial-tools" aria-label="Spatial exploration controls">
         <button disabled={!ready} onClick={() => { setMaterial('architectural'); setThreePreview(true); setTerrainEnabled(false); setShowBuildings(true); changeCamera(60, 18) }}>Explore detailed architecture</button>
-        <p>Detailed facades appear from zoom 16. Building models are illustrative, not surveyed replicas.</p>
-        <div className="advanced-controls">
-          <h3>Quick visualization</h3>
+        <p style={{margin:'4px 0',fontSize:'0.8rem'}}>Detailed facades appear from zoom 16. Building models are illustrative, not surveyed replicas.</p>
+        <div className="advanced-controls" style={{gap:8,padding:10}}>
+          <h3 style={{margin:0}}>Quick visualization</h3>
           <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
-          <div role="group" aria-label="Camera presets">
-            <h4>Camera presets</h4>
+          <div role="group" aria-label="Camera presets" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
+            <h4 style={{gridColumn:'1 / -1',margin:0}}>Camera presets</h4>
             <button disabled={!ready} onClick={() => {
               stopTour()
               mapRef.current?.flyTo({center: [79.0882, 21.1458], zoom: 11.5, pitch: 0, bearing: 0, duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200})
