@@ -467,7 +467,6 @@ export default function CityMap3D() {
   // Sample map render events only while the camera is moving.
   useEffect(() => {
     const map = mapRef.current
-    setRenderRate(null)
     if (!ready || !map || !threePreview || terrainEnabled || !showBuildings || material !== 'architectural') return
     let start = 0
     let frames = 0
@@ -486,10 +485,12 @@ export default function CityMap3D() {
         start = now; frames = 0
       }
     }
+    const initialReset = window.requestAnimationFrame(reset)
     map.on('render', sample)
     map.on('movestart', reset)
     document.addEventListener('visibilitychange', reset)
     return () => {
+      window.cancelAnimationFrame(initialReset)
       map.off('render', sample)
       map.off('movestart', reset)
       document.removeEventListener('visibilitychange', reset)
