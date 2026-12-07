@@ -780,7 +780,19 @@ export default function CityMap3D() {
     const controller = new AbortController()
     const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk|residential|unclassified|living_street|service)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"~"^(park|garden|recreation_ground|pitch)$"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
     type GeographyResponse = {elements: {id:number; tags?:Record<string,string>; geometry?:{lat:number;lon:number}[]}[]; remark?:string}
+    const cacheKey = 'urbantwin:geography:v1:' + query
+    const readCache = (): GeographyResponse | undefined => {
+      try {
+        const raw = sessionStorage.getItem(cacheKey)
+        if (!raw) return
+        const cached = JSON.parse(raw) as {savedAt:number; data:GeographyResponse}
+        if (!Number.isFinite(cached.savedAt) || Date.now()-cached.savedAt > 30*60*1000 || Date.now()<cached.savedAt || !Array.isArray(cached.data?.elements) || !cached.data.elements.length || cached.data.remark) return
+        return cached.data
+      } catch { return undefined }
+    }
     const loadGeography = async (): Promise<GeographyResponse> => {
+      const cached = readCache()
+      if (cached) return cached
       const request = async (endpoint: string, data: string): Promise<GeographyResponse> => {
         const response = await fetch(endpoint, {method:'POST',body:new URLSearchParams({data}),signal:controller.signal})
         if (!response.ok) throw new Error('Geography HTTP ' + response.status)
@@ -789,7 +801,11 @@ export default function CityMap3D() {
         return result
       }
       try {
-        return await request('https://overpass-api.de/api/interpreter', query)
+        const result = await request('https://overpass-api.de/api/interpreter', query)
+        if (!controller.signal.aborted && result.elements.length) {
+          try { sessionStorage.setItem(cacheKey, JSON.stringify({savedAt:Date.now(),data:result})) } catch { /* Storage unavailable or full: continue without cache. */ }
+        }
+        return result
       } catch (error) {
         if (controller.signal.aborted) throw error
         const center = map.getCenter()
