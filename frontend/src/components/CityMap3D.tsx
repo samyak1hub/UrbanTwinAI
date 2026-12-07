@@ -964,6 +964,12 @@ export default function CityMap3D() {
       <aside className="spatial-tools" aria-label="Spatial exploration controls">
         <button disabled={!ready} onClick={() => { setMaterial('architectural'); setThreePreview(true); setTerrainEnabled(false); setShowBuildings(true); changeCamera(60, 18) }}>Explore detailed architecture</button>
         <p>Detailed facades appear from zoom 16. Building models are illustrative, not surveyed replicas.</p>
+        <div className="advanced-controls">
+          <h3>Quick visualization</h3>
+          <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
+          <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
+          <button disabled={!ready} onClick={() => changeCamera(0, 15)}>Top-down overview</button>
+        </div>
       <BuildingSearch
         onSelect={locateBuilding}
         disabled={!ready}
