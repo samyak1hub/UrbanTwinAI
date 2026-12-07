@@ -1491,6 +1491,12 @@ footer {
 .dashboard .spatial-tools .advanced-controls label:has(input[type=checkbox]) { flex-direction:row; align-items:center; gap:9px; }
 .dashboard .spatial-tools .advanced-controls label :is(input:not([type=checkbox]),select) { flex:0 0 auto; margin:0; }
 .dashboard .spatial-tools .advanced-controls h3 { margin:0 0 10px; }
-.dashboard[data-theme="dark"] .spatial-tools .advanced-controls { background:#E6DDC5; color:#193D2C; --ut-ink:#193D2C; --ut-muted:#435346; --ut-surface:#F8F4E9; --ut-stone:#DCD1B7; --ut-control:#F8F4E9; --ut-line:#B9AF98; --ut-ai:#7040CF; color-scheme:light; }
+.dashboard[data-theme="dark"] .spatial-tools .advanced-controls { background:var(--ut-surface); color:var(--ut-ink); color-scheme:dark; }
 .dashboard[data-theme="dark"] .spatial-tools .advanced-controls :is(h3,label,p,small,strong) { color:var(--ut-ink); }
 .dashboard .spatial-canvas .maplibregl-ctrl-group { border:1px solid var(--ut-line); border-radius:3px; overflow:hidden; }
+
+/* Give the map priority without squeezing controls on mobile. */
+@media (min-width: 1200px) {
+  .dashboard .spatial-studio { grid-template-columns: 240px minmax(0, 1fr); }
+}
+.dashboard .spatial-tools > button:first-child { background:var(--ut-action); color:var(--ut-on-action); border:1px solid var(--ut-line); padding:10px; border-radius:3px; }
