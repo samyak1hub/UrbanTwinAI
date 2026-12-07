@@ -779,8 +779,34 @@ export default function CityMap3D() {
     if (!ready || !map || !geographyMode) return
     const controller = new AbortController()
     const query = '[out:json][timeout:20];(way["highway"~"^(primary|secondary|tertiary|trunk|residential|unclassified|living_street|service)$"](21.10,79.03,21.19,79.15);way["natural"="water"](21.10,79.03,21.19,79.15);way["leisure"~"^(park|garden|recreation_ground|pitch)$"](21.10,79.03,21.19,79.15);way["landuse"~"^(forest|grass)$"](21.10,79.03,21.19,79.15);way["natural"="wood"](21.10,79.03,21.19,79.15););out geom 2500;'
-    fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: new URLSearchParams({data: query}), signal: controller.signal})
-      .then(response => {if (!response.ok) throw new Error('Geography unavailable'); return response.json()})
+    type GeographyResponse = {elements: {id:number; tags?:Record<string,string>; geometry?:{lat:number;lon:number}[]}[]; remark?:string}
+    const loadGeography = async (): Promise<GeographyResponse> => {
+      const request = async (endpoint: string, data: string): Promise<GeographyResponse> => {
+        const response = await fetch(endpoint, {method:'POST',body:new URLSearchParams({data}),signal:controller.signal})
+        if (!response.ok) throw new Error('Geography HTTP ' + response.status)
+        const result: GeographyResponse = await response.json()
+        if (!Array.isArray(result.elements) || result.remark) throw new Error('Incomplete geographic response')
+        return result
+      }
+      try {
+        return await request('https://overpass-api.de/api/interpreter', query)
+      } catch (error) {
+        if (controller.signal.aborted) throw error
+        const center = map.getCenter()
+        const lat = Math.max(21.10, Math.min(21.19, center.lat))
+        const lon = Math.max(79.03, Math.min(79.15, center.lng))
+        const bbox = [Math.max(21.10,lat-0.015),Math.max(79.03,lon-0.015),Math.min(21.19,lat+0.015),Math.min(79.15,lon+0.015)].join(',')
+        const smaller = query.split('21.10,79.03,21.19,79.15').join(bbox)
+        setGeographyStatus('Retrying geographic overlay for a smaller area…')
+        try {
+          return await request('https://overpass.kumi.systems/api/interpreter', smaller)
+        } catch (fallbackError) {
+          if (controller.signal.aborted) throw fallbackError
+          return await request('https://overpass-api.de/api/interpreter', smaller)
+        }
+      }
+    }
+    loadGeography()
       .then((data: {elements: {id: number; tags?: Record<string,string>; geometry?: {lat:number;lon:number}[]}[]}) => {
         if (controller.signal.aborted) return
         const features: GeoJSON.Feature[] = []
@@ -827,7 +853,7 @@ export default function CityMap3D() {
           map.addLayer({id:'city-geography-road-markings',type:'line',source:'city-geography',minzoom:17,filter:['all',['==',['get','kind'],'road'],['in',['get','highway'],['literal',['trunk','primary','secondary']]]],paint:{'line-color':'#f4f0dc','line-width':['interpolate',['linear'],['zoom'],17,0.7,19,1.3],'line-dasharray':[3,3],'line-opacity':0.8}},'3d-buildings')
         }
         setGeographyStatus(features.length + ' geographic features loaded' + (canopies.length ? ' · ' + canopies.length + ' illustrative canopy markers' : ''))
-      }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available.')})
+      }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available. Hide and show the overlay to retry.')})
     return () => {
       controller.abort()
       const source = map.getSource('city-geography') as maplibregl.GeoJSONSource | undefined
