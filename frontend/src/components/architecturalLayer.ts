@@ -13,7 +13,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   )
   const scene = new Scene()
   const camera = new Camera()
-  const roof = new MeshLambertMaterial({color: 0xe1ded5})
+  const roofs = [0xc5b7a3, 0xd4d0c6, 0xbfc5c5, 0xb69b82, 0xe1ded5, 0xaeb8ba].map(color => new MeshLambertMaterial({color}))
   const rooftopMaterial = new MeshLambertMaterial({color:0xb7b9b4})
   const rooftopParts: BufferGeometry[] = []
   const textures: CanvasTexture[] = []
@@ -62,6 +62,14 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
       ctx.fillRect(x+3,12,bay-6,3)
       ctx.fillStyle='#56636a'
       ctx.fillRect(x+9,218,bay-18,5)
+      // Illustrative balcony railing on the warmer mid-rise facade.
+      if (style.wall === '#e8d8bf') {
+        ctx.fillStyle='#a4aaa8'
+        ctx.fillRect(x+4,166,bay-8,4)
+        for (let rail=x+8;rail<x+bay-6;rail+=10) ctx.fillRect(rail,170,2,45)
+        ctx.fillStyle='#d0c4b1'
+        ctx.fillRect(x+2,215,bay-4,12)
+      }
     }
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
@@ -132,7 +140,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           // Only add illustrative equipment to rectangular, hole-free roofs.
           // Test all corners against the actual footprint to avoid overhangs.
           const bounds = geometry.boundingBox
-          if (height >= 12 && polygon.length === 1 && polygon[0].length === 5 && bounds) {
+          if (height >= 12 && hash % 3 !== 0 && polygon.length === 1 && polygon[0].length === 5 && bounds) {
             const ring = polygon[0].slice(0,-1).map(p => {
               const m = MercatorCoordinate.fromLngLat([p[0],p[1]])
               return [(m.x-origin.x)/scale,(origin.y-m.y)/scale]
@@ -197,7 +205,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           const merged = mergeGeometries(chunk, false)
           if (!merged) {
             for (const geometry of chunk) {
-              const mesh = new Mesh(geometry, [roof, walls[family]])
+              const mesh = new Mesh(geometry, [roofs[family], walls[family]])
               meshes.push(mesh)
               scene.add(mesh)
             }
@@ -220,7 +228,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           merged.addGroup(0, caps.length, 0)
           merged.addGroup(caps.length, sides.length, 1)
           merged.computeBoundingSphere()
-          const mesh = new Mesh(merged, [roof, walls[family]])
+          const mesh = new Mesh(merged, [roofs[family], walls[family]])
           meshes.push(mesh)
           scene.add(mesh)
         }
@@ -247,7 +255,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
       rooftopParts.forEach(part=>part.dispose())
       rooftopParts.length=0
       rooftopMaterial.dispose()
-      roof.dispose()
+      roofs.forEach(material => material.dispose())
       walls.forEach(material => material.dispose())
       textures.forEach(texture => texture.dispose())
       renderer?.dispose()
