@@ -799,7 +799,8 @@ export default function CityMap3D() {
           map.addSource('city-geography',{type:'geojson',data:collection,attribution:'© OpenStreetMap contributors'})
           map.addLayer({id:'city-geography-areas',type:'fill',source:'city-geography',filter:['!=',['get','kind'],'road'],paint:{'fill-color':['match',['get','kind'],'water','#79a8b6','#91ab80'],'fill-opacity':0.48,'fill-outline-color':'#8b9e91'}},'3d-buildings')
           map.addLayer({id:'city-geography-road-casing',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#817e75','line-width':['interpolate',['linear'],['zoom'],13,1.5,17,['match',['get','highway'],'trunk',7,'primary',6,'secondary',5,4],19,['match',['get','highway'],'trunk',12,'primary',10,'secondary',8,6]],'line-opacity':0.65}},'3d-buildings')
-          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#b4afa5','primary','#c4bfb5','secondary','#d4cfc5','#dedad2'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',5,'primary',4,'secondary',3,2],19,['match',['get','highway'],'trunk',10,'primary',8,'secondary',6,4]],'line-opacity':0.85}},'3d-buildings')
+          map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#555b60','primary','#64696c','secondary','#747879','#858887'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',5,'primary',4,'secondary',3,2],19,['match',['get','highway'],'trunk',10,'primary',8,'secondary',6,4]],'line-opacity':0.95}},'3d-buildings')
+          map.addLayer({id:'city-geography-road-markings',type:'line',source:'city-geography',minzoom:17,filter:['all',['==',['get','kind'],'road'],['in',['get','highway'],['literal',['trunk','primary','secondary']]]],paint:{'line-color':'#f4f0dc','line-width':['interpolate',['linear'],['zoom'],17,0.7,19,1.3],'line-dasharray':[3,3],'line-opacity':0.8}},'3d-buildings')
         }
         setGeographyStatus(features.length + ' geographic features loaded')
       }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available.')})
@@ -1040,7 +1041,7 @@ export default function CityMap3D() {
           <h4>Geographic features</h4>
           <label><input type="checkbox" disabled={!ready} checked={geographyMode} onChange={e => {setGeographyStatus(e.target.checked ? 'Loading geographic features…' : ''); setGeographyMode(e.target.checked)}}/> Roads, water, parks and vegetation</label>
           {geographyMode && <p role="status">{geographyStatus}</p>}
-          <p>Optional OSM overlay for central Nagpur, capped at 2,500 ways; not complete city coverage.</p>
+          <p>Optional OSM overlay for central Nagpur, capped at 2,500 ways; not complete city coverage. Road widths and dashed center markings are illustrative, not surveyed lane layouts.</p>
         </div>
         <div>
           <h4>Distance measurement</h4>
