@@ -114,6 +114,9 @@ export default function CityMap3D() {
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(false)
   const [renderRate, setRenderRate] = useState<number | null>(null)
+  const [adaptiveQuality, setAdaptiveQuality] = useState(true)
+  const [qualityTier, setQualityTier] = useState(2)
+  const qualityRef = useRef(2)
   const [showBuildings, setShowBuildings] = useState(true)
   const [minHeight, setMinHeight] = useState(0)
   const [selected, setSelected] = useState<Building | null>(null)
@@ -470,7 +473,21 @@ export default function CityMap3D() {
     if (!ready || !map || !threePreview || terrainEnabled || !showBuildings || material !== 'architectural') return
     let start = 0
     let frames = 0
-    const reset = () => { start = 0; frames = 0; setRenderRate(null) }
+    let low = 0
+    let high = 0
+    let lastChange = -Infinity
+    const applyQuality = () => {
+      if (!adaptiveQuality || document.hidden || performance.now() - lastChange < 5000) return
+      const current = qualityRef.current
+      const next = low >= 2 ? Math.max(0, current - 1) : high >= 3 ? Math.min(2, current + 1) : current
+      if (next !== current) {
+        qualityRef.current = next
+        setQualityTier(next)
+        lastChange = performance.now()
+      }
+      low = 0; high = 0
+    }
+    const reset = () => { start = 0; frames = 0; low = 0; high = 0; setRenderRate(null) }
     const sample = () => {
       if (!map.isMoving() || !map.getLayer('architectural-three-preview') || document.hidden) {
         start = 0; frames = 0
@@ -481,21 +498,26 @@ export default function CityMap3D() {
       frames++
       const elapsed = now - start
       if (elapsed >= 1000) {
-        setRenderRate(Math.round(frames * 1000 / elapsed))
+        const fps = Math.round(frames * 1000 / elapsed)
+        setRenderRate(fps)
+        low = fps < 30 ? low + 1 : 0
+        high = fps >= 50 ? high + 1 : 0
         start = now; frames = 0
       }
     }
     const initialReset = window.requestAnimationFrame(reset)
     map.on('render', sample)
     map.on('movestart', reset)
+    map.on('moveend', applyQuality)
     document.addEventListener('visibilitychange', reset)
     return () => {
       window.cancelAnimationFrame(initialReset)
       map.off('render', sample)
       map.off('movestart', reset)
+      map.off('moveend', applyQuality)
       document.removeEventListener('visibilitychange', reset)
     }
-  }, [ready, threePreview, terrainEnabled, showBuildings, material])
+  }, [ready, threePreview, terrainEnabled, showBuildings, material, adaptiveQuality])
 
   // Experimental renderer is loaded only on demand; restore the native layer on exit.
   useEffect(() => {
@@ -521,7 +543,8 @@ export default function CityMap3D() {
           ? memory <= 2 ? 300 : memory <= 4 ? 600 : 1800
           : 1800
         const ceiling = Math.min(cpuCeiling, memoryCeiling)
-        const budget = Math.min(ceiling, map.getZoom() >= 18 ? 1800 : map.getZoom() >= 17 ? 1200 : 400)
+        const baseBudget = Math.min(ceiling, map.getZoom() >= 18 ? 1800 : map.getZoom() >= 17 ? 1200 : 400)
+        const budget = Math.max(1, Math.floor(baseBudget * (adaptiveQuality ? [0.4, 0.7, 1][qualityTier] : 1)))
         const candidates = visibleBuildings.flatMap(f => {
           if (f.geometry.type !== 'Polygon' || !f.geometry.coordinates.length) return []
           const h = Number(f.properties?.height)
@@ -562,7 +585,7 @@ export default function CityMap3D() {
         restore?.()
       }
     }
-  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar, sunPath])
+  }, [ready, threePreview, terrainEnabled, showBuildings, material, visibleBuildings, minHeight, lighting, solar, sunPath, adaptiveQuality, qualityTier])
 
   // A thin solid cap masks the facade pattern on horizontal roof surfaces.
   useEffect(() => {
@@ -958,6 +981,7 @@ export default function CityMap3D() {
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
         <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade (preview)</option></select></label>
+        {material === 'architectural' && threePreview && !terrainEnabled && showBuildings && <label><input type="checkbox" checked={adaptiveQuality} onChange={e => { setAdaptiveQuality(e.target.checked); qualityRef.current = 2; setQualityTier(2) }}/> Adaptive detail ({adaptiveQuality ? ['Performance', 'Balanced', 'High'][qualityTier] : 'Manual'})</label>}
         {material === 'architectural' && threePreview && !terrainEnabled && showBuildings && <span aria-live="off">Map render rate: {renderRate === null ? 'Move the map to sample' : renderRate + ' FPS (last movement sample)'}</span>}
         {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={terrainEnabled || !showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Experimental Three.js detail near camera (up to 1,800 meshes depending on zoom, CPU and reported memory; native buildings elsewhere)</label>}
         <label>Lighting<select value={lighting} onChange={e => setLighting(e.target.value as typeof lighting)}><option value="day">Daylight</option><option value="warm">Warm directional light</option><option value="soft">Soft light</option><option value="solar">Solar position (IST)</option></select></label>
