@@ -155,6 +155,22 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
         chunk.forEach(part=>part.dispose())
       }
       rooftopParts.length=0
+      // Keep nearby buildings together so merged bounding spheres remain local.
+      // Sorting does not change the selected buildings or their material families.
+      const spatialKey = (geometry: BufferGeometry) => {
+        geometry.computeBoundingBox()
+        const bounds = geometry.boundingBox!
+        return [Math.floor((bounds.min.x + bounds.max.x) / 512),
+          Math.floor((bounds.min.y + bounds.max.y) / 512)]
+      }
+      for (const batch of batches) {
+        const keys = new Map(batch.map(geometry => [geometry, spatialKey(geometry)]))
+        batch.sort((a, b) => {
+          const ka = keys.get(a)!
+          const kb = keys.get(b)!
+          return ka[0] - kb[0] || ka[1] - kb[1]
+        })
+      }
       // Merge in bounded chunks, separating cap and wall groups to avoid
       // retaining one draw call per original extrusion group.
       for (let family = 0; family < batches.length; family++) {
