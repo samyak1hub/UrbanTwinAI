@@ -21,8 +21,8 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     {wall:'#e6dfd1',glass:'#668b9c',columns:2},
     {wall:'#d5d9d6',glass:'#456b80',columns:3},
     {wall:'#bac5ca',glass:'#355d76',columns:4},
-    {wall:'#d4c2a9',glass:'#647b83',columns:2},
-    {wall:'#eeeae0',glass:'#527d91',columns:3},
+    {wall:'#d8b89c',glass:'#52656b',columns:2},
+    {wall:'#e8d8bf',glass:'#527d91',columns:3},
     {wall:'#c8d3d7',glass:'#42677e',columns:5},
   ].map(style => {
     const canvas = document.createElement('canvas')
@@ -32,8 +32,19 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     if (!ctx) return new MeshLambertMaterial({color:style.wall})
     ctx.fillStyle = style.wall
     ctx.fillRect(0,0,256,256)
+    const residential = style.columns === 2
     const bay = 256/style.columns
     for (let x=0;x<256;x+=bay) {
+      if (residential) {
+        ctx.fillStyle='#a59b89'
+        ctx.fillRect(x+bay*0.22,48,bay*0.56,142)
+        ctx.fillStyle=style.glass
+        ctx.fillRect(x+bay*0.27,54,bay*0.46,126)
+        ctx.fillStyle='#e5dfd1'
+        ctx.fillRect(x+bay*0.49,54,3,126)
+        ctx.fillRect(x+bay*0.19,190,bay*0.62,9)
+        continue
+      }
       ctx.fillStyle='#777f82'
       ctx.fillRect(x+3,14,bay-6,220)
       ctx.fillStyle='#a6adae'
@@ -115,6 +126,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           const key = String(f.properties?.building_id ?? polygon[0]?.[0]?.join(',') ?? '')
           let hash = 0
           for (let i=0;i<key.length;i++) hash = (Math.imul(hash,31)+key.charCodeAt(i)) >>> 0
+          // Height-based visual archetypes, not verified building occupancy.
           const family = height < 15 ? 0 : height < 35 ? 1 : 2
           batches[family + (hash % 3 === 0 ? 3 : 0)].push(geometry)
           // Only add illustrative equipment to rectangular, hole-free roofs.
