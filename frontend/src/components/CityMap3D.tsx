@@ -529,6 +529,8 @@ export default function CityMap3D() {
     let restore: (() => void) | undefined
     let refresh: (() => void) | undefined
     let activeKeys: string | undefined
+    let refreshFrame: number | undefined
+    let scheduleRefresh: (() => void) | undefined
     void import('./architecturalLayer').then(({createArchitecturalLayer}) => {
       if (cancelled || mapRef.current !== map) return
       refresh = () => {
@@ -585,15 +587,23 @@ export default function CityMap3D() {
           restore = undefined
         }
       }
-      refresh()
-      map.on('moveend',refresh)
+      scheduleRefresh = () => {
+        if (refreshFrame !== undefined) return
+        refreshFrame = window.requestAnimationFrame(() => {
+          refreshFrame = undefined
+          if (!cancelled && mapRef.current === map) refresh?.()
+        })
+      }
+      scheduleRefresh()
+      map.on('moveend', scheduleRefresh)
     }).catch(() => {
       if (!cancelled && mapRef.current === map) { restore?.(); setThreePreview(false) }
     })
     return () => {
       cancelled = true
+      if (refreshFrame !== undefined) window.cancelAnimationFrame(refreshFrame)
+      if (scheduleRefresh) map.off('moveend', scheduleRefresh)
       if (mapRef.current === map) {
-        if (refresh) map.off('moveend',refresh)
         restore?.()
       }
     }
