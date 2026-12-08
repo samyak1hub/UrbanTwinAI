@@ -794,6 +794,23 @@ export default function CityMap3D() {
       block(34,28,9,10,'#d2cec2')
       block(25,19,10,12,'#e8e5dc')
       block(17,13,12,14,'#d8d5cb')
+    } else if (showLandmarks && showLandmarkVolumes && activeLandmark?.properties.osm_id === 13360738966) {
+      // Illustrative station massing, not surveyed building geometry.
+      const [lon,lat] = activeLandmark.geometry.coordinates
+      const block = (x:number,y:number,w:number,d:number,base:number,height:number,color:string) => {
+        const ring = [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2],[-w/2,-d/2]].map(([dx,dy]) => [lon+(x+dx)/(111320*Math.cos(lat*Math.PI/180)),lat+(y+dy)/111320])
+        features.push({type:'Feature',properties:{base,height,color},geometry:{type:'Polygon',coordinates:[ring]}})
+      }
+      block(0,0,54,18,0,8,'#b69b83')
+      block(0,0,18,20,8,12,'#c7ad94')
+      block(-19,0,14,19,8,9,'#786b60')
+      block(19,0,14,19,8,9,'#786b60')
+      block(0,0,8,8,12,16,'#c7ad94')
+    } else if (showLandmarks && showLandmarkVolumes && activeLandmark?.properties.osm_id === 779091475) {
+      // Simplified illustrative civic building massing, not measured geometry.
+      const [lon,lat] = activeLandmark.geometry.coordinates
+      const ring = [[-24,-12],[24,-12],[24,12],[-24,12],[-24,-12]].map(([x,y]) => [lon+x/(111320*Math.cos(lat*Math.PI/180)),lat+y/111320])
+      features.push({type:'Feature',properties:{base:0,height:12,color:'#d3c6b2'},geometry:{type:'Polygon',coordinates:[ring]}})
     }
     const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
     const source = map.getSource('conceptual-landmark') as maplibregl.GeoJSONSource | undefined
