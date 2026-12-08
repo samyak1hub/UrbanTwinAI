@@ -28,7 +28,7 @@ export default function RooftopHourlyGeneration({ capacity, ratio }: { capacity:
         if (!['live_forecast', 'historical_forecast_replay'].includes(data.mode) ||
           !Array.isArray(data.balance?.rows) || !data.balance.rows.length ||
           !data.balance.rows.every(row => Number.isFinite(Date.parse(row.interval_end_utc)) &&
-            (row.generation_kwh === null || Number.isFinite(row.generation_kwh)))) throw new Error()
+            (row.generation_kwh === null || (Number.isFinite(row.generation_kwh) && row.generation_kwh >= 0)))) throw new Error()
         if (!controller.signal.aborted) setForecast(data)
       } catch {
         if (!controller.signal.aborted) setFailed(true)
@@ -47,10 +47,22 @@ export default function RooftopHourlyGeneration({ capacity, ratio }: { capacity:
     {attempt > 0 && <p role="status">{failed ? 'Hourly forecast unavailable.' : 'Loading regional solar forecast…'}</p>}
   </>
 
-  const peak = Math.max(0.01, ...forecast.balance.rows.map(row => row.generation_kwh ?? 0))
+  const validRows = forecast.balance.rows.filter(row => row.generation_kwh !== null)
+  const total = validRows.reduce((sum, row) => sum + (row.generation_kwh ?? 0), 0)
+  const peakRow = validRows.reduce<Hour | null>((best, row) => !best || (row.generation_kwh ?? 0) > (best.generation_kwh ?? 0) ? row : best, null)
+  const peak = Math.max(0.01, peakRow?.generation_kwh ?? 0)
   return <section aria-label="Hourly solar generation">
     <h5>{forecast.mode === 'live_forecast' ? 'Live regional forecast' : 'Historical regional forecast replay'}</h5>
     <p>Estimated generation uses regional solar radiation, roof capacity and performance ratio. Times mark the end of each hour in IST.</p>
+    <dl>
+      <dt>Generation across available intervals</dt>
+      <dd>{validRows.length ? total.toFixed(2) + ' kWh' : 'Unavailable'}</dd>
+      <dt>Peak hourly generation</dt>
+      <dd>{peakRow ? (peakRow.generation_kwh ?? 0).toFixed(2) + ' kWh · ' + intervalTime.format(new Date(peakRow.interval_end_utc)) + ' IST' : 'Unavailable'}</dd>
+      <dt>Data completeness</dt>
+      <dd>{validRows.length}/{forecast.balance.rows.length} intervals</dd>
+    </dl>
+    {validRows.length < forecast.balance.rows.length && <p>Missing intervals are excluded from the total; this is not a complete forecast-period estimate.</p>}
     <table><thead><tr><th>Interval end</th><th>Generation (kWh)</th></tr></thead>
       <tbody>{forecast.balance.rows.map(row => <tr key={row.interval_end_utc}>
         <td>{intervalTime.format(new Date(row.interval_end_utc))}</td>
