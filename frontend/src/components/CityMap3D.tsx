@@ -119,7 +119,6 @@ export default function CityMap3D() {
   useEffect(() => {
     if (!ready || !showTraffic || showFloodRisk || trafficData) return
     const controller = new AbortController()
-    setTrafficStatus('Loading simulation…')
     const load = async (url:string) => {
       const response = await fetch(url,{signal:controller.signal})
       if (!response.ok) throw new Error('Simulation unavailable')
@@ -1384,7 +1383,7 @@ export default function CityMap3D() {
           <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
-          <label><input type="checkbox" checked={showTraffic} disabled={!ready || showFloodRisk} onChange={e=>setShowTraffic(e.target.checked)}/> Show simulated traffic congestion</label>
+          <label><input type="checkbox" checked={showTraffic} disabled={!ready || showFloodRisk} onChange={e=>{setShowTraffic(e.target.checked); if(e.target.checked && !trafficData) setTrafficStatus('Loading simulation…')}}/> Show simulated traffic congestion</label>
           {showTraffic && <>{trafficData && !showFloodRisk && <label>Simulation interval {trafficMinute + 1} / {trafficData.frames.length}<input aria-label="Simulation interval" type="range" min={0} max={trafficData.frames.length-1} value={trafficMinute} onChange={e=>setTrafficMinute(Number(e.target.value))}/></label>}<p role="status">{showFloodRisk ? 'Traffic hidden while flood overlay is active.' : trafficStatus}</p><p>SUMO replay; not live traffic. Green: smooth; amber: moderate; red: severe. Unmatched roads omitted.</p></>}
           <label><input type="checkbox" checked={showFloodRisk} disabled={!ready} onChange={e=>setShowFloodRisk(e.target.checked)}/> Show modeled flood susceptibility</label>
           {showFloodRisk && <><p role="status">{floodStatus}</p><p>Hypothetical scenario: 50 mm/h for 120 min; drainage 10 mm/h; runoff coefficient 0.8. Index only, not inundation depth or safe travel advice.</p><p>Index: <span style={{color:'#16a34a'}}>0–19</span> · <span style={{color:'#eab308'}}>20–39</span> · <span style={{color:'#ea580c'}}>40–59</span> · <span style={{color:'#dc2626'}}>60–100</span>. Unmatched roads omitted.</p></>}
