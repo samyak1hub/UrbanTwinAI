@@ -116,6 +116,7 @@ export default function CityMap3D() {
   const [trafficStatus, setTrafficStatus] = useState('')
   const [trafficMinute, setTrafficMinute] = useState(0)
   const [trafficPlaying, setTrafficPlaying] = useState(false)
+  const [showVehicles, setShowVehicles] = useState(false)
   const [trafficPlaybackSpeed, setTrafficPlaybackSpeed] = useState(1)
   const [trafficData, setTrafficData] = useState<{network: GeoJSON.FeatureCollection<GeoJSON.LineString>; frames: {begin:number;end:number;roads:Record<string,{congestion:string}>}[]} | null>(null)
   useEffect(() => {
@@ -168,6 +169,45 @@ export default function CityMap3D() {
     }, 1000 / trafficPlaybackSpeed)
     return () => window.clearTimeout(timer)
   }, [ready, showTraffic, showFloodRisk, trafficPlaying, trafficData, trafficMinute, trafficPlaybackSpeed])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !showTraffic || showFloodRisk || !showVehicles || !trafficData) return
+    const id = 'illustrative-vehicles-3d'
+    const frame = trafficData.frames[trafficMinute]
+    if (!frame?.roads) return
+    const routes = trafficData.network.features.filter(f => {
+      const metric = frame.roads[String(f.properties?.edge_id)]
+      return f.geometry?.type === 'LineString' && f.geometry.coordinates.length >= 2 &&
+        f.geometry.coordinates.every(p => p.length >= 2 && p.slice(0,2).every(Number.isFinite)) &&
+        ['smooth','moderate','severe'].includes(metric?.congestion)
+    })
+    const stride = Math.max(1, Math.ceil(routes.length / 120))
+    const selected = routes.filter((_, i) => i % stride === 0).slice(0,120)
+    map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+    map.addLayer({id,type:'circle',source:id, minzoom:14, paint:{'circle-radius':3,'circle-color':'#f8fafc','circle-stroke-color':'#334155','circle-stroke-width':1}})
+    const source = map.getSource(id) as maplibregl.GeoJSONSource
+    const render = () => {
+      const elapsed = trafficMinute + (trafficPlaying ? performance.now() / 1000 * trafficPlaybackSpeed : 0)
+      const features: GeoJSON.Feature<GeoJSON.Point>[] = selected.map((f,i) => {
+        const coords = f.geometry.coordinates
+        const metric = frame.roads[String(f.properties?.edge_id)]
+        const speed = metric.congestion === 'severe' ? 0.08 : metric.congestion === 'moderate' ? 0.15 : 0.25
+        const position = ((elapsed * speed + i * 0.618) % 1) * (coords.length - 1)
+        const j = Math.min(coords.length - 2, Math.floor(position))
+        const t = position - j
+        return {type:'Feature',properties:{illustrative:true},geometry:{type:'Point',coordinates:[coords[j][0]+(coords[j+1][0]-coords[j][0])*t,coords[j][1]+(coords[j+1][1]-coords[j][1])*t]}}
+      })
+      source.setData({type:'FeatureCollection',features})
+    }
+    render()
+    const timer = trafficPlaying ? window.setInterval(render, 125) : undefined
+    return () => {
+      if (timer !== undefined) window.clearInterval(timer)
+      if (map.getLayer(id)) map.removeLayer(id)
+      if (map.getSource(id)) map.removeSource(id)
+    }
+  }, [ready,showTraffic,showFloodRisk,showVehicles,trafficData,trafficMinute,trafficPlaying,trafficPlaybackSpeed])
 
   const [floodStatus, setFloodStatus] = useState('')
 
@@ -1396,7 +1436,7 @@ export default function CityMap3D() {
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
           <label><input type="checkbox" checked={showTraffic} disabled={!ready || showFloodRisk} onChange={e=>{setShowTraffic(e.target.checked); setTrafficPlaying(false); if(e.target.checked && !trafficData) setTrafficStatus('Loading simulation…')}}/> Show simulated traffic congestion</label>
-          {showTraffic && <>{trafficData && !showFloodRisk && <><label>Simulation interval {trafficMinute + 1} / {trafficData.frames.length}<input aria-label="Simulation interval" type="range" min={0} max={trafficData.frames.length-1} value={trafficMinute} onChange={e=>{setTrafficPlaying(false); setTrafficMinute(Number(e.target.value))}}/></label><div><button type="button" disabled={trafficData.frames.length < 2} onClick={()=>{if(trafficPlaying){setTrafficPlaying(false)}else{if(trafficMinute >= trafficData.frames.length-1) setTrafficMinute(0); setTrafficPlaying(true)}}}>{trafficPlaying ? 'Pause' : 'Play'}</button> <button type="button" onClick={()=>{setTrafficPlaying(false); setTrafficMinute(0)}}>Restart</button></div><label>Playback speed <select value={trafficPlaybackSpeed} onChange={e=>setTrafficPlaybackSpeed(Number(e.target.value))}>{[0.5,1,2].map(speed=><option key={speed} value={speed}>{speed}×</option>)}</select></label><p>1× advances one simulation interval per second.</p></>}<p role="status">{showFloodRisk ? 'Traffic hidden while flood overlay is active.' : trafficStatus}</p><p>SUMO replay; not live traffic. Green: smooth; amber: moderate; red: severe. Unmatched roads omitted.</p></>}
+          {showTraffic && <>{trafficData && !showFloodRisk && <><label>Simulation interval {trafficMinute + 1} / {trafficData.frames.length}<input aria-label="Simulation interval" type="range" min={0} max={trafficData.frames.length-1} value={trafficMinute} onChange={e=>{setTrafficPlaying(false); setTrafficMinute(Number(e.target.value))}}/></label><div><button type="button" disabled={trafficData.frames.length < 2} onClick={()=>{if(trafficPlaying){setTrafficPlaying(false)}else{if(trafficMinute >= trafficData.frames.length-1) setTrafficMinute(0); setTrafficPlaying(true)}}}>{trafficPlaying ? 'Pause' : 'Play'}</button> <button type="button" onClick={()=>{setTrafficPlaying(false); setTrafficMinute(0)}}>Restart</button></div><label>Playback speed <select value={trafficPlaybackSpeed} onChange={e=>setTrafficPlaybackSpeed(Number(e.target.value))}>{[0.5,1,2].map(speed=><option key={speed} value={speed}>{speed}×</option>)}</select></label><p>1× advances one simulation interval per second.</p><label><input type="checkbox" checked={showVehicles} onChange={e=>setShowVehicles(e.target.checked)}/> Illustrative moving vehicle markers</label>{showVehicles && <p>Up to 120 sampled road markers at zoom 14 or above. Motion is schematic, not individual SUMO trajectories or measured speeds.</p>}</>}<p role="status">{showFloodRisk ? 'Traffic hidden while flood overlay is active.' : trafficStatus}</p><p>SUMO replay; not live traffic. Green: smooth; amber: moderate; red: severe. Unmatched roads omitted.</p></>}
           <label><input type="checkbox" checked={showFloodRisk} disabled={!ready} onChange={e=>{setShowFloodRisk(e.target.checked); setTrafficPlaying(false)}}/> Show modeled flood susceptibility</label>
           {showFloodRisk && <><p role="status">{floodStatus}</p><p>Hypothetical scenario: 50 mm/h for 120 min; drainage 10 mm/h; runoff coefficient 0.8. Index only, not inundation depth or safe travel advice.</p><p>Index: <span style={{color:'#16a34a'}}>0–19</span> · <span style={{color:'#eab308'}}>20–39</span> · <span style={{color:'#ea580c'}}>40–59</span> · <span style={{color:'#dc2626'}}>60–100</span>. Unmatched roads omitted.</p></>}
           {terrainEnabled && <p>Map centre elevation estimate: {terrainSample === null ? 'Waiting for elevation tiles' : Math.round(terrainSample) + ' m'} (DEM preview)</p>}
