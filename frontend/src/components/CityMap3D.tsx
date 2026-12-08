@@ -95,7 +95,7 @@ export default function CityMap3D() {
     {name: 'Southern pilot area', center: [79.085, 21.138] as [number, number], zoom: 16.5, pitch: 60, bearing: 35},
     {name: 'Eastern pilot area', center: [79.096, 21.148] as [number, number], zoom: 16, pitch: 50, bearing: -45}
   ]
-  const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural'>('architectural')
+  const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural' | 'solar'>('architectural')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
   const [solarDate, setSolarDate] = useState('2026-12-06')
@@ -466,8 +466,24 @@ export default function CityMap3D() {
         }
         if (disposed || request.signal.aborted) return
         const features = [...new Map(collections.flatMap(c => c.features).map(f => [f.properties?.building_id ?? `${f.properties?.osm_type ?? 'way'}/${f.properties?.osm_id ?? JSON.stringify(f.geometry)}`, f])).values()]
-        source.setData({type: 'FeatureCollection', features})
-        setVisibleBuildings(features)
+        const enriched = features.map(feature => {
+          const geometry = feature.geometry
+          const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.type === 'MultiPolygon' ? geometry.coordinates : []
+          let area = 0
+          for (const polygon of polygons) for (const [index, ring] of polygon.entries()) {
+            if (ring.length < 4) continue
+            const origin = ring[0], scale = 111320 * Math.cos(origin[1] * Math.PI / 180)
+            let sum = 0
+            for (let i = 1; i < ring.length; i++) {
+              const a = ring[i-1], b = ring[i]
+              sum += ((a[0]-origin[0])*(b[1]-origin[1])-(b[0]-origin[0])*(a[1]-origin[1]))*scale*111320
+            }
+            area += (index === 0 ? 1 : -1)*Math.abs(sum/2)
+          }
+          return {...feature, properties:{...feature.properties, solar_kwp: Number.isFinite(area) && area > 0 ? area * 0.1 : null}}
+        })
+        source.setData({type: 'FeatureCollection', features: enriched})
+        setVisibleBuildings(enriched)
         renderedTileKey = tileKey
         setStatus(map.getZoom() < 13 ? 'Zoom in to view 3D buildings' : `${features.length.toLocaleString()} buildings loaded · ${manifest.building_count.toLocaleString()} available`)
       } catch {
@@ -635,7 +651,7 @@ export default function CityMap3D() {
         'case',
         selected ? ['all', ['==', ['get', 'osm_id'], selected.osm_id], ['==', ['coalesce', ['get', 'osm_type'], 'way'], selected.osm_type ?? 'way']] : ['==', 1, 0],
         '#c58d59',
-        material === 'architectural' ? '#e8e4db' : material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
+        material === 'solar' ? ['case', ['==', ['get', 'solar_kwp'], null], '#999999', ['step', ['to-number', ['get', 'solar_kwp']], '#d9d4a4', 10, '#b4a04b', 50, '#827027', 100, '#514619']] : material === 'architectural' ? '#e8e4db' : material === 'stone' ? '#c5c0b2' : material === 'clay' ? '#b98b70' : [
           'interpolate',
           ['linear'],
           ['get', 'height'],
@@ -1486,7 +1502,7 @@ export default function CityMap3D() {
           <p role="status" style={{margin:0,fontSize:'0.8rem',overflowWrap:'anywhere'}}>{!ready ? 'Waiting for map' : !showBuildings ? 'Buildings hidden' : material !== 'architectural' || !threePreview ? 'Standard building rendering' : architectureStatus}</p>
           {ready && threePreview && material === 'architectural' && showBuildings && architectureStatus.includes('failed') && <button onClick={() => setArchitectureRetry(n => n + 1)}>Retry detailed renderer</button>}
           {geographyMode && <p role="status" style={{margin:0,fontSize:'0.8rem'}}>{geographyStatus}</p>}
-          <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
+          <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="solar">Rooftop solar capacity</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
           <div role="group" aria-label="Camera presets" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
             <h4 style={{gridColumn:'1 / -1',margin:0}}>Camera presets</h4>
@@ -1521,7 +1537,7 @@ export default function CityMap3D() {
       </div>
       <div className="advanced-controls">
         <h3>3D Visualization Controls</h3>
-        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade</option></select></label>
+        <label>Building material<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="height">Height analysis</option><option value="solar">Rooftop solar capacity</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option><option value="architectural">Architectural facade</option></select></label>
         {material === 'architectural' && threePreview && showBuildings && <label><input type="checkbox" checked={adaptiveQuality} onChange={e => { setAdaptiveQuality(e.target.checked); qualityRef.current = 2; setQualityTier(2) }}/> Adaptive detail ({adaptiveQuality ? ['Performance', 'Balanced', 'High'][qualityTier] : 'Manual'})</label>}
         {material === 'architectural' && threePreview && showBuildings && <span aria-live="off">Map render rate: {renderRate === null ? 'Move the map to sample' : renderRate + ' FPS (last movement sample)'}</span>}
         {material === 'architectural' && <label><input type="checkbox" checked={threePreview} disabled={!showBuildings} onChange={e => setThreePreview(e.target.checked)}/> Detailed 3D facades near camera (up to 1,800 meshes depending on zoom, CPU and reported memory; native buildings elsewhere)</label>}
@@ -1669,7 +1685,7 @@ export default function CityMap3D() {
       </div>
 
       <div className="height-legend">
-        {material === 'height' ? <><strong>Building height</strong>
+        {material === 'solar' ? <><strong>Illustrative rooftop capacity (kWp)</strong>{[['#d9d4a4','Below 10'],['#b4a04b','10–49.9'],['#827027','50–99.9'],['#514619','100+'],['#999999','Unavailable']].map(([color,label])=><span key={label}><i style={{background:color}}/> {label}</span>)}<small>50% usable footprint · 200 Wp/m² · no shading assessment</small></> : material === 'height' ? <><strong>Building height</strong>
         <span><i style={{background: '#b5b9a8'}}/> 0 m</span>
         <span><i style={{background: '#8daa91'}}/> 10 m</span>
         <span><i style={{background: '#587568'}}/> 25 m</span>
@@ -1678,7 +1694,7 @@ export default function CityMap3D() {
       </div>
       <p>
         OpenStreetMap building footprints.
-        Heights may be estimated. {material === 'height' ? 'Colours interpolate between legend values.' : 'Material colours are illustrative.'} Extrusion gradually reaches modelled height at zoom 14.5.
+        Heights may be estimated. {material === 'height' ? 'Colours interpolate between legend values.' : material === 'solar' ? 'Capacity estimates cover loaded footprints only; not validated roof suitability.' : 'Material colours are illustrative.'} Extrusion gradually reaches modelled height at zoom 14.5.
       </p>
 
       {selected && (
