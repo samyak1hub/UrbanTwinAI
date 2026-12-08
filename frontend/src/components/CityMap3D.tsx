@@ -749,6 +749,37 @@ export default function CityMap3D() {
 
   useEffect(() => {
     const map = mapRef.current
+    if (!ready || !map) return
+    const features: GeoJSON.Feature[] = []
+    if (showLandmarks && showLandmarkVolumes && activeLandmark && [314142199,297521871].includes(activeLandmark.properties.osm_id)) {
+      // Conceptual massing only; dimensions are illustrative, not measured.
+      const lon = 79.06696516890108, lat = 21.1281725
+      const disk = (radius: number, base: number, height: number, color: string) => {
+        const ring = Array.from({length:65}, (_,i) => {
+          const angle = (i % 64) * Math.PI / 32
+          return [lon + Math.cos(angle)*radius/(111320*Math.cos(lat*Math.PI/180)),lat + Math.sin(angle)*radius/111320]
+        })
+        features.push({type:'Feature',properties:{base,height,color},geometry:{type:'Polygon',coordinates:[ring]}})
+      }
+      disk(29,0,4,'#b9ad98')
+      disk(25,4,10,'#d9d0bd')
+      for (let i=0;i<16;i++) {
+        const radius = 24*Math.sqrt(1-(i/16)**2)
+        disk(radius,10+i*1.5,10+(i+1)*1.5,'#e6dfcf')
+      }
+      disk(2,34,37,'#a58b55')
+    }
+    const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
+    const source = map.getSource('conceptual-landmark') as maplibregl.GeoJSONSource | undefined
+    if (source) source.setData(data)
+    else {
+      map.addSource('conceptual-landmark',{type:'geojson',data})
+      map.addLayer({id:'conceptual-landmark',type:'fill-extrusion',source:'conceptual-landmark',minzoom:16,paint:{'fill-extrusion-color':['get','color'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','height'],'fill-extrusion-opacity':1}})
+    }
+  }, [ready,showLandmarks,showLandmarkVolumes,activeLandmark])
+
+  useEffect(() => {
+    const map = mapRef.current
     if (!ready || !map || !showLandmarkVolumes || !showLandmarks || activeLandmark?.properties.osm_type !== 'way') return
     const id = activeLandmark.properties.osm_id
     if (!Number.isSafeInteger(id) || id <= 0) return
@@ -1118,7 +1149,7 @@ export default function CityMap3D() {
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label><input type="checkbox" checked={showLandmarkVolumes} disabled={!ready || !showLandmarks} onChange={e => setShowLandmarkVolumes(e.target.checked)}/> Highlight landmark building volumes</label>
-        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Selected building ways can retrieve missing footprints from Overpass. Heights may be estimated; not detailed architectural replicas.</p>}
+        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Selected building ways can retrieve missing footprints from Overpass. Heights may be estimated; not detailed architectural replicas. Selecting Deekshabhoomi also displays an illustrative dome massing at zoom 16+.</p>}
         <p>{filtered.length} matching records</p>
         {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
