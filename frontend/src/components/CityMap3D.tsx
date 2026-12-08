@@ -782,6 +782,18 @@ export default function CityMap3D() {
       column(1.1,0.35,0.7,'#c4b49a',8)
       column(0.65,0.7,5,'#cbbba0',8)
       column(0.8,5,5.35,'#b6a58b',8)
+    } else if (showLandmarks && showLandmarkVolumes && activeLandmark?.properties.osm_id === 392786028) {
+      // Conceptual temple massing, not a measured architectural replica.
+      const [lon,lat] = activeLandmark.geometry.coordinates
+      const block = (w:number,d:number,base:number,height:number,color:string) => {
+        const ring = [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2],[-w/2,-d/2]].map(([x,y]) => [lon+x/(111320*Math.cos(lat*Math.PI/180)),lat+y/111320])
+        features.push({type:'Feature',properties:{base,height,color},geometry:{type:'Polygon',coordinates:[ring]}})
+      }
+      block(38,32,0,1.5,'#b8b6ae')
+      block(30,24,1.5,9,'#e7e4db')
+      block(34,28,9,10,'#d2cec2')
+      block(25,19,10,12,'#e8e5dc')
+      block(17,13,12,14,'#d8d5cb')
     }
     const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
     const source = map.getSource('conceptual-landmark') as maplibregl.GeoJSONSource | undefined
@@ -1163,7 +1175,7 @@ export default function CityMap3D() {
         <label>Search landmarks<input value={search} onChange={e => { setSearch(e.target.value); setActiveLandmark(null) }} placeholder="Landmark name or OSM ID"/></label>
         <label>Category<select value={category} onChange={e => { setCategory(e.target.value); setActiveLandmark(null) }}><option value="">All categories</option>{categories.map(c => <option key={c}>{c}</option>)}</select></label>
         <label><input type="checkbox" checked={showLandmarkVolumes} disabled={!ready || !showLandmarks} onChange={e => setShowLandmarkVolumes(e.target.checked)}/> Highlight landmark building volumes</label>
-        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Selected building ways can retrieve missing footprints from Overpass. Heights may be estimated; not detailed architectural replicas. Selecting Deekshabhoomi or Zero Mile Stone also displays conceptual landmark geometry at zoom 16+.</p>}
+        {showLandmarkVolumes && <p>Matches loaded OSM building footprints by way/relation ID or exact name. Selected building ways can retrieve missing footprints from Overpass. Heights may be estimated; not detailed architectural replicas. Selecting Deekshabhoomi, Zero Mile Stone or Dragon Palace Temple also displays conceptual landmark geometry at zoom 16+.</p>}
         <p>{filtered.length} matching records</p>
         {(search || category) && <button onClick={() => {setSearch(''); setCategory(''); setActiveLandmark(null)}}>Clear filters</button>}
         {(search || category) && filtered.length === 0 && <p>No matching landmarks in the available OSM dataset.</p>}
