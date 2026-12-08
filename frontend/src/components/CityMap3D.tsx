@@ -207,29 +207,40 @@ export default function CityMap3D() {
       map.addLayer({id,type:'circle',source:id,minzoom:14,paint:{'circle-radius':3,'circle-color':'#f8fafc'}})
     }
     const source = map.getSource(id) as maplibregl.GeoJSONSource
+    const prepared = selected.map(f => {
+      const coords = f.geometry.coordinates
+      const metric = frame.roads[String(f.properties?.edge_id)]
+      const speed = metric.congestion === 'severe' ? 0.08 : metric.congestion === 'moderate' ? 0.15 : 0.25
+      const bearings = coords.slice(0,-1).map((p,j) => Math.atan2(
+        (coords[j+1][0]-p[0])*Math.cos(p[1]*Math.PI/180),
+        coords[j+1][1]-p[1]
+      )*180/Math.PI)
+      return {coords,speed,bearings}
+    })
     let previous = performance.now()
     const render = () => {
       const now = performance.now()
       if (trafficPlaying) vehicleClock.current += Math.min(0.25,(now-previous)/1000)*trafficPlaybackSpeed
       previous = now
       const elapsed = vehicleClock.current
-      const features: GeoJSON.Feature<GeoJSON.Point>[] = selected.map((f,i) => {
-        const coords = f.geometry.coordinates
-        const metric = frame.roads[String(f.properties?.edge_id)]
-        const speed = metric.congestion === 'severe' ? 0.08 : metric.congestion === 'moderate' ? 0.15 : 0.25
+      if (document.hidden || map.getZoom() < 14 || !map.getLayer(id)) return
+      const features: GeoJSON.Feature<GeoJSON.Point>[] = prepared.map(({coords,speed,bearings},i) => {
         const position = ((elapsed * speed + i * 0.618) % 1) * (coords.length - 1)
         const j = Math.min(coords.length - 2, Math.floor(position))
         const t = position - j
-        const dx = (coords[j+1][0]-coords[j][0])*Math.cos(coords[j][1]*Math.PI/180)
-        const dy = coords[j+1][1]-coords[j][1]
-        const bearing = Math.atan2(dx,dy)*180/Math.PI
+        const bearing = bearings[j]
         return {type:'Feature',properties:{illustrative:true,bearing},geometry:{type:'Point',coordinates:[coords[j][0]+(coords[j+1][0]-coords[j][0])*t,coords[j][1]+(coords[j+1][1]-coords[j][1])*t]}}
       })
       source.setData({type:'FeatureCollection',features})
     }
     render()
     const timer = trafficPlaying ? window.setInterval(render, 125) : undefined
+    const refresh = () => { if (!trafficPlaying) render() }
+    map.on('zoomend',refresh)
+    document.addEventListener('visibilitychange',refresh)
     return () => {
+      map.off('zoomend',refresh)
+      document.removeEventListener('visibilitychange',refresh)
       if (timer !== undefined) window.clearInterval(timer)
       if (map.getLayer(id)) map.removeLayer(id)
       if (map.getSource(id)) map.removeSource(id)
