@@ -874,7 +874,22 @@ export default function CityMap3D() {
           }
           if (canopies.length>=1800) break
         }
-        const collection: GeoJSON.FeatureCollection = {type:'FeatureCollection',features:[...features,...canopies]}
+        // Illustrative tree volumes, not surveyed tree locations or heights.
+        const treeVolumes: GeoJSON.Feature[] = []
+        for (const canopy of canopies) {
+          if (canopy.geometry.type !== 'Point') continue
+          const [lon,lat] = canopy.geometry.coordinates
+          const variant = Number(canopy.properties?.variant ?? 0)
+          const height = 5 + variant * 1.5
+          const ring = (radius: number) => Array.from({length:13}, (_,i) => {
+            const angle = (i % 12) * Math.PI / 6
+            return [lon + Math.cos(angle)*radius/(111320*Math.cos(lat*Math.PI/180)), lat + Math.sin(angle)*radius/111320]
+          })
+          treeVolumes.push({type:'Feature',properties:{kind:'tree-trunk',base:0,height:height*0.45},geometry:{type:'Polygon',coordinates:[ring(0.25)]}})
+          treeVolumes.push({type:'Feature',properties:{kind:'tree-crown',variant,base:height*0.35,height:height*0.8},geometry:{type:'Polygon',coordinates:[ring(2.2+variant*0.4)]}})
+          treeVolumes.push({type:'Feature',properties:{kind:'tree-top',variant,base:height*0.8,height},geometry:{type:'Polygon',coordinates:[ring(1.4+variant*0.25)]}})
+        }
+        const collection: GeoJSON.FeatureCollection = {type:'FeatureCollection',features:[...features,...canopies,...treeVolumes]}
         const source = map.getSource('city-geography') as maplibregl.GeoJSONSource | undefined
         if (source) source.setData(collection)
         else {
@@ -883,7 +898,9 @@ export default function CityMap3D() {
           map.addLayer({id:'city-geography-shorelines',type:'line',source:'city-geography',minzoom:14,filter:['==',['get','kind'],'water'],paint:{'line-color':'#477e91','line-width':['interpolate',['linear'],['zoom'],14,0.7,19,2],'line-opacity':0.8}},'3d-buildings')
           map.addLayer({id:'city-geography-road-casing',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#817e75','line-width':['interpolate',['linear'],['zoom'],13,1.5,17,['match',['get','highway'],'trunk',7,'primary',6,'secondary',5,4],19,['match',['get','highway'],'trunk',12,'primary',10,'secondary',8,6]],'line-opacity':0.65}},'3d-buildings')
           map.addLayer({id:'city-geography-roads',type:'line',source:'city-geography',filter:['==',['get','kind'],'road'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','highway'],'trunk','#555b60','primary','#64696c','secondary','#747879','#858887'],'line-width':['interpolate',['linear'],['zoom'],13,1,17,['match',['get','highway'],'trunk',8,'primary',7,'secondary',6,4],19,['match',['get','highway'],'trunk',15,'primary',13,'secondary',10,7]],'line-opacity':0.95}},'3d-buildings')
-          map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,2.5,17,6,19,12],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
+          map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,maxzoom:16,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,2.5,17,6,19,12],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
+          map.addLayer({id:'city-geography-tree-trunks',type:'fill-extrusion',source:'city-geography',minzoom:16,filter:['==',['get','kind'],'tree-trunk'],paint:{'fill-extrusion-color':'#78634c','fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','height'],'fill-extrusion-opacity':1}},'3d-buildings')
+          map.addLayer({id:'city-geography-tree-crowns',type:'fill-extrusion',source:'city-geography',minzoom:16,filter:['in',['get','kind'],['literal',['tree-crown','tree-top']]],paint:{'fill-extrusion-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'fill-extrusion-base':['get','base'],'fill-extrusion-height':['get','height'],'fill-extrusion-opacity':1}},'3d-buildings')
           map.addLayer({id:'city-geography-road-markings',type:'line',source:'city-geography',minzoom:17,filter:['all',['==',['get','kind'],'road'],['in',['get','highway'],['literal',['trunk','primary','secondary']]]],paint:{'line-color':'#f4f0dc','line-width':['interpolate',['linear'],['zoom'],17,0.7,19,1.3],'line-dasharray':[3,3],'line-opacity':0.8}},'3d-buildings')
         }
         setGeographyStatus((geographySource === 'Live OpenStreetMap' ? '' : geographySource + ' · ') + features.length + ' geographic features loaded' + (canopies.length ? ' · ' + canopies.length + ' illustrative canopy markers' : ''))
