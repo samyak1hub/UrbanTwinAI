@@ -27,6 +27,33 @@ def forecast_replay(date: str = '2024-12-30'):
 
 # Reuse the bounded fetch/cache lifecycle, with weather-specific validation.
 class WeatherService(AirQualityService):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.last_good = None
+        self.last_good_at = 0
+
+    def get(self):
+        import copy
+        import logging
+        from urllib.error import HTTPError
+        with self.lock:
+            now = self.clock()
+            if self.cached is not None and now < self.expires:
+                return copy.deepcopy(self.cached)
+            try:
+                self.cached = self.normalize(self.fetch())
+                self.last_good = copy.deepcopy(self.cached)
+                self.last_good_at = self.clock()
+                self.expires = self.clock() + 900
+            except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
+                rate_limited = isinstance(exc, HTTPError) and exc.code == 429
+                logging.getLogger(__name__).warning('Regional weather failure: %s: %s', type(exc).__name__, str(exc)[:200])
+                self.expires = self.clock() + (900 if rate_limited else 60)
+                self.cached = dict(status='unavailable', source='Open-Meteo', observed=False)
+                if self.last_good is not None and self.clock() - self.last_good_at <= 1800:
+                    self.cached['last_available_time'] = self.last_good['time']
+            return copy.deepcopy(self.cached)
+
     @staticmethod
     def _fetch():
         from urllib.parse import urlencode
@@ -43,7 +70,7 @@ class WeatherService(AirQualityService):
                     raw = response.read(262145)
                 break
             except OSError as exc:
-                if attempt or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429):
+                if attempt or (isinstance(exc, HTTPError) and exc.code < 500):
                     raise
                 time.sleep(0.5)
         if len(raw) > 262144:
@@ -88,5 +115,5 @@ def weather(response: Response):
     if result['status'] == 'unavailable':
         response.status_code = 503
         response.headers['Retry-After'] = '60'
-        return dict(status='unavailable', source='Open-Meteo', observed=False)
+        return result
     return result
