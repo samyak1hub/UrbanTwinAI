@@ -152,8 +152,16 @@ const assert = require('node:assert/strict');
     console.log('PASS: Solar date, daytime, nighttime and lighting reset');
     const geography = map.getByRole('checkbox', {name:'Roads, water, parks and vegetation'});
     await page.route('https://overpass-api.de/api/interpreter', route => route.fulfill({json:{elements:[{id:1,tags:{highway:'primary'},geometry:[{lat:21.14,lon:79.08},{lat:21.15,lon:79.09}]}]}}));
+    const snapshotUrl = '**/data/nagpur-geography.json';
+    await page.route(snapshotUrl, route => route.fulfill({json:{elements:[{id:2,tags:{highway:'primary'},geometry:[{lat:21.14,lon:79.08},{lat:21.15,lon:79.09}]}]}}));
+    await geography.check();
+    await map.getByText('Bundled OSM snapshot (limited coverage) · 1 geographic features loaded', {exact:true}).waitFor();
+    await geography.uncheck();
+    await page.unroute(snapshotUrl);
+    await page.route(snapshotUrl, route => route.fulfill({status:404,body:''}));
     await geography.check();
     await map.getByText('1 geographic features loaded', {exact:true}).waitFor();
+    await page.unroute(snapshotUrl);
     await geography.uncheck();
     console.log('PASS: Geographic overlay loading and toggle');
 
