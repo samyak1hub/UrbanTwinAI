@@ -38,6 +38,10 @@ using simulated traffic observations.
 - Automated regression testing
 - Containerized cloud deployment
 
+## Regional environmental visualization
+
+The 3D explorer includes regional modeled air quality, pollutant trends, weather indicators and a north-up wind-origin compass. Weather uses Open-Meteo with a MET Norway fallback; fallback live validation remains outstanding. These are regional model outputs, not street-level measurements or station observations.
+
 ## Engineering Highlights
 
 | Metric | Result |
@@ -166,7 +170,7 @@ Final remote CI validation:
 |---|---|
 | Urban digital twin foundation | Implemented |
 | Traffic AI intelligence | Implemented |
-| Environmental AI intelligence | Planned |
+| Environmental AI intelligence | Regional modeled air quality and weather implemented |
 | Flood risk prediction | Planned |
 | Energy intelligence | Planned |
 | Satellite intelligence | Planned |
