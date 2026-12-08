@@ -1717,6 +1717,21 @@ export default function CityMap3D() {
             <dd>{selected.osm_id}</dd>
           </dl>
 
+          {selectedFootprint && Number.isFinite(selectedFootprint.area) && selectedFootprint.area > 0 && (
+            <section aria-label="Illustrative rooftop solar potential">
+              <h4>Rooftop solar scenario</h4>
+              <dl>
+                <dt>Assumed usable roof area (50%)</dt>
+                <dd>{(selectedFootprint.area * 0.5).toFixed(1)} m²</dd>
+                <dt>Illustrative installed capacity</dt>
+                <dd>{(selectedFootprint.area * 0.5 * 0.2).toFixed(2)} kWp</dd>
+                <dt>Illustrative daily generation</dt>
+                <dd>{(selectedFootprint.area * 0.5 * 0.2 * 5 * 0.8).toFixed(1)} kWh/day</dd>
+              </dl>
+              <p>Assumes horizontal roof area equals footprint, 50% usable area, 200 Wp/m², 5 equivalent peak-sun hours/day and 80% performance ratio. Not a measured or weather-based forecast; roof slope, shading, structural suitability and local restrictions are not assessed.</p>
+            </section>
+          )}
+
           <p className="inspector-note">
             Building heights may be estimated.
           </p>
