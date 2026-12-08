@@ -117,6 +117,7 @@ export default function CityMap3D() {
   const [trafficMinute, setTrafficMinute] = useState(0)
   const [trafficPlaying, setTrafficPlaying] = useState(false)
   const [showVehicles, setShowVehicles] = useState(false)
+  const vehicleClock = useRef(0)
   const [trafficPlaybackSpeed, setTrafficPlaybackSpeed] = useState(1)
   const [trafficData, setTrafficData] = useState<{network: GeoJSON.FeatureCollection<GeoJSON.LineString>; frames: {begin:number;end:number;roads:Record<string,{congestion:string}>}[]} | null>(null)
   useEffect(() => {
@@ -185,10 +186,33 @@ export default function CityMap3D() {
     const stride = Math.max(1, Math.ceil(routes.length / 120))
     const selected = routes.filter((_, i) => i % stride === 0).slice(0,120)
     map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}})
-    map.addLayer({id,type:'circle',source:id, minzoom:14, paint:{'circle-radius':3,'circle-color':'#f8fafc','circle-stroke-color':'#334155','circle-stroke-width':1}})
+    const imageId = 'schematic-car-icon'
+    const canvas = document.createElement('canvas')
+    canvas.width = 24
+    canvas.height = 40
+    const ctx = canvas.getContext('2d')
+    if (ctx && !map.hasImage(imageId)) {
+      ctx.fillStyle = '#334155'
+      ctx.fillRect(2,2,20,36)
+      ctx.fillStyle = '#f8fafc'
+      ctx.fillRect(4,4,16,32)
+      ctx.fillStyle = '#64748b'
+      ctx.fillRect(6,10,12,7)
+      ctx.fillRect(6,25,12,5)
+      map.addImage(imageId,ctx.getImageData(0,0,24,40),{pixelRatio:2})
+    }
+    if (map.hasImage(imageId)) {
+      map.addLayer({id,type:'symbol',source:id,minzoom:14,layout:{'icon-image':imageId,'icon-size':0.75,'icon-rotate':['get','bearing'],'icon-rotation-alignment':'map','icon-pitch-alignment':'map','icon-allow-overlap':true,'icon-ignore-placement':true}})
+    } else {
+      map.addLayer({id,type:'circle',source:id,minzoom:14,paint:{'circle-radius':3,'circle-color':'#f8fafc'}})
+    }
     const source = map.getSource(id) as maplibregl.GeoJSONSource
+    let previous = performance.now()
     const render = () => {
-      const elapsed = trafficMinute + (trafficPlaying ? performance.now() / 1000 * trafficPlaybackSpeed : 0)
+      const now = performance.now()
+      if (trafficPlaying) vehicleClock.current += Math.min(0.25,(now-previous)/1000)*trafficPlaybackSpeed
+      previous = now
+      const elapsed = vehicleClock.current
       const features: GeoJSON.Feature<GeoJSON.Point>[] = selected.map((f,i) => {
         const coords = f.geometry.coordinates
         const metric = frame.roads[String(f.properties?.edge_id)]
@@ -196,7 +220,10 @@ export default function CityMap3D() {
         const position = ((elapsed * speed + i * 0.618) % 1) * (coords.length - 1)
         const j = Math.min(coords.length - 2, Math.floor(position))
         const t = position - j
-        return {type:'Feature',properties:{illustrative:true},geometry:{type:'Point',coordinates:[coords[j][0]+(coords[j+1][0]-coords[j][0])*t,coords[j][1]+(coords[j+1][1]-coords[j][1])*t]}}
+        const dx = (coords[j+1][0]-coords[j][0])*Math.cos(coords[j][1]*Math.PI/180)
+        const dy = coords[j+1][1]-coords[j][1]
+        const bearing = Math.atan2(dx,dy)*180/Math.PI
+        return {type:'Feature',properties:{illustrative:true,bearing},geometry:{type:'Point',coordinates:[coords[j][0]+(coords[j+1][0]-coords[j][0])*t,coords[j][1]+(coords[j+1][1]-coords[j][1])*t]}}
       })
       source.setData({type:'FeatureCollection',features})
     }
