@@ -1,0 +1,40 @@
+name: Import verified Nagpur geography snapshot
+on:
+  push:
+    branches: [feature/bundled-geography]
+    paths: ['.github/workflows/import-geography-snapshot.yml']
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  import:
+    if: github.ref == 'refs/heads/feature/bundled-geography'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: nagpur-geography
+          run-id: 48020402821
+          github-token: ${{ github.token }}
+          path: frontend/public/data
+      - name: Validate and commit snapshot
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path('frontend/public/data/nagpur-geography.json')
+          data = json.loads(p.read_text())
+          assert not data.get('remark')
+          ways = data['elements']
+          assert 0 < len(ways) <= 2500
+          assert all(w['type'] == 'way' and isinstance(w['id'], int) and len(w['geometry']) >= 2 for w in ways)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add frontend/public/data/nagpur-geography.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Bundle verified Nagpur geographic snapshot'
+            git push origin HEAD:feature/bundled-geography
+          fi
