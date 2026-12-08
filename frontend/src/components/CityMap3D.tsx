@@ -806,6 +806,11 @@ export default function CityMap3D() {
       block(-19,0,14,19,8,9,'#786b60')
       block(19,0,14,19,8,9,'#786b60')
       block(0,0,8,8,12,16,'#c7ad94')
+    } else if (showLandmarks && showLandmarkVolumes && activeLandmark?.properties.osm_id === 779091475) {
+      // Simplified illustrative civic building massing, not measured geometry.
+      const [lon,lat] = activeLandmark.geometry.coordinates
+      const ring = [[-24,-12],[24,-12],[24,12],[-24,12],[-24,-12]].map(([x,y]) => [lon+x/(111320*Math.cos(lat*Math.PI/180)),lat+y/111320])
+      features.push({type:'Feature',properties:{base:0,height:12,color:'#d3c6b2'},geometry:{type:'Polygon',coordinates:[ring]}})
     }
     const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features}
     const source = map.getSource('conceptual-landmark') as maplibregl.GeoJSONSource | undefined
