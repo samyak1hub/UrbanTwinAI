@@ -1635,6 +1635,7 @@ export default function CityMap3D() {
       <div className="spatial-canvas">
       <p role="status">{status}</p>
 
+      <div style={{position:"relative"}}>
       <div
         ref={container}
         style={{
@@ -1644,6 +1645,18 @@ export default function CityMap3D() {
           overflow: 'hidden'
         }}
       />
+      {showWeather && <div aria-label="Regional wind compass" style={{position:'absolute',top:12,left:12,zIndex:2,pointerEvents:'none',background:'#20372e',color:'#f5f4ef',border:'1px solid #718579',borderRadius:4,padding:8,textAlign:'center',maxWidth:150,fontSize:12}}>
+        <strong>Regional wind</strong>
+        {(() => {
+          const direction = weather?.values.wind_direction_10m
+          const speed = weather?.values.wind_speed_10m
+          const valid = typeof direction === 'number' && Number.isFinite(direction) && direction >= 0 && direction <= 360
+          const calm = speed === 0
+          const compass = valid ? ['N','NE','E','SE','S','SW','W','NW'][Math.round(direction / 45) % 8] : 'Unavailable'
+          return <><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label={calm?'Calm wind':valid?'Wind from '+compass:'Wind direction unavailable'} style={{display:'block',margin:'4px auto'}}><circle cx="42" cy="42" r="29" fill="none" stroke="currentColor" opacity=".6"/><g fill="currentColor" fontSize="10" textAnchor="middle"><text x="42" y="10">N</text><text x="78" y="45">E</text><text x="42" y="82">S</text><text x="6" y="45">W</text></g>{valid && !calm && <g transform={'rotate('+direction+' 42 42)'}><path d="M42 18 L34 33 L42 28 L50 33 Z" fill="#c4a5ff"/><path d="M42 28 V60" stroke="#c4a5ff" strokeWidth="3"/></g>}</svg><div>{calm?'Calm':valid?'From '+compass:weatherStatus || 'Unavailable'}</div><div>{typeof speed==='number' && Number.isFinite(speed)?speed.toFixed(1)+' km/h':'Speed unavailable'}</div><small>North-up · modeled</small></>
+        })()}
+      </div>}
+      </div>
 
       <div className="height-legend">
         {material === 'height' ? <><strong>Building height</strong>
