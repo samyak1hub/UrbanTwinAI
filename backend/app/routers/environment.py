@@ -31,12 +31,21 @@ class WeatherService(AirQualityService):
     def _fetch():
         from urllib.parse import urlencode
         from urllib.request import urlopen
+        from urllib.error import HTTPError
         import json
+        import time
         url = 'https://api.open-meteo.com/v1/forecast?' + urlencode(dict(
-            latitude=21.1458, longitude=79.0882, timezone='GMT',
+            latitude=21.1458, longitude=79.0882, timezone='GMT', wind_speed_unit='kmh', temperature_unit='celsius', precipitation_unit='mm',
             current='temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation'))
-        with urlopen(url, timeout=8) as response:
-            raw = response.read(262145)
+        for attempt in range(2):
+            try:
+                with urlopen(url, timeout=5) as response:
+                    raw = response.read(262145)
+                break
+            except OSError as exc:
+                if attempt or (isinstance(exc, HTTPError) and exc.code < 500 and exc.code != 429):
+                    raise
+                time.sleep(0.5)
         if len(raw) > 262144:
             raise ValueError('Oversized response')
         return json.loads(raw)
@@ -58,10 +67,8 @@ class WeatherService(AirQualityService):
         values, units = {}, {}
         for key, (unit, low, high) in fields.items():
             value = current.get(key)
-            if data['current_units'].get(key) != unit:
-                raise ValueError('Invalid unit')
-            if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high):
-                raise ValueError('Invalid weather value')
+            if data['current_units'].get(key) != unit or (value is not None and (type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high)):
+                value = None
             values[key], units[key] = value, unit
         if all(value is None for value in values.values()):
             raise ValueError('No weather values')
