@@ -1,3 +1,4 @@
+import RooftopHourlyGeneration from './RooftopHourlyGeneration'
 import { useState } from 'react'
 
 const defaults = {
@@ -49,6 +50,8 @@ export default function RooftopSolarScenario({ footprintArea }: { footprintArea:
         <dd>{dailyGeneration.toFixed(1)} kWh/day</dd>
       </dl>
       <p>The scenario uses the building footprint as horizontal roof area and the peak-sun hours you select. Roof slope, shading, structural suitability and local restrictions are outside this estimate.</p>
+      <RooftopHourlyGeneration key={capacity + "/" + assumptions.performancePercent}
+        capacity={capacity} ratio={assumptions.performancePercent / 100} />
     </section>
   )
 }
