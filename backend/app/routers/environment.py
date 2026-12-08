@@ -29,6 +29,7 @@ def forecast_replay(date: str = '2024-12-30'):
 class WeatherService(AirQualityService):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.primary_retry_at = 0
         self.last_good = None
         self.last_good_at = 0
 
@@ -41,7 +42,15 @@ class WeatherService(AirQualityService):
             if self.cached is not None and now < self.expires:
                 return copy.deepcopy(self.cached)
             try:
-                self.cached = self.normalize(self.fetch())
+                try:
+                    if now < self.primary_retry_at:
+                        raise ValueError('Primary cooling down')
+                    self.cached = self.normalize(self.fetch())
+                except (OSError, ValueError, TypeError, KeyError, OverflowError) as primary:
+                    if isinstance(primary, HTTPError) and primary.code == 429:
+                        self.primary_retry_at = self.clock() + 900
+                    logging.getLogger(__name__).warning('Primary weather failure: %s', type(primary).__name__)
+                    self.cached = self._fallback()
                 self.last_good = copy.deepcopy(self.cached)
                 self.last_good_at = self.clock()
                 self.expires = self.clock() + 900
@@ -49,10 +58,43 @@ class WeatherService(AirQualityService):
                 rate_limited = isinstance(exc, HTTPError) and exc.code == 429
                 logging.getLogger(__name__).warning('Regional weather failure: %s: %s', type(exc).__name__, str(exc)[:200])
                 self.expires = self.clock() + (900 if rate_limited else 60)
-                self.cached = dict(status='unavailable', source='Open-Meteo', observed=False)
+                self.cached = dict(status='unavailable', source='Open-Meteo / MET Norway', observed=False)
                 if self.last_good is not None and self.clock() - self.last_good_at <= 1800:
                     self.cached['last_available_time'] = self.last_good['time']
             return copy.deepcopy(self.cached)
+
+    @staticmethod
+    def _fallback():
+        import json
+        from datetime import datetime, timezone
+        from urllib.request import Request, urlopen
+        url = 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=21.1458&lon=79.0882'
+        request = Request(url, headers={'User-Agent': 'UrbanTwinAI/1.0 (https://github.com/samyak1hub/UrbanTwinAI)'})
+        with urlopen(request, timeout=5) as response:
+            raw = response.read(1048577)
+        if len(raw) > 1048576:
+            raise ValueError('Oversized fallback response')
+        payload = json.loads(raw)
+        lon, lat = payload['geometry']['coordinates'][:2]
+        props = payload['properties']
+        now = datetime.now(timezone.utc)
+        frames = [(datetime.fromisoformat(f['time'].replace('Z', '+00:00')), f) for f in props['timeseries']]
+        stamp, frame = min(frames, key=lambda pair: abs((pair[0]-now).total_seconds()))
+        if abs((stamp-now).total_seconds()) > 5400:
+            raise ValueError('Fallback model time too distant')
+        details = frame['data']['instant']['details']
+        units = props['meta']['units']
+        speed = details.get('wind_speed')
+        current = dict(time=stamp.astimezone(timezone.utc).replace(tzinfo=None).isoformat(), interval=3600,
+                       temperature_2m=details.get('air_temperature') if units.get('air_temperature') == 'celsius' else None,
+                       relative_humidity_2m=details.get('relative_humidity') if units.get('relative_humidity') == '%' else None,
+                       wind_speed_10m=speed*3.6 if type(speed) in (int,float) and units.get('wind_speed') == 'm/s' else None,
+                       wind_direction_10m=details.get('wind_from_direction') if units.get('wind_from_direction') == 'degrees' else None,
+                       precipitation=None)
+        result = WeatherService.normalize(dict(latitude=lat, longitude=lon, utc_offset_seconds=0, current=current,
+            current_units=dict(temperature_2m='°C', relative_humidity_2m='%', wind_speed_10m='km/h', wind_direction_10m='°', precipitation='mm')))
+        result['source'] = 'MET Norway / Locationforecast'
+        return result
 
     @staticmethod
     def _fetch():
