@@ -117,13 +117,22 @@ export default function CityMap3D() {
   useEffect(() => {
     if (!showWeather) return
     const controller = new AbortController()
-    fetch('/api/v1/environment/weather', {signal:controller.signal}).then(async response => {
-      if (!response.ok) throw new Error('Unavailable')
-      const data = await response.json()
-      if (data.status !== 'available' || !Number.isFinite(Date.parse(data.time)) || !data.values || !data.units || !Number.isFinite(data.interval_seconds)) throw new Error('Invalid weather')
-      if (!controller.signal.aborted) {setWeather(data);setWeatherStatus('Regional weather model available')}
-    }).catch(()=>{if (!controller.signal.aborted) {setWeather(null);setWeatherStatus('Weather data unavailable')}})
-    return ()=>controller.abort()
+    let timer: ReturnType<typeof setTimeout>
+    const refresh = async () => {
+      try {
+        const response = await fetch('/api/v1/environment/weather', {signal:controller.signal})
+        if (!response.ok) throw new Error('Unavailable')
+        const data = await response.json()
+        if (data.status !== 'available' || typeof data.source !== 'string' || !Number.isFinite(Date.parse(data.time)) || !data.values || !data.units || !Number.isFinite(data.interval_seconds) || data.interval_seconds <= 0) throw new Error('Invalid weather')
+        if (!controller.signal.aborted) {setWeather(data);setWeatherStatus('Regional weather model available · refreshes every 15 minutes')}
+      } catch {
+        if (!controller.signal.aborted) {setWeather(null);setWeatherStatus('Weather data unavailable · automatic retry in 15 minutes')}
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 900000)
+      }
+    }
+    void refresh()
+    return () => {controller.abort();clearTimeout(timer)}
   },[showWeather])
   const [showEnvironment, setShowEnvironment] = useState(false)
   const [environment, setEnvironment] = useState<{unit:string; frames:{time:string; values:Record<string,number|null>}[]}|null>(null)
