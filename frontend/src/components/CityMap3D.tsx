@@ -338,6 +338,18 @@ export default function CityMap3D() {
   const [showContours, setShowContours] = useState(false)
   const [contourInterval, setContourInterval] = useState(10)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
+  const solarSummary = useMemo(() => {
+    const counts = [0, 0, 0, 0]
+    let total = 0, valid = 0
+    for (const feature of visibleBuildings) {
+      const capacity = feature.properties?.solar_kwp
+      if (typeof capacity !== 'number' || !Number.isFinite(capacity) || capacity <= 0) continue
+      total += capacity
+      valid++
+      counts[capacity < 10 ? 0 : capacity < 50 ? 1 : capacity < 100 ? 2 : 3]++
+    }
+    return {counts, total, valid}
+  }, [visibleBuildings])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
   const [architectureStatus, setArchitectureStatus] = useState('Waiting for map')
@@ -1684,6 +1696,22 @@ export default function CityMap3D() {
       </div>}
       </div>
 
+      {material === 'solar' && <section aria-label="Loaded building solar capacity statistics">
+        <h3>Loaded building solar capacity</h3>
+        <dl>
+          <dt>Illustrative total capacity</dt>
+          <dd>{solarSummary.valid ? solarSummary.total.toLocaleString('en-IN', {maximumFractionDigits:1}) + ' kWp' : 'Unavailable'}</dd>
+          <dt>Valid capacity estimates</dt>
+          <dd>{solarSummary.valid.toLocaleString()} / {visibleBuildings.length.toLocaleString()} loaded buildings</dd>
+          <dt>High-capacity candidates (100+ kWp)</dt>
+          <dd>{solarSummary.counts[3].toLocaleString()}</dd>
+        </dl>
+        {['Below 10', '10 to below 50', '50 to below 100', '100+'].map((label, i) => <div key={label}>
+          <span>{label} kWp: {solarSummary.counts[i].toLocaleString()} buildings </span>
+          <meter min={0} max={Math.max(1, solarSummary.valid)} value={solarSummary.counts[i]} aria-label={label + ' kWp building count'} />
+        </div>)}
+        <p>Statistics cover loaded footprints, including buffered map tiles, not the whole city or strictly the visible viewport. Assumes 50% usable footprint and 200 Wp/m²; high capacity does not establish roof suitability.</p>
+      </section>}
       <div className="height-legend">
         {material === 'solar' ? <><strong>Illustrative rooftop capacity (kWp)</strong>{[['#d9d4a4','Below 10'],['#b4a04b','10–49.9'],['#827027','50–99.9'],['#514619','100+'],['#999999','Unavailable']].map(([color,label])=><span key={label}><i style={{background:color}}/> {label}</span>)}<small>50% usable footprint · 200 Wp/m² · no shading assessment</small></> : material === 'height' ? <><strong>Building height</strong>
         <span><i style={{background: '#b5b9a8'}}/> 0 m</span>
