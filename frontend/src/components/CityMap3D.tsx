@@ -886,7 +886,7 @@ export default function CityMap3D() {
           map.addLayer({id:'city-geography-canopies',type:'circle',source:'city-geography',minzoom:15,filter:['==',['get','kind'],'canopy'],paint:{'circle-color':['match',['get','variant'],0,'#527b43',1,'#698e50','#3e693e'],'circle-radius':['interpolate',['linear'],['zoom'],15,2.5,17,6,19,12],'circle-opacity':0.85,'circle-stroke-color':'#365c35','circle-stroke-width':0.6,'circle-pitch-alignment':'map','circle-pitch-scale':'map'}},'3d-buildings')
           map.addLayer({id:'city-geography-road-markings',type:'line',source:'city-geography',minzoom:17,filter:['all',['==',['get','kind'],'road'],['in',['get','highway'],['literal',['trunk','primary','secondary']]]],paint:{'line-color':'#f4f0dc','line-width':['interpolate',['linear'],['zoom'],17,0.7,19,1.3],'line-dasharray':[3,3],'line-opacity':0.8}},'3d-buildings')
         }
-        setGeographyStatus(geographySource + ' · ' + features.length + ' geographic features loaded' + (canopies.length ? ' · ' + canopies.length + ' illustrative canopy markers' : ''))
+        setGeographyStatus((geographySource === 'Live OpenStreetMap' ? '' : geographySource + ' · ') + features.length + ' geographic features loaded' + (canopies.length ? ' · ' + canopies.length + ' illustrative canopy markers' : ''))
       }).catch(() => {if (!controller.signal.aborted) setGeographyStatus('Geographic overlay unavailable; base map remains available. Hide and show the overlay to retry.')})
     return () => {
       controller.abort()
