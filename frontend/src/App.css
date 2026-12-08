@@ -665,6 +665,30 @@ footer {
   overflow-wrap: anywhere;
 }
 
+.rooftop-solar-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--ut-line, #dce2da);
+}
+
+.rooftop-solar-controls label {
+  display: grid;
+  gap: 6px;
+}
+
+.rooftop-solar-controls input {
+  width: 100%;
+  margin: 0;
+}
+
+.rooftop-solar-controls button {
+  justify-self: start;
+}
+
 .inspector-actions {
   display: flex;
   flex-wrap: wrap;
