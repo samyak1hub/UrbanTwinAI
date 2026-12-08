@@ -111,6 +111,8 @@ export default function CityMap3D() {
   const [terrainScale, setTerrainScale] = useState(1)
   const [terrainError, setTerrainError] = useState(false)
   const [terrainSample, setTerrainSample] = useState<number | null>(null)
+  const [showContours, setShowContours] = useState(false)
+  const [contourInterval, setContourInterval] = useState(10)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
@@ -1035,6 +1037,60 @@ export default function CityMap3D() {
     return () => { map.off('idle', sample); map.off('moveend', sample) }
   }, [ready, terrainEnabled, terrainScale])
 
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !terrainEnabled || !showContours) return
+    const id = 'terrain-contours'
+    const empty: GeoJSON.FeatureCollection = {type:'FeatureCollection',features:[]}
+    let lastKey = ''
+    const refresh = () => {
+      if (!map.getTerrain() || !map.isSourceLoaded('nagpur-elevation')) return
+      const c = map.getCenter()
+      const key = [c.lng.toFixed(4),c.lat.toFixed(4),map.getZoom().toFixed(1)].join(',')
+      if (key === lastKey) return
+      const features: GeoJSON.Feature<GeoJSON.LineString>[] = []
+      const n = 24, step = 0.00025
+      const points = Array.from({length:n+1}, (_,y) => Array.from({length:n+1}, (_,x) => {
+        const p: [number,number] = [c.lng+(x-n/2)*step,c.lat+(y-n/2)*step]
+        const h = map.queryTerrainElevation(p)
+        return {p,h:typeof h === 'number' && Number.isFinite(h) ? h/terrainScale : null}
+      }))
+      if (points.some(row => row.some(p => p.h === null))) return
+      lastKey = key
+      for (let y=0;y<n;y++) for (let x=0;x<n;x++) {
+        const corners = [points[y][x],points[y][x+1],points[y+1][x+1],points[y+1][x]]
+        for (const tri of [[0,1,2],[0,2,3]]) {
+          const v = tri.map(i=>corners[i])
+          const heights = v.map(p=>p.h as number)
+          const low = Math.min(...heights), high = Math.max(...heights)
+          for (let level=Math.ceil(low/contourInterval)*contourInterval;level<high;level+=contourInterval) {
+            const hits: number[][] = []
+            for (let j=0;j<3;j++) {
+              const k=(j+1)%3, h1=heights[j], h2=heights[k]
+              if ((h1<=level && h2>level)||(h2<=level && h1>level)) {
+                const t=(level-h1)/(h2-h1)
+                hits.push(v[j].p.map((p,i)=>p+t*(v[k].p[i]-p)))
+              }
+            }
+            if (hits.length===2 && features.length<6000) features.push({type:'Feature',properties:{elevation:level},geometry:{type:'LineString',coordinates:hits}})
+          }
+        }
+      }
+      ;(map.getSource(id) as maplibregl.GeoJSONSource | undefined)?.setData({type:'FeatureCollection',features})
+    }
+    map.addSource(id,{type:'geojson',data:empty})
+    map.addLayer({id,type:'line',source:id,paint:{'line-color':'#806c52','line-width':1.2,'line-opacity':0.8}},map.getLayer('3d-buildings')?'3d-buildings':undefined)
+    map.on('idle',refresh)
+    map.on('moveend',refresh)
+    refresh()
+    return () => {
+      map.off('idle',refresh); map.off('moveend',refresh)
+      if (map.getLayer(id)) map.removeLayer(id)
+      if (map.getSource(id)) map.removeSource(id)
+    }
+  }, [ready, terrainEnabled, showContours, contourInterval, terrainScale])
+
+
 
   useEffect(() => {
     const map = mapRef.current
@@ -1242,6 +1298,7 @@ export default function CityMap3D() {
           <h4>Terrain elevation</h4>
           <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
+          {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
           {terrainEnabled && <p>Map centre elevation estimate: {terrainSample === null ? 'Waiting for elevation tiles' : Math.round(terrainSample) + ' m'} (DEM preview)</p>}
           {terrainError && <p role="status">Elevation unavailable. Flat map restored; retry when connected.</p>}
           <p>Mapzen / AWS Open Data elevation. Visual preview only; not surveyed elevation or flood analysis.</p>
