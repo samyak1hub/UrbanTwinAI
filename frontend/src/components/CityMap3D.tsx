@@ -111,6 +111,28 @@ export default function CityMap3D() {
   const [terrainScale, setTerrainScale] = useState(1)
   const [terrainError, setTerrainError] = useState(false)
   const [terrainSample, setTerrainSample] = useState<number | null>(null)
+  const [showEnvironment, setShowEnvironment] = useState(false)
+  const [environment, setEnvironment] = useState<{time:string; unit:string; values:Record<string,number|null>}|null>(null)
+  const [environmentStatus, setEnvironmentStatus] = useState('')
+  useEffect(() => {
+    if (!showEnvironment) return
+    const controller = new AbortController()
+    fetch('/api/v1/environment/air-quality',{signal:controller.signal}).then(async response => {
+      if (!response.ok) throw new Error('Unavailable')
+      const p = await response.json() as {status:string; times:string[]; unit:string; pollutants:Record<string,(number|null)[]>}
+      if (p.status !== 'available' || !Array.isArray(p.times) || !p.times.length || !p.pollutants || typeof p.unit !== 'string') throw new Error('Invalid data')
+      const now = Date.now()
+      const valid = p.times.map((time,index)=>({time,index,distance:Math.abs(Date.parse(time)-now)})).filter(t=>Number.isFinite(t.distance)).sort((a,b)=>a.distance-b.distance)[0]
+      if (!valid) throw new Error('Invalid times')
+      const values:Record<string,number|null> = {}
+      for (const key of ['pm2_5','pm10','carbon_monoxide','nitrogen_dioxide','sulphur_dioxide','ozone']) {
+        const value = p.pollutants[key]?.[valid.index]
+        values[key] = typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+      }
+      if (!controller.signal.aborted) {setEnvironment({time:valid.time,unit:p.unit,values});setEnvironmentStatus('Regional model available')}
+    }).catch(()=>{if(!controller.signal.aborted){setEnvironment(null);setEnvironmentStatus('Environmental data unavailable')}})
+    return ()=>controller.abort()
+  },[showEnvironment])
   const [showFloodRisk, setShowFloodRisk] = useState(false)
   const [showTraffic, setShowTraffic] = useState(false)
   const [trafficStatus, setTrafficStatus] = useState('')
@@ -1473,6 +1495,8 @@ export default function CityMap3D() {
           <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
+          <label><input type="checkbox" checked={showEnvironment} onChange={e=>{setEnvironment(null);setEnvironmentStatus(e.target.checked?'Loading regional model…':'');setShowEnvironment(e.target.checked)}}/> Regional air quality</label>
+          {showEnvironment && <section aria-label="Regional air quality"><p role="status">{environmentStatus}</p><p>Open-Meteo / CAMS global · Approx. 45 km model resolution. Not street-level pollution, station observations or Indian AQI.</p>{environment && <><p>Model valid time: {new Date(environment.time).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p><dl>{[['pm2_5','PM2.5'],['pm10','PM10'],['carbon_monoxide','CO'],['nitrogen_dioxide','NO₂'],['sulphur_dioxide','SO₂'],['ozone','O₃']].map(([key,label])=><div key={key}><dt>{label}</dt><dd>{environment.values[key]?.toFixed(1) ?? 'Unavailable'} {environment.values[key] != null ? environment.unit : ''}</dd></div>)}</dl></>}</section>}
           <label><input type="checkbox" checked={showTraffic} disabled={!ready || showFloodRisk} onChange={e=>{setShowTraffic(e.target.checked); setTrafficPlaying(false); if(e.target.checked && !trafficData) setTrafficStatus('Loading simulation…')}}/> Show simulated traffic congestion</label>
           {showTraffic && <>{trafficData && !showFloodRisk && <><label>Simulation interval {trafficMinute + 1} / {trafficData.frames.length}<input aria-label="Simulation interval" type="range" min={0} max={trafficData.frames.length-1} value={trafficMinute} onChange={e=>{setTrafficPlaying(false); setTrafficMinute(Number(e.target.value))}}/></label><div><button type="button" disabled={trafficData.frames.length < 2} onClick={()=>{if(trafficPlaying){setTrafficPlaying(false)}else{if(trafficMinute >= trafficData.frames.length-1) setTrafficMinute(0); setTrafficPlaying(true)}}}>{trafficPlaying ? 'Pause' : 'Play'}</button> <button type="button" onClick={()=>{setTrafficPlaying(false); setTrafficMinute(0)}}>Restart</button></div><label>Playback speed <select value={trafficPlaybackSpeed} onChange={e=>setTrafficPlaybackSpeed(Number(e.target.value))}>{[0.5,1,2].map(speed=><option key={speed} value={speed}>{speed}×</option>)}</select></label><p>1× advances one simulation interval per second.</p><label><input type="checkbox" checked={showVehicles} onChange={e=>setShowVehicles(e.target.checked)}/> Illustrative moving vehicle markers</label>{showVehicles && <p>Up to 120 sampled road markers at zoom 14 or above. Motion is schematic, not individual SUMO trajectories or measured speeds.</p>}</>}<p role="status">{showFloodRisk ? 'Traffic hidden while flood overlay is active.' : trafficStatus}</p><p>SUMO replay; not live traffic. Green: smooth; amber: moderate; red: severe. Unmatched roads omitted.</p></>}
           <label><input type="checkbox" checked={showFloodRisk} disabled={!ready} onChange={e=>{setShowFloodRisk(e.target.checked); setTrafficPlaying(false)}}/> Show modeled flood susceptibility</label>
