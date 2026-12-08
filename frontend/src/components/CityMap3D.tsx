@@ -97,6 +97,9 @@ export default function CityMap3D() {
   const [material, setMaterial] = useState<'height' | 'stone' | 'clay' | 'architectural'>('architectural')
   const [lighting, setLighting] = useState<'day' | 'warm' | 'soft' | 'solar'>('day')
   const [solarHour, setSolarHour] = useState(12)
+  const [roofShare, setRoofShare] = useState(50)
+  const [peakSunHours, setPeakSunHours] = useState(5)
+  const [pvPerformance, setPvPerformance] = useState(80)
   const [solarDate, setSolarDate] = useState('2026-12-06')
   const solar = useMemo(() => solarPosition(solarDate, solarHour), [solarDate, solarHour])
   const sunPath = useMemo(() => Array.from({length: 97}, (_, i) => solarPosition(solarDate, i / 4)), [solarDate])
@@ -1720,15 +1723,23 @@ export default function CityMap3D() {
           {selectedFootprint && Number.isFinite(selectedFootprint.area) && selectedFootprint.area > 0 && (
             <section aria-label="Illustrative rooftop solar potential">
               <h4>Rooftop solar scenario</h4>
+              <label>Usable roof area · {roofShare}%<input type="range" min={10} max={90} step={5} value={roofShare} onChange={e=>setRoofShare(Number(e.target.value))}/></label>
+              <label>Peak-sun hours/day · {peakSunHours.toFixed(1)}<input type="range" min={1} max={8} step={0.5} value={peakSunHours} onChange={e=>setPeakSunHours(Number(e.target.value))}/></label>
+              <label>Performance ratio · {pvPerformance}%<input type="range" min={50} max={95} step={5} value={pvPerformance} onChange={e=>setPvPerformance(Number(e.target.value))}/></label>
+              <button type="button" onClick={()=>{setRoofShare(50);setPeakSunHours(5);setPvPerformance(80)}}>Reset solar assumptions</button>
               <dl>
-                <dt>Assumed usable roof area (50%)</dt>
-                <dd>{(selectedFootprint.area * 0.5).toFixed(1)} m²</dd>
+                <dt>Assumed usable roof area</dt>
+                <dd>{(selectedFootprint.area * roofShare / 100).toFixed(1)} m²</dd>
                 <dt>Illustrative installed capacity</dt>
-                <dd>{(selectedFootprint.area * 0.5 * 0.2).toFixed(2)} kWp</dd>
+                <dd>{(selectedFootprint.area * roofShare / 100 * 0.2).toFixed(2)} kWp</dd>
                 <dt>Illustrative daily generation</dt>
-                <dd>{(selectedFootprint.area * 0.5 * 0.2 * 5 * 0.8).toFixed(1)} kWh/day</dd>
+                <dd>{(selectedFootprint.area * roofShare / 100 * 0.2 * peakSunHours * pvPerformance / 100).toFixed(1)} kWh/day</dd>
               </dl>
-              <p>Assumes horizontal roof area equals footprint, 50% usable area, 200 Wp/m², 5 equivalent peak-sun hours/day and 80% performance ratio. Not a measured or weather-based forecast; roof slope, shading, structural suitability and local restrictions are not assessed.</p>
+              <figure style={{margin:'8px 0'}}>
+                <figcaption>Usable roof share</figcaption>
+                <meter min={0} max={100} value={roofShare} aria-label="Usable roof percentage"/>
+              </figure>
+              <p>Assumes horizontal roof area equals footprint and 200 Wp/m². User-selected peak-sun hours are hypothetical, not weather data. Roof slope, shading, structural suitability and local restrictions are not assessed.</p>
             </section>
           )}
 
