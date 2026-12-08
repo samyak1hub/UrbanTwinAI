@@ -4,7 +4,7 @@ import { MercatorCoordinate } from 'maplibre-gl'
 import type { CustomLayerInterface } from 'maplibre-gl'
 import { createArchitecturalGeometry } from './architecturalGeometry'
 
-export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}, sunPath: {elevation: number; azimuth: number}[] = [], center: [number, number] = [79.0882, 21.1458]): CustomLayerInterface {
+export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 'day' | 'warm' | 'soft' | 'solar' = 'day', solar = {elevation: 45, azimuth: 135}, sunPath: {elevation: number; azimuth: number}[] = [], center: [number, number] = [79.0882, 21.1458], groundOffsets?: ReadonlyMap<string, number>): CustomLayerInterface {
   const origin = MercatorCoordinate.fromLngLat([79.0882, 21.1458])
   const scale = origin.meterInMercatorCoordinateUnits()
   const transform = new Matrix4().makeTranslation(origin.x, origin.y, origin.z).scale(
@@ -167,6 +167,12 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
           if (count >= 1800) break
           const geometry = createArchitecturalGeometry(polygon, origin, height)
           if (!geometry) continue
+          // Optional local vertical offset in rendered metres, shared by roof equipment.
+          const ground = groundOffsets?.get(String(f.properties?.building_id)) ?? 0
+          if (Number.isFinite(ground) && ground !== 0) {
+            geometry.translate(0, 0, ground)
+            geometry.computeBoundingBox()
+          }
           const key = String(f.properties?.building_id ?? polygon[0]?.[0]?.join(',') ?? '')
           let hash = 0
           for (let i=0;i<key.length;i++) hash = (Math.imul(hash,31)+key.charCodeAt(i)) >>> 0
