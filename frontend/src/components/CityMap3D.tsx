@@ -589,6 +589,7 @@ export default function CityMap3D() {
         const baseBudget = Math.min(ceiling, map.getZoom() >= 18 ? 1800 : map.getZoom() >= 17 ? 1200 : 400)
         const budget = Math.max(1, Math.floor(baseBudget * (adaptiveQuality ? [0.4, 0.7, 1][qualityTier] : 1)))
         const groundOffsets = new Map<string, number>()
+        const terrainReady = !terrainEnabled || (map.getTerrain() && map.getSource('nagpur-elevation') && map.isSourceLoaded('nagpur-elevation'))
         const candidates = visibleBuildings.flatMap(f => {
           const polygons = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []
           if (!polygons.length || polygons.some(p => !p.length || p.some(r => r.length < 4 || r.some(v => !Number.isFinite(v[0]) || !Number.isFinite(v[1]) || Math.abs(v[1]) >= 85)))) return []
@@ -599,14 +600,15 @@ export default function CityMap3D() {
           const x = ring.reduce((sum,p) => sum+p[0],0)/ring.length
           const y = ring.reduce((sum,p) => sum+p[1],0)/ring.length
           if (!bounds.contains([x,y])) return []
-          if (terrainEnabled) {
-            if (!map.getTerrain() || !map.isSourceLoaded('nagpur-elevation')) return []
-            const ground = map.queryTerrainElevation([x,y])
-            if (typeof ground !== 'number' || !Number.isFinite(ground)) return []
-            groundOffsets.set(String(key), ground)
-          }
-          return [{f,key:String(key),distance:(x-center.lng)**2+(y-center.lat)**2}]
-        }).sort((a,b) => a.distance-b.distance).slice(0, budget)
+          return [{f,key:String(key),x,y,distance:(x-center.lng)**2+(y-center.lat)**2}]
+        }).sort((a,b) => a.distance-b.distance).slice(0, budget).filter(c => {
+          if (!terrainEnabled) return true
+          if (!terrainReady) return false
+          const ground = map.queryTerrainElevation([c.x,c.y])
+          if (typeof ground !== 'number' || !Number.isFinite(ground)) return false
+          groundOffsets.set(c.key, Math.round(ground * 10) / 10)
+          return true
+        })
         // Reuse GPU geometry when the selected building set has not changed.
         const nextKeys = JSON.stringify(candidates.map(c => [c.key, groundOffsets.get(c.key) ?? 0]).sort())
         if (activeKeys === nextKeys && map.getLayer(id)) return
