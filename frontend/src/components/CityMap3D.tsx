@@ -430,9 +430,9 @@ export default function CityMap3D() {
       return
     }
     const styles = [
-      {key: 'facade-residential-v2', wall: '#e5dfd2', glass: '#557787', columns: 2},
-      {key: 'facade-office-v2', wall: '#dce2e1', glass: '#456c83', columns: 4},
-      {key: 'facade-tower-v2', wall: '#c9d0d1', glass: '#365c75', columns: 4},
+      {key: 'facade-residential-v2', wall: '#e5dfd2', glass: '#647b83', columns: 2},
+      {key: 'facade-office-v2', wall: '#dce2e1', glass: '#536b75', columns: 4},
+      {key: 'facade-tower-v2', wall: '#c9d0d1', glass: '#455e6b', columns: 4},
     ]
     for (const style of styles) {
       if (map.hasImage(style.key)) continue
