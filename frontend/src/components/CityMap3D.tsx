@@ -111,6 +111,35 @@ export default function CityMap3D() {
   const [terrainScale, setTerrainScale] = useState(1)
   const [terrainError, setTerrainError] = useState(false)
   const [terrainSample, setTerrainSample] = useState<number | null>(null)
+  const [showFloodRisk, setShowFloodRisk] = useState(false)
+  const [floodStatus, setFloodStatus] = useState('')
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !showFloodRisk) return
+    const controller = new AbortController()
+    const id = 'flood-road-susceptibility'
+    setFloodStatus('Loading hypothetical scenario…')
+    const load = async (url: string) => {
+      const response = await fetch(url, {signal:controller.signal})
+      if (!response.ok) throw new Error('Dataset unavailable')
+      return response.json()
+    }
+    void Promise.all([load('/data/traffic_roads.geojson'),load('/api/v1/flood/scenario?intensity_mm_h=50&duration_minutes=120&drainage_mm_h=10&runoff_coefficient=0.8')]).then(([network, scenario]) => {
+      if (controller.signal.aborted) return
+      const scores = new Map<string,number>(scenario.roads.filter((r: {score: unknown}) => typeof r.score === 'number' && Number.isFinite(r.score)).map((r: {road_id:string;score:number}) => [r.road_id,r.score]))
+      const features = (network.features as GeoJSON.Feature<GeoJSON.LineString>[]).filter(f => f.geometry?.type === 'LineString' && scores.has(String(f.properties?.edge_id))).map(f => ({...f,properties:{...f.properties,score:scores.get(String(f.properties?.edge_id))}}))
+      map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features}})
+      map.addLayer({id,type:'line',source:id,paint:{'line-color':['step',['get','score'],'#16a34a',20,'#eab308',40,'#ea580c',60,'#dc2626'],'line-width':4,'line-opacity':0.85}})
+      setFloodStatus(features.length + ' modeled road segments matched; central Nagpur only')
+    }).catch(() => {if (!controller.signal.aborted) setFloodStatus('Flood scenario unavailable. Toggle off and on to retry.')})
+    return () => {
+      controller.abort()
+      if (map.getLayer(id)) map.removeLayer(id)
+      if (map.getSource(id)) map.removeSource(id)
+    }
+  }, [ready, showFloodRisk])
+
   const [showContours, setShowContours] = useState(false)
   const [contourInterval, setContourInterval] = useState(10)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
@@ -1307,6 +1336,8 @@ export default function CityMap3D() {
           <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
+          <label><input type="checkbox" checked={showFloodRisk} disabled={!ready} onChange={e=>setShowFloodRisk(e.target.checked)}/> Show modeled flood susceptibility</label>
+          {showFloodRisk && <><p role="status">{floodStatus}</p><p>Hypothetical scenario: 50 mm/h for 120 min; drainage 10 mm/h; runoff coefficient 0.8. Index only, not inundation depth or safe travel advice.</p><p>Index: <span style={{color:'#16a34a'}}>0–19</span> · <span style={{color:'#eab308'}}>20–39</span> · <span style={{color:'#ea580c'}}>40–59</span> · <span style={{color:'#dc2626'}}>60–100</span>. Unmatched roads omitted.</p></>}
           {terrainEnabled && <p>Map centre elevation estimate: {terrainSample === null ? 'Waiting for elevation tiles' : Math.round(terrainSample) + ' m'} (DEM preview)</p>}
           {terrainError && <p role="status">Elevation unavailable. Flat map restored; retry when connected.</p>}
           <p>Mapzen / AWS Open Data elevation. Visual preview only; not surveyed elevation or flood analysis.</p>
