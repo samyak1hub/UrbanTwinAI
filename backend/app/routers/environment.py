@@ -23,3 +23,63 @@ def forecast_replay(date: str = '2024-12-30'):
     values = REPLAY[date]
     predictions = [dict(pollutant=p, horizon_hours=h, prediction=values[i*3], reference=values[i*3+1], persistence=values[i*3+2]) for i,(p,h) in enumerate((('pm2_5',3),('pm2_5',6),('pm10',3),('pm10',6)))]
     return dict(mode='historical_replay', source='CAMS EAC4', operational_validated=False, observed=False, issue_time_utc=date+'T00:00:00+00:00', grid=dict(latitude=21,longitude=78.75), unit='μg/m³', predictions=predictions, available_dates=sorted(REPLAY), limitations='Precomputed historical examples; reference is reanalysis, not station observations. No live inference.')
+
+
+# Reuse the bounded fetch/cache lifecycle, with weather-specific validation.
+class WeatherService(AirQualityService):
+    @staticmethod
+    def _fetch():
+        from urllib.parse import urlencode
+        from urllib.request import urlopen
+        import json
+        url = 'https://api.open-meteo.com/v1/forecast?' + urlencode(dict(
+            latitude=21.1458, longitude=79.0882, timezone='GMT',
+            current='temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation'))
+        with urlopen(url, timeout=8) as response:
+            raw = response.read(262145)
+        if len(raw) > 262144:
+            raise ValueError('Oversized response')
+        return json.loads(raw)
+
+    @staticmethod
+    def normalize(data):
+        import math
+        from datetime import datetime, timezone
+        lat, lon = float(data['latitude']), float(data['longitude'])
+        if not math.isfinite(lat) or not math.isfinite(lon) or abs(lat-21.1458)>0.5 or abs(lon-79.0882)>0.5 or data['utc_offset_seconds'] != 0:
+            raise ValueError('Invalid grid or timezone')
+        current = data['current']
+        stamp = datetime.fromisoformat(current['time'])
+        if stamp.tzinfo is not None:
+            raise ValueError('Invalid time')
+        fields = {'temperature_2m': ('°C', -100, 70), 'relative_humidity_2m': ('%', 0, 100),
+                  'wind_speed_10m': ('km/h', 0, 500), 'wind_direction_10m': ('°', 0, 360),
+                  'precipitation': ('mm', 0, 1000)}
+        values, units = {}, {}
+        for key, (unit, low, high) in fields.items():
+            value = current.get(key)
+            if data['current_units'].get(key) != unit:
+                raise ValueError('Invalid unit')
+            if value is not None and (type(value) not in (int, float) or not math.isfinite(value) or not low <= value <= high):
+                raise ValueError('Invalid weather value')
+            values[key], units[key] = value, unit
+        if all(value is None for value in values.values()):
+            raise ValueError('No weather values')
+        interval = current.get('interval')
+        if type(interval) is not int or not 0 < interval <= 3600:
+            raise ValueError('Invalid interval')
+        return dict(status='available', source='Open-Meteo', observed=False,
+                    time=stamp.replace(tzinfo=timezone.utc).isoformat(),
+                    interval_seconds=interval, values=values, units=units)
+
+weather_service = WeatherService()
+
+@router.get('/weather')
+def weather(response: Response):
+    result = weather_service.get()
+    response.headers['Cache-Control'] = 'no-store'
+    if result['status'] == 'unavailable':
+        response.status_code = 503
+        response.headers['Retry-After'] = '60'
+        return dict(status='unavailable', source='Open-Meteo', observed=False)
+    return result
