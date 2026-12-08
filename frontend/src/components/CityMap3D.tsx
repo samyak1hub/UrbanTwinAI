@@ -992,6 +992,7 @@ export default function CityMap3D() {
     const map = mapRef.current
     if (!ready || !map) return
     if (!terrainEnabled) {
+      if (map.getLayer('terrain-hillshade')) map.removeLayer('terrain-hillshade')
       if (map.getTerrain()) map.setTerrain(null)
       return
     }
@@ -1002,6 +1003,15 @@ export default function CityMap3D() {
         attribution: 'Mapzen terrain tiles · AWS Open Data · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Elevation data credits</a>'
       })
       map.setTerrain({source: 'nagpur-elevation', exaggeration: terrainScale})
+      if (!map.getLayer('terrain-hillshade')) {
+        const before = map.getStyle().layers?.find(layer => layer.type === 'fill-extrusion' || layer.type === 'symbol')?.id
+        map.addLayer({id:'terrain-hillshade',type:'hillshade',source:'nagpur-elevation',paint:{
+          'hillshade-exaggeration':0.25,
+          'hillshade-shadow-color':'#554f45',
+          'hillshade-highlight-color':'#f2eee2',
+          'hillshade-accent-color':'#777467'
+        }}, before)
+      }
     } catch {
       const timer = window.setTimeout(() => { setTerrainError(true); setTerrainEnabled(false) }, 0)
       return () => window.clearTimeout(timer)
