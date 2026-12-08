@@ -13,20 +13,20 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
   )
   const scene = new Scene()
   const camera = new Camera()
-  const roofs = [0xb6a48b, 0xb8b8ad, 0x879ba4, 0xa87858, 0xd8c9af, 0x9ca5a8, 0x9e8b78, 0xc2a58b, 0x788991].map(color => new MeshLambertMaterial({color}))
+  const roofs = [0xb6a48b, 0xb8b8ad, 0x929c9e, 0xa18b78, 0xd8c9af, 0x9ca5a8, 0x9e8b78, 0xb6a693, 0x788991].map(color => new MeshLambertMaterial({color}))
   const rooftopMaterial = new MeshLambertMaterial({color:0x747d78})
   const rooftopParts: BufferGeometry[] = []
   const textures: CanvasTexture[] = []
   const walls = [
-    {wall:'#e6dfd1',glass:'#668b9c',columns:2},
-    {wall:'#d5d9d6',glass:'#456b80',columns:3},
-    {wall:'#bac5ca',glass:'#355d76',columns:4},
-    {wall:'#d6a16f',glass:'#52656b',columns:2},
-    {wall:'#e8d8bf',glass:'#527d91',columns:3},
-    {wall:'#c8d3d7',glass:'#42677e',columns:5},
-    {wall:'#a96347',glass:'#485b5c',columns:2},
+    {wall:'#e6dfd1',glass:'#647b83',columns:2},
+    {wall:'#d5d9d6',glass:'#536b75',columns:3},
+    {wall:'#bac5ca',glass:'#455e6b',columns:4},
+    {wall:'#c9ad90',glass:'#52656b',columns:2},
+    {wall:'#e8d8bf',glass:'#607984',columns:3},
+    {wall:'#c8d3d7',glass:'#536b76',columns:5},
+    {wall:'#a6816d',glass:'#485b5c',columns:2},
     {wall:'#b9ad96',glass:'#4e6870',columns:3},
-    {wall:'#899da6',glass:'#304c60',columns:6},
+    {wall:'#9ba7a8',glass:'#455862',columns:6},
   ].map(style => {
     const canvas = document.createElement('canvas')
     canvas.width = 256
@@ -45,7 +45,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     const bay = 256/style.columns
     for (let x=0;x<256;x+=bay) {
       if (residential) {
-        if (style.wall === '#a96347') {
+        if (style.wall === '#a6816d') {
           ctx.fillStyle = '#a77d63'
           for (let y=12;y<256;y+=24) ctx.fillRect(x,y,bay,2)
         }
@@ -78,9 +78,9 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
       ctx.fillStyle='#a6adae'
       ctx.fillRect(x+5,16,bay-10,210)
       const glass=ctx.createLinearGradient(x,16,x+bay,226)
-      glass.addColorStop(0,'#b7d0dc')
+      glass.addColorStop(0,'#aebfc4')
       glass.addColorStop(0.45,style.glass)
-      glass.addColorStop(1,'#294858')
+      glass.addColorStop(1,'#354a51')
       ctx.fillStyle=glass
       ctx.fillRect(x+9,20,bay-18,202)
       ctx.fillStyle='#d5d9d7'
@@ -101,7 +101,7 @@ export function createArchitecturalLayer(features: GeoJSON.Feature[], lighting: 
     }
     // Baked illustrative floor-edge occlusion: no extra meshes or shadow passes.
     const floorShade = ctx.createLinearGradient(0,0,0,24)
-    floorShade.addColorStop(0,'rgba(35,40,38,0.24)')
+    floorShade.addColorStop(0,'rgba(35,40,38,0.17)')
     floorShade.addColorStop(1,'rgba(35,40,38,0)')
     ctx.fillStyle = floorShade
     ctx.fillRect(0,0,256,24)
