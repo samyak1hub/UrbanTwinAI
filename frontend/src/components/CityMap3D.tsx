@@ -110,6 +110,7 @@ export default function CityMap3D() {
   const [terrainEnabled, setTerrainEnabled] = useState(false)
   const [terrainScale, setTerrainScale] = useState(1)
   const [terrainError, setTerrainError] = useState(false)
+  const [terrainSample, setTerrainSample] = useState<number | null>(null)
   const [visibleBuildings, setVisibleBuildings] = useState<GeoJSON.Feature[]>([])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
@@ -1009,6 +1010,24 @@ export default function CityMap3D() {
 
   useEffect(() => {
     const map = mapRef.current
+    if (!ready || !map || !terrainEnabled) return
+    const sample = () => {
+      if (!map.getTerrain() || !map.isSourceLoaded('nagpur-elevation')) {
+        setTerrainSample(null)
+        return
+      }
+      const value = map.queryTerrainElevation(map.getCenter())
+      setTerrainSample(typeof value === 'number' && Number.isFinite(value) ? value / terrainScale : null)
+    }
+    map.on('idle', sample)
+    map.on('moveend', sample)
+    sample()
+    return () => { map.off('idle', sample); map.off('moveend', sample) }
+  }, [ready, terrainEnabled, terrainScale])
+
+
+  useEffect(() => {
+    const map = mapRef.current
     if (!ready || !map?.getLayer('3d-buildings')) return
     const presets = {
       day: {color: '#ffffff', intensity: 0.5, position: [1.5, 210, 35] as [number, number, number]},
@@ -1213,6 +1232,7 @@ export default function CityMap3D() {
           <h4>Terrain elevation</h4>
           <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
+          {terrainEnabled && <p>Map centre elevation estimate: {terrainSample === null ? 'Waiting for elevation tiles' : Math.round(terrainSample) + ' m'} (DEM preview)</p>}
           {terrainError && <p role="status">Elevation unavailable. Flat map restored; retry when connected.</p>}
           <p>Mapzen / AWS Open Data elevation. Visual preview only; not surveyed elevation or flood analysis.</p>
         </div>
