@@ -114,36 +114,48 @@ export default function CityMap3D() {
   const [showFloodRisk, setShowFloodRisk] = useState(false)
   const [showTraffic, setShowTraffic] = useState(false)
   const [trafficStatus, setTrafficStatus] = useState('')
+  const [trafficMinute, setTrafficMinute] = useState(0)
+  const [trafficData, setTrafficData] = useState<{network: GeoJSON.FeatureCollection<GeoJSON.LineString>; frames: {begin:number;end:number;roads:Record<string,{congestion:string}>}[]} | null>(null)
   useEffect(() => {
-    const map = mapRef.current
-    if (!ready || !map || !showTraffic || showFloodRisk) return
+    if (!ready || !showTraffic || showFloodRisk || trafficData) return
     const controller = new AbortController()
-    const id = 'simulated-traffic-3d'
-    setTrafficStatus('Loading simulation…')
-    const load = async (url: string) => {
-      const response = await fetch(url, {signal: controller.signal})
+    const load = async (url:string) => {
+      const response = await fetch(url,{signal:controller.signal})
       if (!response.ok) throw new Error('Simulation unavailable')
       return response.json()
     }
-    void Promise.all([load('/data/traffic_roads.geojson'), load('/data/traffic_timeline.json')]).then(([network, timeline]) => {
+    void Promise.all([load('/data/traffic_roads.geojson'),load('/data/traffic_timeline.json')]).then(([network,timeline]) => {
       if (controller.signal.aborted) return
-      const frame = timeline.frames?.[0]
-      if (!frame?.roads) throw new Error('Missing simulation frame')
-      const features = (network.features as GeoJSON.Feature<GeoJSON.LineString>[]).flatMap(f => {
-        const metric = frame.roads[String(f.properties?.edge_id)]
-        if (f.geometry?.type !== 'LineString' || !['smooth','moderate','severe'].includes(metric?.congestion)) return []
-        return [{...f, properties:{...f.properties, congestion:metric.congestion}}]
-      })
-      map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features}})
-      map.addLayer({id,type:'line',source:id,paint:{'line-color':['match',['get','congestion'],'smooth','#26965b','moderate','#d5a21b','severe','#c83c36','#888888'],'line-width':3,'line-opacity':0.85}})
-      setTrafficStatus(features.length + ' matched simulated road segments · interval ' + frame.begin + '–' + frame.end + ' s')
+      if (!Array.isArray(network.features) || !Array.isArray(timeline.frames) || !timeline.frames.length) throw new Error('Invalid simulation')
+      setTrafficData({network,frames:timeline.frames})
     }).catch(() => {if (!controller.signal.aborted) setTrafficStatus('Simulation unavailable. Toggle off and on to retry.')})
+    return () => controller.abort()
+  }, [ready,showTraffic,showFloodRisk,trafficData])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !showTraffic || showFloodRisk || !trafficData) return
+    const id = 'simulated-traffic-3d'
+    map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features:[]}})
+    map.addLayer({id,type:'line',source:id,paint:{'line-color':['match',['get','congestion'],'smooth','#26965b','moderate','#d5a21b','severe','#c83c36','#888888'],'line-width':3,'line-opacity':0.85}})
     return () => {
-      controller.abort()
       if (map.getLayer(id)) map.removeLayer(id)
       if (map.getSource(id)) map.removeSource(id)
     }
-  }, [ready, showTraffic, showFloodRisk])
+  }, [ready,showTraffic,showFloodRisk,trafficData])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !showTraffic || showFloodRisk || !trafficData) return
+    const source = map.getSource('simulated-traffic-3d') as import('maplibre-gl').GeoJSONSource | undefined
+    const frame = trafficData.frames[trafficMinute]
+    if (!source || !frame?.roads) return
+    const features = trafficData.network.features.flatMap(f => {
+      const metric = frame.roads[String(f.properties?.edge_id)]
+      if (f.geometry?.type !== 'LineString' || !['smooth','moderate','severe'].includes(metric?.congestion)) return []
+      return [{...f,properties:{...f.properties,congestion:metric.congestion}}]
+    })
+    source.setData({type:'FeatureCollection',features})
+    setTrafficStatus(features.length + ' matched simulated road segments · interval ' + frame.begin + '–' + frame.end + ' s')
+  }, [ready,showTraffic,showFloodRisk,trafficData,trafficMinute])
 
   const [floodStatus, setFloodStatus] = useState('')
 
@@ -1371,8 +1383,8 @@ export default function CityMap3D() {
           <label><input type="checkbox" disabled={!ready} checked={terrainEnabled} onChange={e => {setTerrainError(false); setTerrainEnabled(e.target.checked); if (e.target.checked) setShowShadows(false)}}/> Enable 3D terrain</label>
           {terrainEnabled && <label>Terrain exaggeration · {terrainScale.toFixed(1)}×<input type="range" min={1} max={2} step={0.25} value={terrainScale} onChange={e => setTerrainScale(Number(e.target.value))}/></label>}
           {terrainEnabled && <><label><input type="checkbox" checked={showContours} onChange={e=>setShowContours(e.target.checked)}/> Local elevation contours</label>{showContours && <><label>Contour interval <select value={contourInterval} onChange={e=>setContourInterval(Number(e.target.value))}>{[5,10,20].map(n=><option key={n} value={n}>{n} m</option>)}</select></label><p>Approximate DEM contours near map centre; not surveyed elevations.</p></>}</>}
-          <label><input type="checkbox" checked={showTraffic} disabled={!ready || showFloodRisk} onChange={e=>setShowTraffic(e.target.checked)}/> Show simulated traffic congestion</label>
-          {showTraffic && <><p role="status">{showFloodRisk ? 'Traffic hidden while flood overlay is active.' : trafficStatus}</p><p>SUMO replay, first interval only; not live traffic. Green: smooth; amber: moderate; red: severe. Unmatched roads omitted.</p></>}
+          <label><input type="checkbox" checked={showTraffic} disabled={!ready || showFloodRisk} onChange={e=>{setShowTraffic(e.target.checked); if(e.target.checked && !trafficData) setTrafficStatus('Loading simulation…')}}/> Show simulated traffic congestion</label>
+          {showTraffic && <>{trafficData && !showFloodRisk && <label>Simulation interval {trafficMinute + 1} / {trafficData.frames.length}<input aria-label="Simulation interval" type="range" min={0} max={trafficData.frames.length-1} value={trafficMinute} onChange={e=>setTrafficMinute(Number(e.target.value))}/></label>}<p role="status">{showFloodRisk ? 'Traffic hidden while flood overlay is active.' : trafficStatus}</p><p>SUMO replay; not live traffic. Green: smooth; amber: moderate; red: severe. Unmatched roads omitted.</p></>}
           <label><input type="checkbox" checked={showFloodRisk} disabled={!ready} onChange={e=>setShowFloodRisk(e.target.checked)}/> Show modeled flood susceptibility</label>
           {showFloodRisk && <><p role="status">{floodStatus}</p><p>Hypothetical scenario: 50 mm/h for 120 min; drainage 10 mm/h; runoff coefficient 0.8. Index only, not inundation depth or safe travel advice.</p><p>Index: <span style={{color:'#16a34a'}}>0–19</span> · <span style={{color:'#eab308'}}>20–39</span> · <span style={{color:'#ea580c'}}>40–59</span> · <span style={{color:'#dc2626'}}>60–100</span>. Unmatched roads omitted.</p></>}
           {terrainEnabled && <p>Map centre elevation estimate: {terrainSample === null ? 'Waiting for elevation tiles' : Math.round(terrainSample) + ' m'} (DEM preview)</p>}
