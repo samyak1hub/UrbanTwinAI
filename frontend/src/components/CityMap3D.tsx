@@ -390,6 +390,32 @@ export default function CityMap3D() {
       map.addLayer({id,type:'fill',source:id,paint:{'fill-color':['step',['get','rank'],'#9b4d16',4,'#c58b35',7,'#e0c37a'],'fill-opacity':0.24,'fill-outline-color':'#805522'}},map.getLayer('3d-buildings')?'3d-buildings':undefined)
     }
   }, [ready, showSolarZones, material, solarHotspots])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !showSolarZones || material !== 'solar') return
+    let popup: maplibregl.Popup | undefined
+    const click = (event: maplibregl.MapLayerMouseEvent) => {
+      if (map.getLayer('3d-buildings') && map.queryRenderedFeatures(event.point,{layers:['3d-buildings']}).length) return
+      const p = event.features?.[0]?.properties
+      if (!p || ![p.rank,p.total,p.count,p.high].every(Number.isFinite)) return
+      popup?.remove()
+      const content = document.createElement('div')
+      content.textContent = 'Solar zone rank '+p.rank+' · '+Number(p.total).toFixed(1)+' kWp · '+p.count+' loaded buildings · '+p.high+' at 100+ kWp. Illustrative capacity only.'
+      popup = new maplibregl.Popup({maxWidth:'280px'}).setLngLat(event.lngLat).setDOMContent(content).addTo(map)
+    }
+    map.on('click','solar-capacity-zones',click)
+    return () => {map.off('click','solar-capacity-zones',click);popup?.remove()}
+  }, [ready, showSolarZones, material, solarHotspots])
+  const exportSolarZones = () => {
+    const rows = ['rank,latitude,longitude,illustrative_capacity_kwp,loaded_buildings,buildings_100_kwp_or_more', ...solarHotspots.map((cell,i)=>[i+1,cell.lat.toFixed(6),cell.lng.toFixed(6),cell.total.toFixed(2),cell.count,cell.high].join(','))]
+    const url = URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv;charset=utf-8'}))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'loaded-solar-zones-500m-hypothetical.csv'
+    link.click()
+    window.setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
+
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
   const [architectureStatus, setArchitectureStatus] = useState('Waiting for map')
@@ -1751,6 +1777,8 @@ export default function CityMap3D() {
           <meter min={0} max={Math.max(1, solarSummary.valid)} value={solarSummary.counts[i]} aria-label={label + ' kWp building count'} />
         </div>)}
         <h4>Top loaded solar capacity areas</h4>
+        <button type="button" disabled={!solarHotspots.length} onClick={exportSolarZones}>Export ranked solar zones (CSV)</button>
+        <p>Export includes the current top ten loaded grid cells, not citywide totals. Click an exposed zone on the map for details; building selection takes priority.</p>
         <label><input type="checkbox" checked={showSolarZones} onChange={e=>setShowSolarZones(e.target.checked)}/> Show ranked solar zones on map</label>
         {showSolarZones && <p>Zone colours indicate rank: dark amber 1–3, amber 4–6, pale gold 7–10. Select a ranked area below to navigate. Rankings update as loaded coverage changes.</p>}
         <p>Approximate 500 m grid cells ranked by summed hypothetical capacity. Buildings are assigned by representative footprint vertex average, not roof suitability.</p>
