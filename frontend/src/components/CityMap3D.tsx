@@ -373,6 +373,38 @@ export default function CityMap3D() {
     }
     return [...cells.values()].sort((a,b)=>b.total-a.total).slice(0,10)
   }, [visibleBuildings])
+  const [satelliteLayer,setSatelliteLayer]=useState<'off'|'ndvi'|'heat'|'landcover'>('off')
+  const [satelliteStatus,setSatelliteStatus]=useState('')
+  useEffect(()=>{
+    const map=mapRef.current
+    if(!ready||!map||satelliteLayer==='off')return
+    const controller=new AbortController()
+    const id='historical-satellite-grid'
+    const file=satelliteLayer==='ndvi'?'ndvi_grid':satelliteLayer==='heat'?'temperature_grid':'landcover_grid'
+    fetch('/data/satellite/'+file+'.geojson',{signal:controller.signal}).then(r=>{
+      if(!r.ok)throw Error('Unavailable')
+      return r.json()
+    }).then(g=>{
+      if(controller.signal.aborted)return
+      if(g?.type!=='FeatureCollection'||!Array.isArray(g.features)||g.features.length>50000||!g.metadata)throw Error('Invalid or oversized grid')
+      const features:GeoJSON.Feature[]=g.features.filter((f:GeoJSON.Feature)=>f?.type==='Feature'&&['Polygon','MultiPolygon'].includes(f.geometry?.type)).map((f:GeoJSON.Feature)=>{
+        const p=f.properties
+        const v=satelliteLayer==='ndvi'?p?.mean_ndvi:p?.mean_c
+        const code=p?.dominant_codes?.length===1?p.dominant_codes[0]:null
+        const palette:Record<number,string>={10:'#006400',20:'#ffbb22',30:'#ffff4c',40:'#f096ff',50:'#fa0000',60:'#b4b4b4',70:'#f0f0f0',80:'#0064c8',90:'#0096a0',95:'#00cf75',100:'#fae6a0'}
+        const color=satelliteLayer==='landcover'?(palette[code]??'#9ca3af'):typeof v!=='number'||!Number.isFinite(v)?'#9ca3af':satelliteLayer==='ndvi'?(Math.abs(v)>1?'#9ca3af':v<0?'#64748b':v<.3?'#d9c57a':v<.6?'#78a65a':'#21643b'):(Math.abs(v)>100?'#9ca3af':v<27?'#2563eb':v<29?'#65a5c8':v<31?'#eab308':v<33?'#f97316':'#b91c1c')
+        return {...f,properties:{color}}
+      })
+      map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features}})
+      map.addLayer({id,type:'fill',source:id,paint:{'fill-color':['get','color'],'fill-opacity':.35}},map.getLayer('3d-buildings')?'3d-buildings':undefined)
+      setSatelliteStatus(features.length+' historical grid cells · '+String(g.metadata.acquisition_utc??g.metadata.year??'Date unavailable'))
+    }).catch(()=>{if(!controller.signal.aborted)setSatelliteStatus('Satellite grid unavailable or invalid')})
+    return ()=>{
+      controller.abort()
+      if(map.getLayer(id))map.removeLayer(id)
+      if(map.getSource(id))map.removeSource(id)
+    }
+  },[ready,satelliteLayer])
   const [showSolarZones, setShowSolarZones] = useState(false)
   useEffect(() => {
     const map = mapRef.current
@@ -1581,6 +1613,12 @@ export default function CityMap3D() {
           {ready && threePreview && material === 'architectural' && showBuildings && architectureStatus.includes('failed') && <button onClick={() => setArchitectureRetry(n => n + 1)}>Retry detailed renderer</button>}
           {geographyMode && <p role="status" style={{margin:0,fontSize:'0.8rem'}}>{geographyStatus}</p>}
           <label>Building appearance<select value={material} onChange={e => setMaterial(e.target.value as typeof material)}><option value="architectural">Architectural facade</option><option value="height">Height analysis</option><option value="solar">Rooftop solar capacity</option><option value="stone">Architectural stone</option><option value="clay">Clay model</option></select></label>
+          <label>Historical satellite overlay
+            <select disabled={!ready} value={satelliteLayer} onChange={e=>{setSatelliteStatus('Loading historical grid…');setSatelliteLayer(e.target.value as typeof satelliteLayer)}}>
+              <option value="off">Off</option><option value="ndvi">Vegetation (NDVI)</option><option value="heat">Surface temperature</option><option value="landcover">Land cover</option>
+            </select>
+          </label>
+          {satelliteLayer!=='off'&&<p role="status">{satelliteStatus} · Historical research data, not live conditions. Grey indicates unavailable or ambiguous values. See satellite dashboard for detailed legends and provenance.</p>}
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
           <div role="group" aria-label="Camera presets" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
             <h4 style={{gridColumn:'1 / -1',margin:0}}>Camera presets</h4>
