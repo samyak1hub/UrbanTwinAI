@@ -172,7 +172,7 @@ Final remote CI validation:
 | Traffic AI intelligence | Implemented |
 | Environmental AI intelligence | Regional modeled air quality and weather implemented |
 | Flood risk prediction | Planned |
-| Energy intelligence | Planned |
+| Energy intelligence | Implemented prototype: modeled energy balance, rooftop scenarios, loaded-footprint capacity mapping, ranked zones and CSV export |
 | Satellite intelligence | Planned |
 | Emergency response intelligence | Planned |
 | Agentic AI assistant | Planned |
@@ -199,3 +199,10 @@ Samyak Dhawale
 AI/ML and software development project.
 
 [GitHub Profile](https://github.com/samyak1hub)
+
+### Energy intelligence validation
+
+- Spatial explorer: select Rooftop solar capacity, inspect a building, enable ranked zones, click an exposed zone and export CSV. Check that building selection still works and disabling the overlay removes zones and popups.
+- Energy dashboard: run residential and commercial scenarios, verify hourly balance, forecast/replay labels and error recovery.
+- Capacity maps use 50% usable footprint and 200 Wp/m². Rankings cover loaded footprints in approximate 500 m cells, not the entire city. No structural, shading or grid suitability assessment is provided.
+- Browser regression and runtime performance must be checked separately from CI.

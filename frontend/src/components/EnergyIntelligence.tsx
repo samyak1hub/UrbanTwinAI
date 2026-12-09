@@ -29,6 +29,11 @@ export default function EnergyIntelligence() {
   const peak = Math.max(1,...rows.flatMap(r=>[r.generation_kwh ?? 0,r.demand_kwh ?? 0]))
   return <section id="energy" className="panel energy-panel">
     <div className="panel-heading"><div><h2>Energy intelligence</h2><p>Hypothetical solar and electricity demand scenario for Nagpur</p></div></div>
+    <section aria-label="Spatial solar analysis">
+      <h3>Spatial solar planning</h3>
+      <p><a href="#city-map">Open spatial explorer</a> and select Rooftop solar capacity to inspect buildings, compare ranked 500 m zones and export their statistics. Use an individual building estimate as an input to the scenario below (0.1–10,000 kWp).</p>
+      <p>Loaded footprint totals are not citywide inventories. The map assumes 50% usable footprint and 200 Wp/m²; the scenario below models generation and demand independently, without assessing roof suitability.</p>
+    </section>
     <form className="energy-controls" onSubmit={e=>{e.preventDefault();setLoading(true);setError('');setResult(null);setQuery(new URLSearchParams({capacity_kwp:String(capacity),reference_kw:String(reference),profile,performance_ratio:String(ratio)}).toString());setRevision(v=>v+1)}}>
       <label>Solar capacity (kWp)<input type="number" min=".1" max="10000" step=".1" required value={capacity} onChange={e=>setCapacity(e.target.valueAsNumber)}/></label>
       <label>Reference demand (kW)<input type="number" min=".1" max="10000" step=".1" required value={reference} onChange={e=>setReference(e.target.valueAsNumber)}/></label>
