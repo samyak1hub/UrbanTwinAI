@@ -373,6 +373,23 @@ export default function CityMap3D() {
     }
     return [...cells.values()].sort((a,b)=>b.total-a.total).slice(0,10)
   }, [visibleBuildings])
+  const [showSolarZones, setShowSolarZones] = useState(false)
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map) return
+    const id = 'solar-capacity-zones'
+    const dx = 250 / (111320 * Math.cos(21.1458 * Math.PI / 180)), dy = 250 / 111320
+    const data: GeoJSON.FeatureCollection = {type:'FeatureCollection',features: showSolarZones && material === 'solar' ? solarHotspots.map((cell,index)=>({
+      type:'Feature',geometry:{type:'Polygon',coordinates:[[[cell.lng-dx,cell.lat-dy],[cell.lng+dx,cell.lat-dy],[cell.lng+dx,cell.lat+dy],[cell.lng-dx,cell.lat+dy],[cell.lng-dx,cell.lat-dy]]]},
+      properties:{rank:index+1,total:cell.total,count:cell.count,high:cell.high}
+    })) : []}
+    const source = map.getSource(id) as maplibregl.GeoJSONSource | undefined
+    if (source) source.setData(data)
+    else {
+      map.addSource(id,{type:'geojson',data})
+      map.addLayer({id,type:'fill',source:id,paint:{'fill-color':['step',['get','rank'],'#9b4d16',4,'#c58b35',7,'#e0c37a'],'fill-opacity':0.24,'fill-outline-color':'#805522'}},map.getLayer('3d-buildings')?'3d-buildings':undefined)
+    }
+  }, [ready, showSolarZones, material, solarHotspots])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
   const [architectureStatus, setArchitectureStatus] = useState('Waiting for map')
@@ -1734,6 +1751,8 @@ export default function CityMap3D() {
           <meter min={0} max={Math.max(1, solarSummary.valid)} value={solarSummary.counts[i]} aria-label={label + ' kWp building count'} />
         </div>)}
         <h4>Top loaded solar capacity areas</h4>
+        <label><input type="checkbox" checked={showSolarZones} onChange={e=>setShowSolarZones(e.target.checked)}/> Show ranked solar zones on map</label>
+        {showSolarZones && <p>Zone colours indicate rank: dark amber 1–3, amber 4–6, pale gold 7–10. Select a ranked area below to navigate. Rankings update as loaded coverage changes.</p>}
         <p>Approximate 500 m grid cells ranked by summed hypothetical capacity. Buildings are assigned by representative footprint vertex average, not roof suitability.</p>
         {solarHotspots.length ? <ol>{solarHotspots.map(cell=><li key={cell.lng+'/'+cell.lat}>
           <button type="button" onClick={()=>mapRef.current?.flyTo({center:[cell.lng,cell.lat],zoom:16})}>
