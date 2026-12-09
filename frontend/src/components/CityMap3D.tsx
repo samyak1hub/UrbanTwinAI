@@ -350,6 +350,29 @@ export default function CityMap3D() {
     }
     return {counts, total, valid}
   }, [visibleBuildings])
+  const solarHotspots = useMemo(() => {
+    const cells = new Map<string, {lng:number; lat:number; total:number; count:number; high:number}>()
+    const dx = 500 / (111320 * Math.cos(21.1458 * Math.PI / 180)), dy = 500 / 111320
+    for (const feature of visibleBuildings) {
+      const capacity = feature.properties?.solar_kwp
+      if (typeof capacity !== 'number' || !Number.isFinite(capacity) || capacity <= 0) continue
+      const g = feature.geometry
+      const ring = g.type === 'Polygon' ? g.coordinates[0] : g.type === 'MultiPolygon' ? g.coordinates[0]?.[0] : undefined
+      if (!ring?.length) continue
+      const points = ring.slice(0, -1)
+      if (!points.length || !points.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]))) continue
+      const lng = points.reduce((sum,p)=>sum+p[0],0)/points.length
+      const lat = points.reduce((sum,p)=>sum+p[1],0)/points.length
+      const x = Math.floor((lng-79.0882)/dx), y = Math.floor((lat-21.1458)/dy)
+      const key = x + '/' + y
+      const cell = cells.get(key) ?? {lng:79.0882+(x+.5)*dx,lat:21.1458+(y+.5)*dy,total:0,count:0,high:0}
+      cell.total += capacity
+      cell.count++
+      if (capacity >= 100) cell.high++
+      cells.set(key,cell)
+    }
+    return [...cells.values()].sort((a,b)=>b.total-a.total).slice(0,10)
+  }, [visibleBuildings])
   const [buildingOpacity, setBuildingOpacity] = useState(85)
   const [threePreview, setThreePreview] = useState(true)
   const [architectureStatus, setArchitectureStatus] = useState('Waiting for map')
@@ -1710,6 +1733,14 @@ export default function CityMap3D() {
           <span>{label} kWp: {solarSummary.counts[i].toLocaleString()} buildings </span>
           <meter min={0} max={Math.max(1, solarSummary.valid)} value={solarSummary.counts[i]} aria-label={label + ' kWp building count'} />
         </div>)}
+        <h4>Top loaded solar capacity areas</h4>
+        <p>Approximate 500 m grid cells ranked by summed hypothetical capacity. Buildings are assigned by representative footprint vertex average, not roof suitability.</p>
+        {solarHotspots.length ? <ol>{solarHotspots.map(cell=><li key={cell.lng+'/'+cell.lat}>
+          <button type="button" onClick={()=>mapRef.current?.flyTo({center:[cell.lng,cell.lat],zoom:16})}>
+            {cell.total.toFixed(1)} kWp · {cell.count} buildings · {cell.high} at 100+ kWp
+          </button>
+          <small> {cell.lat.toFixed(4)}, {cell.lng.toFixed(4)}</small>
+        </li>)}</ol> : <p>No eligible loaded footprints.</p>}
         <p>Statistics cover loaded footprints, including buffered map tiles, not the whole city or strictly the visible viewport. Assumes 50% usable footprint and 200 Wp/m²; high capacity does not establish roof suitability.</p>
       </section>}
       <div className="height-legend">
