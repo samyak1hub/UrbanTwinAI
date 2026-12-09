@@ -380,6 +380,10 @@ export default function CityMap3D() {
     if(!ready||!map||satelliteLayer==='off')return
     const controller=new AbortController()
     const id='historical-satellite-grid'
+    const clearOverlay=()=>{
+      if(map.getLayer(id))map.removeLayer(id)
+      if(map.getSource(id))map.removeSource(id)
+    }
     const file=satelliteLayer==='ndvi'?'ndvi_grid':satelliteLayer==='heat'?'temperature_grid':'landcover_grid'
     fetch('/data/satellite/'+file+'.geojson',{signal:controller.signal}).then(r=>{
       if(!r.ok)throw Error('Unavailable')
@@ -398,11 +402,10 @@ export default function CityMap3D() {
       map.addSource(id,{type:'geojson',data:{type:'FeatureCollection',features}})
       map.addLayer({id,type:'fill',source:id,paint:{'fill-color':['get','color'],'fill-opacity':.35}},map.getLayer('3d-buildings')?'3d-buildings':undefined)
       setSatelliteStatus(features.length+' historical grid cells · '+String(g.metadata.acquisition_utc??g.metadata.year??'Date unavailable'))
-    }).catch(()=>{if(!controller.signal.aborted)setSatelliteStatus('Satellite grid unavailable or invalid')})
+    }).catch(()=>{if(!controller.signal.aborted){clearOverlay();setSatelliteStatus('Satellite grid unavailable or invalid')}})
     return ()=>{
       controller.abort()
-      if(map.getLayer(id))map.removeLayer(id)
-      if(map.getSource(id))map.removeSource(id)
+      clearOverlay()
     }
   },[ready,satelliteLayer])
   const [showSolarZones, setShowSolarZones] = useState(false)
@@ -1618,6 +1621,9 @@ export default function CityMap3D() {
               <option value="off">Off</option><option value="ndvi">Vegetation (NDVI)</option><option value="heat">Surface temperature</option><option value="landcover">Land cover</option>
             </select>
           </label>
+          {satelliteLayer!=='off'&&<div aria-label="Satellite overlay legend">
+            {(satelliteLayer==='ndvi'?[['#64748b','Below 0'],['#d9c57a','0 to below 0.3'],['#78a65a','0.3 to below 0.6'],['#21643b','0.6 to 1']]:satelliteLayer==='heat'?[['#2563eb','Below 27 °C'],['#65a5c8','27 to below 29 °C'],['#eab308','29 to below 31 °C'],['#f97316','31 to below 33 °C'],['#b91c1c','33 °C and above']]:[['#006400','Tree cover'],['#ffbb22','Shrubland'],['#ffff4c','Grassland'],['#f096ff','Cropland'],['#fa0000','Built-up'],['#b4b4b4','Bare / sparse'],['#f0f0f0','Snow / ice'],['#0064c8','Water'],['#0096a0','Herbaceous wetland'],['#00cf75','Mangroves'],['#fae6a0','Moss / lichen']]).concat([['#9ca3af','Unavailable or ambiguous']]).map(([color,label])=><div key={label}><span aria-hidden="true" style={{display:'inline-block',width:12,height:12,background:color,marginRight:6}}/>{label}</div>)}
+          </div>}
           {satelliteLayer!=='off'&&<p role="status">{satelliteStatus} · Historical research data, not live conditions. Grey indicates unavailable or ambiguous values. See satellite dashboard for detailed legends and provenance.</p>}
           <button disabled={!ready} aria-pressed={geographyMode} onClick={() => {setGeographyStatus(geographyMode ? '' : 'Loading geographic features…'); setGeographyMode(!geographyMode)}}>{geographyMode ? 'Hide geographic overlay' : 'Show roads and landscape'}</button>
           <div role="group" aria-label="Camera presets" style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
