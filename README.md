@@ -173,7 +173,7 @@ Final remote CI validation:
 | Environmental AI intelligence | Regional modeled air quality and weather implemented |
 | Flood risk prediction | Planned |
 | Energy intelligence | Implemented prototype: modeled energy balance, rooftop scenarios, loaded-footprint capacity mapping, ranked zones and CSV export |
-| Satellite intelligence | Planned |
+| Satellite intelligence | Research prototype: NDVI, surface temperature, historical land cover, wider change analysis and cross-layer screening |
 | Emergency response intelligence | Planned |
 | Agentic AI assistant | Planned |
 
