@@ -1,0 +1,41 @@
+name: CARTO traffic replay export
+
+on:
+  push:
+    branches:
+      - feature/carto-traffic-replay
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_carto_replay_export.py' -v
+      - name: Export CARTO replay CSV
+        run: python scripts/export_carto_replay.py
+      - name: Validate exported observations
+        run: |
+          python - <<'PY'
+          import csv, json
+          from pathlib import Path
+          source = json.loads(Path("frontend/public/data/traffic_timeline.json").read_text())
+          expected = sum(len(frame["roads"]) for frame in source["frames"])
+          with Path("data/processed/traffic/carto_replay.csv").open(newline="") as handle:
+              rows = list(csv.DictReader(handle))
+          assert len(rows) == expected, (len(rows), expected)
+          print(f"Validated {len(rows)} observations across {len(source['frames'])} frames")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carto-traffic-replay-csv
+          path: data/processed/traffic/carto_replay.csv
+          retention-days: 14
