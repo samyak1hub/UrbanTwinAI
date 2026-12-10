@@ -114,8 +114,9 @@ export default function EmergencyIntelligence(){
  const routeGeneration=useRef(0)
  const [routingBusy,setRoutingBusy]=useState(false)
  const [route,setRoute]=useState<{lines:[number,number][][];name:string;km:number;minutes:number;observed:number;count:number;floodKnown:number;baselineMinutes:number}|null>(null)
- useEffect(()=>{routeGeneration.current++;const timer=setTimeout(()=>{setRoute(null);setRoutingStatus('')},0);return ()=>clearTimeout(timer)},[point,kind,frameIndex,facilities,floodEnabled,rain])
+ useEffect(()=>{routeGeneration.current++;const timer=setTimeout(()=>{setRoute(null);setRoutingStatus('');setRoutingBusy(false)},0);return ()=>clearTimeout(timer)},[point,kind,frameIndex,facilities,floodEnabled,rain])
  async function calculateRoute(){
+  if(routingBusy||!validPoint(...point)||!candidates.length)return
   const generation=++routeGeneration.current
   setRoutingBusy(true);setRoute(null);setRoutingStatus('Calculating simulation route...')
   try{
@@ -145,7 +146,7 @@ export default function EmergencyIntelligence(){
    if(!best)throw Error('No connected route to the shortlisted facilities')
    if(generation===routeGeneration.current){setRoute(best);setRoutingStatus('Simulation route calculated')}
   }catch(e){if(generation===routeGeneration.current)setRoutingStatus(String(e))}
-  finally{setRoutingBusy(false)}
+  finally{if(generation===routeGeneration.current)setRoutingBusy(false)}
  }
  return <section id="emergency" className="panel">
  <div className="panel-heading"><div><h2>Emergency Command Centre</h2><p>Simulated incident management · Research prototype only</p></div></div>
