@@ -101,6 +101,15 @@ const workspaceDescriptions: Record<string, string> = {
   "modules": "Browse registered research capabilities."
 }
 
+const relatedWorkspaces: Record<string,string[]> = {
+  mobility:['traffic','emergency','explainability'], traffic:['mobility','explainability','scenario'],
+  explainability:['traffic','agentic'], scenario:['flood','environment','energy'],
+  elevation:['flood','satellite'], flood:['elevation','emergency','scenario'],
+  environment:['satellite','energy','scenario'], energy:['environment','satellite','scenario'],
+  satellite:['environment','energy','elevation'], emergency:['mobility','flood','agentic'],
+  agentic:['traffic','emergency','satellite']
+}
+
 const moduleIcons = [
   Box, CarFront, Leaf, Droplets,
   Zap, Satellite, Shield, Brain
@@ -150,12 +159,17 @@ function App() {
   const [buildingCount, setBuildingCount] = useState<number | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
+    let pending = false
     async function loadData() {
+      if (pending || controller.signal.aborted) return
+      pending = true
       try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)])
         const responses = await Promise.all([
-          fetch('/api/v1/health'),
-          fetch('/api/v1/city'),
-          fetch('/api/v1/modules')
+          fetch('/api/v1/health',{signal}),
+          fetch('/api/v1/city',{signal}),
+          fetch('/api/v1/modules',{signal})
         ])
 
         if (responses.some(r => !r.ok)) {
@@ -166,19 +180,23 @@ function App() {
           responses.map(r => r.json())
         )
 
+        if (controller.signal.aborted) return
+        if (typeof h?.status !== 'string' || typeof c?.name !== 'string' || !Number.isFinite(c.latitude) || Math.abs(c.latitude)>90 || !Number.isFinite(c.longitude) || Math.abs(c.longitude)>180 || !Array.isArray(m?.modules) || !m.modules.every((item:Module)=>typeof item?.name==='string'&&typeof item.status==='string')) throw new Error('Invalid workspace response')
         setHealth(h.status)
         setCity(c)
         setModules(m.modules)
         setError('')
       } catch {
-        setHealth('Unavailable')
-        setError('Unable to connect to the backend.')
-      }
+        if (!controller.signal.aborted) {
+          setHealth('Unavailable')
+          setError('Unable to refresh backend data. Previously loaded values may be stale.')
+        }
+      } finally { pending = false }
     }
 
     loadData()
     const timer = setInterval(loadData, 30000)
-    return () => clearInterval(timer)
+    return () => { controller.abort(); clearInterval(timer) }
   }, [])
 
   useEffect(() => {
@@ -429,6 +447,7 @@ function App() {
           </div>
         </section>}
 
+        {relatedWorkspaces[active] && <section className="panel" aria-label="Related research workspaces"><h3>Related research workspaces</h3><p>Explore complementary evidence. Each workspace retains its own data scope and assumptions.</p><div className="workspace-launcher">{navigation.filter(n=>relatedWorkspaces[active].includes(n.id)).map(n=><button key={n.id} onClick={()=>{window.history.pushState(null,'','#'+n.id);setActive(n.id)}}><n.icon size={20}/><span>{n.label}</span><ChevronRight size={16}/></button>)}</div></section>}
         <footer>
           <strong>UrbanTwin AI</strong>
           <span>Urban research and planning platform</span>
