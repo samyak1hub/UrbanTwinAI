@@ -80,7 +80,7 @@ and benchmark limitations.
 | Frontend | React, TypeScript, Vite |
 | Geospatial visualization | MapLibre |
 | Backend | Python, FastAPI |
-| Machine learning | LightGBM, scikit-learn |
+| Machine learning | scikit-learn Random Forest (current API candidate); LightGBM (prior baseline) |
 | Simulation | Eclipse SUMO |
 | Data processing | NumPy, Pandas, PyArrow |
 | Storage | Apache Parquet |
@@ -94,7 +94,7 @@ Urban road network
     -> SUMO traffic simulation
     -> Data preprocessing
     -> Feature engineering
-    -> LightGBM model
+    -> Versioned traffic model (current API: Random Forest candidate)
     -> Optimized inference engine
     -> FastAPI services
     -> Interactive digital twin dashboard
