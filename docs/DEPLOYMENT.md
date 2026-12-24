@@ -4,7 +4,7 @@
 
 - Frontend: React, TypeScript, Vite, MapLibre
 - Backend: FastAPI and Python
-- Machine learning: LightGBM
+- Machine learning: scikit-learn Random Forest (`2.0.0-candidate`) for the current API; LightGBM is a prior baseline
 - Data storage: Apache Parquet
 - Containerization: Docker
 - Cloud hosting: Render
@@ -27,20 +27,15 @@ Build the application:
 
 Start the container:
 
-    docker run -d \
-      --name urbantwinai-demo \
-      --memory=512m \
-      --cpus=1 \
-      -p 8081:8000 \
-      urbantwinai:latest
+    docker run -d --name urbantwinai-demo --memory=512m --cpus=1 -p 8080:8000 urbantwinai:latest
 
 Open the dashboard:
 
-http://localhost:8081
+http://localhost:8080
 
 Check service health:
 
-    curl http://localhost:8081/api/v1/health
+    curl http://localhost:8080/api/v1/health
 
 Inspect container resources:
 
@@ -49,6 +44,11 @@ Inspect container resources:
 View application logs:
 
     docker logs urbantwinai-demo
+
+Stop and remove the demo container when finished:
+
+    docker stop urbantwinai-demo
+    docker rm urbantwinai-demo
 
 ## Production Architecture
 
