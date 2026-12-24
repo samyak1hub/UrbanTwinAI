@@ -99,6 +99,10 @@ Urban road network
     -> FastAPI services
     -> Interactive digital twin dashboard
 
+## Contributing
+
+New contributors are welcome! See the [contribution guide](CONTRIBUTING.md) for local setup, tests and the review process. Browse [good first issues](https://github.com/samyak1hub/UrbanTwinAI/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help-wanted tasks](https://github.com/samyak1hub/UrbanTwinAI/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) to find a focused change.
+
 ## Quick Start
 
 Clone the repository:
