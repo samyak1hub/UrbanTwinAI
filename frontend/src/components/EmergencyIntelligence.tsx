@@ -6,14 +6,18 @@ import {facilityCandidates,distanceKm} from './emergencyCandidates'
 import {useState,useEffect,useRef} from 'react'
 import {MapContainer,TileLayer,CircleMarker,Popup,Polyline,useMap,useMapEvents} from 'react-leaflet'
 import { CITY, CITY_LATLNG, dataUrl, CITY_BOUNDS, insideBounds } from '../config'
-type Facility={id:string;name:string;kind:string;lat:number;lon:number}
+import { isFacility, parseFacilityCache, type Facility } from './emergencyFacilityCache'
 type Incident={id:number;kind:string;severity:string;lat:number;lon:number;status:'Open'|'Resolved'}
 const CACHE='urbantwin-emergency-facilities-v1'
 const INCIDENTS='urbantwin-simulated-incidents-v1'
 function read<T>(key:string,fallback:T):T{try{return JSON.parse(localStorage.getItem(key)??'null')??fallback}catch{return fallback}}
 function save(key:string,value:unknown){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
-function validFacility(f:Facility){return f&&typeof f.id==='string'&&typeof f.name==='string'&&['hospital','police','fire_station'].includes(f.kind)&&Number.isFinite(f.lat)&&Number.isFinite(f.lon)&&insideBounds(f.lat,f.lon)}
-function cachedFacilities(){const c=read<{rows:Facility[];at:string}>(CACHE,{rows:[],at:''});return {rows:Array.isArray(c.rows)?c.rows.filter(validFacility):[],at:typeof c.at==='string'?c.at:''}}
+function validFacility(f: unknown): f is Facility {
+  return isFacility(f, insideBounds)
+}
+function cachedFacilities() {
+  return parseFacilityCache(read<unknown>(CACHE, null), insideBounds)
+}
 function validPoint(lat:unknown,lon:unknown){return typeof lat==='number'&&typeof lon==='number'&&Number.isFinite(lat)&&Number.isFinite(lon)&&insideBounds(lat,lon)}
 function validIncident(i:Incident){return !!i&&Number.isSafeInteger(i.id)&&i.id>0&&validPoint(i.lat,i.lon)&&['Open','Resolved'].includes(i.status)&&['Medical','Fire','Flood','Road accident'].includes(i.kind)&&['Low','Moderate','High','Critical'].includes(i.severity)}
 function cachedIncidents(){const a=read<Incident[]>(INCIDENTS,[]);return Array.isArray(a)?Array.from(new Map(a.filter(validIncident).map(i=>[i.id,i])).values()):[]}
