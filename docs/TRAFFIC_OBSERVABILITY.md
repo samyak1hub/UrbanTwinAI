@@ -1,6 +1,8 @@
 # Traffic experiment tracking and drift monitoring
 
-Both switches default to off. Enable independently, before starting the process.
+MLflow defaults to off everywhere. Monitoring defaults to on only when Render
+sets RENDER_EXTERNAL_HOSTNAME to urbantwinai.onrender.com. Set TRAFFIC_MONITORING=0
+and restart to disable it there. Other deployments default to off. Enable independently, before starting the process.
 The forecast service never imports MLflow or sends observations to a tracking server.
 
 ## Track offline training
@@ -53,7 +55,7 @@ forecast computations by scenario, excluding cache hits, individual road lookups
 and empty frames. Mean inference time includes model lock wait and excludes HTTP
 and serialization. Fallback rate is per road prediction. Errors count full-frame
 exceptions other than ValueError. Counters reset on restart. Use one worker for
-a consistent view. Remove the switch and restart to disable the endpoint.
+a consistent view. Set TRAFFIC_MONITORING=0 and restart to disable the endpoint.
 
 The first 10 computed frames per scenario form a fixed local reference.
 Each subsequent non-overlapping batch of 10 frames is compared against it.

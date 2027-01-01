@@ -79,7 +79,15 @@ class Monitor:
                     "errors": self.errors, "scenarios": groups}
 
 
-monitor = Monitor() if os.getenv("TRAFFIC_MONITORING") == "1" else None
+def monitoring_enabled():
+    """Enable by default only on the primary UrbanTwinAI Render service."""
+    override = os.getenv("TRAFFIC_MONITORING")
+    if override is not None:
+        return override == "1"
+    return os.getenv("RENDER_EXTERNAL_HOSTNAME") == "urbantwinai.onrender.com"
+
+
+monitor = Monitor() if monitoring_enabled() else None
 
 
 def monitored(function):

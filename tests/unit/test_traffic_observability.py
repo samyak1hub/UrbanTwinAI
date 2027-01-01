@@ -92,3 +92,18 @@ def test_mlflow_local_store(tmp_path, monkeypatch):
     assert run.data.metrics["macro_f1_gain_pp"] == pytest.approx(10)
     assert {a.path for a in client.list_artifacts(run.info.run_id)} == {
         "validation.json", "test.joblib"}
+
+
+def test_render_monitoring_defaults(monkeypatch):
+    monkeypatch.delenv("TRAFFIC_MONITORING", raising=False)
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME", raising=False)
+    assert not m.monitoring_enabled()
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "urbantwinai-preview.onrender.com")
+    assert not m.monitoring_enabled()
+    monkeypatch.setenv("RENDER_EXTERNAL_HOSTNAME", "urbantwinai.onrender.com")
+    assert m.monitoring_enabled()
+    monkeypatch.setenv("TRAFFIC_MONITORING", "0")
+    assert not m.monitoring_enabled()
+    monkeypatch.delenv("RENDER_EXTERNAL_HOSTNAME")
+    monkeypatch.setenv("TRAFFIC_MONITORING", "1")
+    assert m.monitoring_enabled()
