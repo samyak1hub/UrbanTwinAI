@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 import lightgbm as lgb
 
+from .monitoring import monitored
 from .prediction_policy import select_predictions
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -161,6 +162,7 @@ def model_performance():
     )
 
 
+@monitored
 def _compute_prediction(scenario, minute, road_id=None):
 
     info = scenario_info(scenario)

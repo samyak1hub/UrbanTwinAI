@@ -19,6 +19,11 @@ from sklearn.utils.class_weight import compute_sample_weight
 from xgboost import XGBClassifier
 from lightgbm import LGBMClassifier
 
+if __package__:
+    from .experiment_tracking import track_validation
+else:
+    from experiment_tracking import track_validation
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/processed/traffic"
 SPLITS = DATA / "splits"
@@ -196,6 +201,11 @@ def main():
             model,
             MODELS / f"{name}.joblib",
             compress=3
+        )
+
+        track_validation(
+            name, model, metrics, results["persistence"], features,
+            len(train), len(val), MODELS / f"{name}.joblib"
         )
 
         print(json.dumps(metrics, indent=2))
