@@ -12,6 +12,11 @@ from sklearn.metrics import (
 from sklearn.utils.class_weight import compute_sample_weight
 from lightgbm import LGBMClassifier
 
+if __package__:
+    from .experiment_tracking import track_validation
+else:
+    from experiment_tracking import track_validation
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data/processed/traffic"
 MODELS = DATA / "models"
@@ -127,6 +132,14 @@ for scenario in scenarios:
     ) * 100
 
     results.append(result)
+
+    track_validation(
+        f"lightgbm-holdout-{scenario}", model,
+        {"accuracy": result["model_accuracy"], "macro_f1": result["model_macro_f1"],
+         "balanced_accuracy": result["balanced_accuracy"], "elapsed_seconds": result["elapsed_seconds"]},
+        {"accuracy": result["baseline_accuracy"], "macro_f1": result["baseline_macro_f1"]},
+        features, len(train), len(val), None
+    )
 
     print(json.dumps(result, indent=2), flush=True)
 

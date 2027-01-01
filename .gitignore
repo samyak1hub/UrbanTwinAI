@@ -253,3 +253,8 @@ core.*
 /research/traffic_validation/*.pdf
 /research/traffic_validation/*.txt
 /data/external/traffic/
+
+# Local MLflow tracking
+/mlruns/
+/mlartifacts/
+/mlflow.db*

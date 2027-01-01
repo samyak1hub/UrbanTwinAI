@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import Response
 import logging
 
+from ai_engine.traffic.monitoring import monitor
 from ai_engine.traffic.inference import (
     model_status,
     model_performance,
@@ -133,3 +134,10 @@ def explain_local(
     from ai_engine.traffic.local_explainability import explain_road
     response.headers["Cache-Control"] = "no-store"
     return execute(explain_road, scenario, minute, road_id)
+
+
+if monitor is not None:
+    @router.get("/monitoring")
+    def monitoring():
+        """Process-local aggregates for computed full frames only."""
+        return monitor.snapshot()
