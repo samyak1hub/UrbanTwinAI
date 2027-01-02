@@ -4,6 +4,7 @@ import logging
 import math
 import time
 from datetime import datetime, timedelta, timezone
+from fractions import Fraction
 from threading import Lock
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -15,6 +16,21 @@ logger = logging.getLogger(__name__)
 
 class WeatherUnavailable(RuntimeError):
     pass
+
+
+def _validate_grid(data, params):
+    """Allow a nearby model cell up to 0.5° away on each axis."""
+    for axis, limit in (("latitude", 90), ("longitude", 180)):
+        value = data[axis]
+        if type(value) not in (int, float) or not -limit <= value <= limit:
+            raise ValueError(f"Invalid grid {axis}")
+        # Compare decimal degrees exactly so -64.48 and -63.98 stay half a degree apart.
+        distance = abs(Fraction(str(value)) - Fraction(str(params[axis])))
+        if axis == "longitude":
+            distance = min(distance, 360 - distance)
+        if distance > 0.5:
+            raise ValueError(f"Unexpected grid {axis}")
+
 
 class SolarWeatherService:
     def __init__(self, opener=urlopen, clock=time.monotonic):
@@ -42,6 +58,7 @@ class SolarWeatherService:
                 if len(raw) > 262144:
                     raise ValueError("Response too large")
                 data = json.loads(raw)
+                _validate_grid(data, params)
                 h = data["hourly"]
                 u = data["hourly_units"]
                 if data["utc_offset_seconds"] != 0 or u["shortwave_radiation"] != "W/m²" or u["temperature_2m"] != "°C":
